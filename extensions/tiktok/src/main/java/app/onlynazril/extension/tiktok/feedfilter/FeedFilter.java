@@ -65,15 +65,24 @@ public final class FeedFilter {
             Debug.mark("first feed page");
         }
         List<Object> items = itemsOf(page);
-        // The first non-null item is the page's only surviving candidate when the filter would
-        // empty it. Read before the filter so a dropped first item is not the one kept.
-        Object first = firstOf(items);
+        int before = items == null ? 0 : items.size();
+        FeedFilterStats.page();
         filter(page, "page", false, false);
-        if (items == null || first == null || !items.isEmpty()) return;
-        // A page with no items is what the app draws as its own error view, and it waits for the
-        // next request before anything plays. One kept video is the cheaper failure.
-        items.add(first);
-        Debug.print("feedfilter: page kept=1, everything else was filtered");
+        // A page filtered down to nothing is left empty, because keeping an item was the leak: the
+        // exception covered the range filters, so a video the feed meant to hide came back on screen
+        // on every page that filtered to nothing, not only at launch.
+        //
+        // Measured on a device with `views >= 1M`: 5 of 24 pages emptied, and the app answers an
+        // empty page with its own error view before it asks for the next one. That is the cost of the
+        // rule, not a defect in it. What the run also showed is that the range was the reason nearly
+        // every page went empty, so the page hook says so here rather than leaving it to the screen.
+        if (items == null || before == 0 || !items.isEmpty()) return;
+        // Zero, because `filter` has already recorded the items it removed: passing `before` here
+        // would count the same drops twice in the total the Tweaks screen shows.
+        FeedFilterStats.record("page emptied by the filter (was " + before + ")", 0);
+        FeedFilterStats.emptied(before);
+        Debug.print("feedfilter: page emptied, all " + before + " items were filtered"
+                + Debug.by(6));
     }
 
     private static boolean firstPage;
@@ -421,14 +430,6 @@ public final class FeedFilter {
         if (value instanceof List) return (List<Object>) value;
         Object items = Reflect.property(value, "getItems", "items");
         return items instanceof List ? (List<Object>) items : null;
-    }
-
-    private static Object firstOf(List<Object> items) {
-        if (items == null) return null;
-        for (Object candidate : items) {
-            if (candidate != null) return candidate;
-        }
-        return null;
     }
 
     private static final class Active {
