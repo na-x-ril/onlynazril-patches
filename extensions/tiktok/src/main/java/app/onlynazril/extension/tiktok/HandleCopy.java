@@ -3,6 +3,7 @@ package app.onlynazril.extension.tiktok;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.PersistableBundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -338,7 +339,14 @@ public final class HandleCopy {
         ClipboardManager clipboard =
                 (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard == null) return false;
-        clipboard.setPrimaryClip(ClipData.newPlainText("handle", handle));
+        ClipData clip = ClipData.newPlainText("handle", handle);
+        // This ROM's ClipboardService shows its own "Copied" toast for every write from a package
+        // outside its whitelist. The extra is the only switch it honours, so the two toasts do not
+        // stack.
+        PersistableBundle extras = new PersistableBundle();
+        extras.putInt("android.content.extra.untoast", 1);
+        clip.getDescription().setExtras(extras);
+        clipboard.setPrimaryClip(clip);
         Toast.makeText(context, "Copied " + handle, Toast.LENGTH_SHORT).show();
         release(view);
         return true;
