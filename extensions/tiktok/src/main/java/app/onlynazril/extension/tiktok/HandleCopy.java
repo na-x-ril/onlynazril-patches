@@ -55,6 +55,9 @@ public final class HandleCopy {
     private static float downX;
     private static float downY;
 
+    /** Reused by the hit test: a down is the most frequent event a cell sees. */
+    private static final int[] LOCATION = new int[2];
+
     private HandleCopy() {}
 
     /**
@@ -69,14 +72,19 @@ public final class HandleCopy {
             View name = findTagged(root);
             if (name == null || !name.isShown()) name = visibleName();
             if (name != null && name.isShown()) {
-                int[] location = new int[2];
-                name.getLocationOnScreen(location);
                 int pad = Math.round(
                         24f * name.getResources().getDisplayMetrics().density);
-                if (event.getRawX() >= location[0] - pad
-                        && event.getRawX() < location[0] + name.getWidth() + pad
-                        && event.getRawY() >= location[1] - pad
-                        && event.getRawY() < location[1] + name.getHeight() + pad) {
+                boolean onName;
+                // The buffered read and the comparison are one step: the array is shared, and a
+                // touch dispatch is always on the view's own thread anyway.
+                synchronized (LOCATION) {
+                    name.getLocationOnScreen(LOCATION);
+                    onName = event.getRawX() >= LOCATION[0] - pad
+                            && event.getRawX() < LOCATION[0] + name.getWidth() + pad
+                            && event.getRawY() >= LOCATION[1] - pad
+                            && event.getRawY() < LOCATION[1] + name.getHeight() + pad;
+                }
+                if (onName) {
                     suppressCellGesture = true;
                     downX = event.getRawX();
                     downY = event.getRawY();
