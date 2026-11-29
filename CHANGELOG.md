@@ -1,3 +1,12 @@
+## [1.8.0-dev.2](https://github.com/na-x-ril/onlynazril-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feature flags:** Long and double flags fail class verification ([8eea2ce](https://github.com/na-x-ril/onlynazril-patches/commit/8eea2ce5392dd0daf1c2770887c35ce50176b133))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
 ## [1.8.0-dev.1](https://github.com/na-x-ril/onlynazril-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-11-28)
 
 ### 🐛 Bug Fixes
