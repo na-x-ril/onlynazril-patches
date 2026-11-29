@@ -193,7 +193,11 @@ private fun hookReturns(mutable: MutableMethod, method: Method, shape: Shape, ho
 private fun MutableMethod.replaceValue(index: Int, key: Int, value: Int, hook: Hook): String {
     val width = if (hook.wide) 2 else 1
     if (key <= 15 && value + width - 1 <= 15) {
-        return "invoke-static {v$key, v$value}, ${hook.target}\n${hook.result} v$value"
+        // A wide value occupies two registers, and a four-bit invoke has to name both of them:
+        // listing only its first names one argument where the method takes two, which the verifier
+        // rejects for the whole class (the `ls4/m` VerifyError).
+        val args = if (hook.wide) "v$key, v$value, v${value + 1}" else "v$key, v$value"
+        return "invoke-static {$args}, ${hook.target}\n${hook.result} v$value"
     }
 
     val busy = (listOf(key) + (0 until width).map { value + it }).toIntArray()
