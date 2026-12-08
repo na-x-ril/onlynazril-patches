@@ -1,5 +1,10 @@
 # 👋🧩 onlynazril Patches
 
+> **Final release: v1.8.0. This bundle is no longer maintained.**
+> Development continues in [naxril-patches](https://github.com/na-x-ril/naxril-patches),
+> which targets the Reseam runtime. The last stable Morphe bundle stays available
+> under Releases. No new Morphe builds will be published after this one.
+
 Personal patch collection for apps I use: labels on names, and the details apps leave out.
 
 ## ❓ About
