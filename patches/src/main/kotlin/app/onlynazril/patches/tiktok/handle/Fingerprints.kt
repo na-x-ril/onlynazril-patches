@@ -27,25 +27,12 @@ internal val UserGetNicknameFingerprint = Fingerprint(
 )
 
 /**
- * The feed bind: `paramSync2StateAccept(state, VideoItemParams)` on the base view model.
- *
- * `VideoAuthorInfoVM` inherits from `FeedBaseViewModel`, so the base carries the real bind entry and
- * hooking it covers every feed assem. The state type renames with every build (`X.08Ee` on 47.7.1,
- * `X.04rr` on 47.9.1), so it is matched as any reference type; the real-named `VideoItemParams`
- * parameter is what pins the overload.
+ * The reply target's name. TikTok writes a reply line from this getter, bypassing
+ * `User.getNickname()`, so the reply name has to be stamped here too.
  */
-internal val VideoAuthorInfoVMBinderFingerprint = Fingerprint(
-    definingClass = "Lcom/ss/android/ugc/aweme/feed/assem/base/FeedBaseViewModel;",
-    name = "paramSync2StateAccept",
-    returnType = "L",
-    parameters = listOf("L", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"),
-    custom = { method, _ -> method.implementation != null },
-)
-
-/** The video's country code. */
-internal val AwemeGetRegionFingerprint = Fingerprint(
-    definingClass = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
-    name = "getRegion",
+internal val CommentReplyToNickNameFingerprint = Fingerprint(
+    definingClass = COMMENT_MODEL,
+    name = "getReplyToNickName",
     returnType = "Ljava/lang/String;",
     parameters = emptyList(),
 )

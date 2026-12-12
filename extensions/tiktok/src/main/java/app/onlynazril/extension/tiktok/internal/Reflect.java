@@ -21,23 +21,46 @@ import java.util.concurrent.ConcurrentHashMap;
  * one shared sentinel is enough to tell the two apart.
  */
 public final class Reflect {
-    private static final Map<String, Object> METHOD_CACHE = new ConcurrentHashMap<>();
-    private static final Map<String, Object> FIELD_CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String, Object>> METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String, Object>> FIELD_CACHE = new ConcurrentHashMap<>();
 
     /** Stands in for "asked and not there", so a missing member is not looked for twice. */
     private static final Object ABSENT = new Object();
 
+    /** Shared zero-argument array so a hot getter call allocates nothing for the varargs. */
+    private static final Object[] NO_ARGS = new Object[0];
+
     private Reflect() {}
 
-    private static String key(Class<?> c, String n) { return c.getName() + "#" + n; }
+    private static Object cached(
+            Map<String, Map<String, Object>> cache,
+            String owner,
+            String name) {
+        Map<String, Object> members = cache.get(owner);
+        return members == null ? null : members.get(name);
+    }
+
+    private static void store(
+            Map<String, Map<String, Object>> cache,
+            String owner,
+            String name,
+            Object value) {
+        Map<String, Object> members = cache.get(owner);
+        if (members == null) {
+            Map<String, Object> created = new ConcurrentHashMap<>();
+            Map<String, Object> previous = cache.putIfAbsent(owner, created);
+            members = previous == null ? created : previous;
+        }
+        members.put(name, value);
+    }
 
     public static Method method(Class<?> type, String name) {
         if (type == null || name == null) return null;
-        String k = key(type, name);
-        Object cached = METHOD_CACHE.get(k);
+        String owner = type.getName();
+        Object cached = cached(METHOD_CACHE, owner, name);
         if (cached != null) return cached == ABSENT ? null : (Method) cached;
         Method found = findMethod(type, name);
-        METHOD_CACHE.put(k, found == null ? ABSENT : found);
+        store(METHOD_CACHE, owner, name, found == null ? ABSENT : found);
         return found;
     }
 
@@ -63,11 +86,11 @@ public final class Reflect {
 
     public static Field field(Class<?> type, String name) {
         if (type == null || name == null) return null;
-        String k = key(type, name);
-        Object cached = FIELD_CACHE.get(k);
+        String owner = type.getName();
+        Object cached = cached(FIELD_CACHE, owner, name);
         if (cached != null) return cached == ABSENT ? null : (Field) cached;
         Field found = findField(type, name);
-        FIELD_CACHE.put(k, found == null ? ABSENT : found);
+        store(FIELD_CACHE, owner, name, found == null ? ABSENT : found);
         return found;
     }
 
@@ -88,7 +111,7 @@ public final class Reflect {
         if (obj == null) return null;
         Method m = method(obj.getClass(), getter);
         if (m != null) {
-            try { return m.invoke(obj); } catch (Throwable ignored) {}
+            try { return m.invoke(obj, NO_ARGS); } catch (Throwable ignored) {}
         }
         Field f = field(obj.getClass(), field);
         if (f != null) {
