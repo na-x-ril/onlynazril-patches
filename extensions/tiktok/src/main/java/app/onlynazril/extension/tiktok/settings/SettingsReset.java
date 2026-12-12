@@ -24,6 +24,8 @@ public final class SettingsReset {
         // The imported fonts are files, not prefs, and the prompt promises they go too.
         CustomFontSettings.reset(ctx);
         SpeedOnlySettings.invalidate();
+        FeedSearchSettings.invalidateSeamless();
+        FeedSearchSettings.invalidateQuickVideoOpening();
 
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean asked = prefs.contains(KEY_INSTALL);
@@ -32,6 +34,7 @@ public final class SettingsReset {
         // commit, not apply: a restart follows this call and must not race the write.
         prefs.edit().clear().commit();
         if (asked) prefs.edit().putLong(KEY_INSTALL, installed).commit();
+        HandleSettings.invalidate();
         Debug.print("settings: reset to defaults" + Debug.by(4));
     }
 }

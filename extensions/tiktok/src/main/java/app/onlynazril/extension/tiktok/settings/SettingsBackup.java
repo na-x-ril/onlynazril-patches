@@ -170,6 +170,9 @@ public final class SettingsBackup {
         root.put("refresh_rate_fps", RefreshRateSettings.fps(context));
         root.put("pause_image_search_disabled", PauseImageSearchSettings.isDisabled(context));
         root.put("feed_search_hidden", FeedSearchSettings.isHidden(context));
+        root.put("seamless_search_enabled", FeedSearchSettings.isSeamlessEnabled(context));
+        root.put("quick_video_opening_enabled",
+                FeedSearchSettings.isQuickVideoOpeningEnabled(context));
         root.put("copy_handle_on_hold", HandleSettings.isCopyOnHoldEnabled(context));
 
         JSONObject flags = new JSONObject();
@@ -309,6 +312,14 @@ public final class SettingsBackup {
             }
             if (root.has("feed_search_hidden")) {
                 FeedSearchSettings.setHidden(context, root.optBoolean("feed_search_hidden"));
+            }
+            if (root.has("seamless_search_enabled")) {
+                FeedSearchSettings.setSeamlessEnabled(
+                        context, root.optBoolean("seamless_search_enabled"));
+            }
+            if (root.has("quick_video_opening_enabled")) {
+                FeedSearchSettings.setQuickVideoOpeningEnabled(
+                        context, root.optBoolean("quick_video_opening_enabled"));
             }
             if (root.has("flag_overrides")) {
                 JSONObject flags = root.optJSONObject("flag_overrides");

@@ -1,5 +1,5 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
   "version": "1.8.0",
   "patches": [
     {
@@ -16,7 +16,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -71,7 +79,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -126,7 +142,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -181,7 +205,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -236,7 +268,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -291,7 +331,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -346,7 +394,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -401,7 +457,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -456,7 +520,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -511,7 +583,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -566,7 +646,78 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "48.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "47.9.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "47.9.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "47.9.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "More tweaks",
+      "description": "Adds extra tweaks backed by TikTok's feature flags: a shorter video-opening transition and the smoother search transition.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -621,7 +772,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -676,7 +835,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -731,7 +898,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -786,7 +961,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -841,7 +1024,15 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,

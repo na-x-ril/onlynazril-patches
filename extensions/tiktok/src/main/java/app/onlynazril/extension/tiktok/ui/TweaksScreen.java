@@ -937,6 +937,21 @@ public final class TweaksScreen extends FrameLayout {
                         + "Off restores it.",
                 toggle(context, FeedSearchSettings.isHidden(context),
                         checked -> FeedSearchSettings.setHidden(context, checked))));
+
+        page.addView(section(context, "More tweaks"));
+        page.addView(new RowView(
+                context,
+                "Quicker video opening",
+                "Open videos with a shorter, less noticeable transition.",
+                toggle(context, FeedSearchSettings.isQuickVideoOpeningEnabled(context),
+                        checked -> FeedSearchSettings.setQuickVideoOpeningEnabled(context, checked))));
+        page.addView(divider(context));
+        page.addView(new RowView(
+                context,
+                "Seamless search transition",
+                "Use the smoother animation when a search result opens a video.",
+                toggle(context, FeedSearchSettings.isSeamlessEnabled(context),
+                        checked -> FeedSearchSettings.setSeamlessEnabled(context, checked))));
     }
 
     private void addContent(LinearLayout page) {
