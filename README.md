@@ -1,9 +1,8 @@
 # 👋🧩 onlynazril Patches
 
-> **Final release: v1.8.0. This bundle is no longer maintained.**
-> Development continues in [naxril-patches](https://github.com/na-x-ril/naxril-patches),
-> which targets the Reseam runtime. The last stable Morphe bundle stays available
-> under Releases. No new Morphe builds will be published after this one.
+> Development resumed for the Morphe runtime. The last stable release is still
+> v1.8.0 under Releases. Reseam development continues in
+> [naxril-patches](https://github.com/na-x-ril/naxril-patches).
 
 Personal patch collection for apps I use: labels on names, and the details apps leave out.
 
@@ -65,7 +64,7 @@ off. More apps are planned.
 
 ### 🛠️ Building locally
 
-- Run `./gradlew buildAndroid` (needs the GitHub token described above)
+- Run `./gradlew buildAndroid`
 - The built patches .mpp file is found in `patches/build/libs/patches-*.mpp`
 - Patch the mpp file using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop)
   like any other patch bundle.
