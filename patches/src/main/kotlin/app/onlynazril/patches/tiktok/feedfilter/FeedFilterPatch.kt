@@ -11,6 +11,8 @@ import app.onlynazril.patches.tiktok.shared.parameterLabel
 import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /**
  * Drops ads, survey cards, LIVE items, drama videos and out-of-range videos from the feed page.
@@ -139,6 +141,42 @@ val tiktokFeedFilterPatch = bytecodePatch(
         // `FeedItemList` or the pager storage; it inserts the ad through `DataLayerAbility`, which
         // ends here with a bare list. The list is `(int, String, List)`'s last parameter, replaced
         // with a copy without ads.
+        // The search results page carries its own SearchMixFeedList, not a FeedItemList. Hook
+        // its response processor before it walks mItems for DynamicPatch ad cards and preloads
+        // them. The class is obfuscated, so locate the one onNext(Object) that reads mItems.
+        var responseHooks = 0
+        classDefForEach { classDef ->
+            val onNext = classDef.methods.firstOrNull { method ->
+                if (method.name != "onNext" || method.returnType != "V") return@firstOrNull false
+                if (method.parameterTypes != listOf("Ljava/lang/Object;")) return@firstOrNull false
+                method.implementation?.instructions?.any { instruction ->
+                    if (instruction !is ReferenceInstruction) return@any false
+                    if (instruction.opcode != Opcode.IGET_OBJECT) return@any false
+                    val reference = instruction.reference
+                    reference is FieldReference &&
+                        reference.definingClass == SEARCH_MIX_FEED_LIST &&
+                        reference.name == "mItems"
+                } == true
+            } ?: return@classDefForEach
+            val page = onNext.parameterLabel(0)
+            mutableClassDefBy(classDef).findMutableMethodOf(onNext).addInstructions(
+                0,
+                "invoke-static {$page}, $FEED_FILTER_CLASS->filterSearch(Ljava/lang/Object;)V",
+            )
+            responseHooks++
+        }
+        if (responseHooks != 1) {
+            throw PatchException(
+                "Feed filter: expected one search response processor, found $responseHooks.",
+            )
+        }
+
+        // Older builds call setRequestId on the list; keep that hook alongside the processor.
+        SearchMixFeedListFingerprint.methodOrNull?.addInstructions(
+            0,
+            "invoke-static {p0}, $FEED_FILTER_CLASS->filterSearch(Ljava/lang/Object;)V",
+        )
+
         val insert = FeedPanelInsertFingerprint.methodOrNull
             ?: throw PatchException("Feed filter: the feed panel's insert callback was not found.")
         val source = insert.parameterLabel(1)

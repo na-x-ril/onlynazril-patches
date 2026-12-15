@@ -31,6 +31,28 @@ internal val FeedItemListSetItemsFingerprint = Fingerprint(
 )
 
 /**
+ * The search results page entry. `setRequestId` walks `mItems` and hands the request id to every
+ * card, so it runs for every results page before the cards are rendered. Hooked at entry to drop
+ * ads from `mItems` in place.
+ */
+internal const val SEARCH_MIX_FEED_LIST =
+    "Lcom/ss/android/ugc/aweme/search/pages/result/topsearch/core/model/SearchMixFeedList;"
+
+internal val SearchMixFeedListFingerprint = Fingerprint(
+    definingClass = SEARCH_MIX_FEED_LIST,
+    name = "setRequestId",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = SEARCH_MIX_FEED_LIST,
+            name = "mItems",
+            opcode = Opcode.IGET_OBJECT,
+        ),
+    ),
+)
+
+/**
  * The page's copy , the write to `items` that is not a setter call. Hooked for the ad filter only,
  * for the same reason as the setter above.
  */
