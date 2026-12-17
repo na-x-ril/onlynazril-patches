@@ -1,8 +1,10 @@
-package app.onlynazril.extension.tiktok.ui;
+@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-import android.graphics.Typeface;
+package app.onlynazril.extension.tiktok.ui
 
-import app.onlynazril.extension.tiktok.settings.CustomFontSettings;
+import android.graphics.Typeface
+
+import app.onlynazril.extension.tiktok.settings.typeface as customTypeface
 
 /**
  * The face this screen draws with.
@@ -14,13 +16,12 @@ import app.onlynazril.extension.tiktok.settings.CustomFontSettings;
  * One imported file carries one face, so a "bold" line is the file's own face too. The fallback
  * keeps the platform's bold so the screen still reads as intended while no font is imported.
  */
-public final class Fonts {
-    private Fonts() {}
-
+object Fonts {
     /** The face for a line: the imported one while it is on, else the platform's sans-serif. */
-    public static Typeface face(boolean bold) {
-        Typeface imported = CustomFontSettings.typeface();
-        if (imported != null) return imported;
-        return Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL);
+    @JvmStatic
+    fun face(bold: Boolean): Typeface {
+        val imported = customTypeface()
+        if (imported != null) return imported
+        return Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
     }
 }
