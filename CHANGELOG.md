@@ -1,3 +1,20 @@
+## [1.9.0-dev.1](https://github.com/na-x-ril/onlynazril-patches/compare/v1.8.0...v1.9.0-dev.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feed filter:** filter all TikTok search ad paths ([85ba1fe](https://github.com/na-x-ril/onlynazril-patches/commit/85ba1fece7ecae17f853b9e06f4d22c07c17aeeb))
+* **TikTok - Handle:** migrate and optimize handle, comment and reply paths ([f0621fe](https://github.com/na-x-ril/onlynazril-patches/commit/f0621febe4cce3433321b2d082a1ed27e4af84a8))
+
+### ✨ New Features
+
+* **TikTok - Feed filter:** filter TikTok Shop posts ([2ffcbcd](https://github.com/na-x-ril/onlynazril-patches/commit/2ffcbcdd41d59d03004137aac42da52d734978c2))
+* **TikTok - Feed filter:** migrate to Kotlin and hide search ads ([fbc4870](https://github.com/na-x-ril/onlynazril-patches/commit/fbc4870344a2ee53fdae40ab54b24e298430f2be))
+* **TikTok:** add Google/Facebook login fix and skip passkey ([5b6c8aa](https://github.com/na-x-ril/onlynazril-patches/commit/5b6c8aa00bcdbf9a9c89aab0a401ea4b19d6f148))
+* **TikTok:** add More tweaks search flags and settings wiring ([e0662c9](https://github.com/na-x-ril/onlynazril-patches/commit/e0662c996d64f302fcc98f126237a8bc96fc5139))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
 ## [1.8.0](https://github.com/na-x-ril/onlynazril-patches/compare/v1.7.0...v1.8.0) (2026-12-08)
 
 ### 🐛 Bug Fixes

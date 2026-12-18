@@ -29,9 +29,9 @@ off. More apps are planned.
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.0](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;16 patches total
+> **[v1.9.0-dev.1](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.9.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
 <details open>
-<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;16 patches</summary>
+<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;19 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -48,13 +48,16 @@ off. More apps are planned.
 | [Download](#download) | Opens the app's own download for every share sheet and saves the file without the watermark, taking the highest quality variant. Each part has a switch in Tweaks; the feature is off by default. |
 | [Feature flags](#feature-flags) | Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. Off by default; a flag without an override keeps the app's own value. |
 | [Feed filter](#feed-filter) | Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, TikTok Shop posts, and videos outside a view- or like-count range from the feed. Each part has a switch in Tweaks; ads and TikTok Shop posts are on by default, survey, LIVE and drama are off. |
+| [Fix login](#fix-login) | Makes signing in with Google and Facebook work in the patched app. |
 | [Handle, time & region](#handle-time-region) | Shows the @handle, the region and the post time on feed videos and comments, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks. |
 | [Hide CAPTCHA popups](#hide-captcha-popups) | Skips the risk-control puzzle TikTok shows while browsing, and lets the app carry on. Account verification (login, SMS or two-factor) is never hidden. On by default; the switch is in Tweaks. |
 | [Hide feed search suggestion](#hide-feed-search-suggestion) | Adds a switch to hide the search suggestion bar TikTok adds under a video in the feed. On by default; turn it off to show it again. |
 | [Keep screen on](#keep-screen-on) | Keeps the display awake while TikTok is open, so a video does not dim the screen. Off returns the system screen timeout. On by default; the switch is in Tweaks. |
+| [More tweaks](#more-tweaks) | Adds extra tweaks backed by TikTok's feature flags: a shorter video-opening transition and the smoother search transition. |
 | [Pause image search](#pause-image-search) | Adds a switch to disable the image-search entries TikTok shows while a video is paused, including the pause-panel row and the visual search pill. On by default; turn it off to show them again. |
 | [Profile background](#profile-background) | Answers the AB gate that carries the profile background, so a static image or a video can be set on accounts the rollout has not reached. The switch is in Tweaks; the feature is off by default. |
 | [Resume playback](#resume-playback) | Continues a video from the position TikTok stored. The first and last seconds, set in Tweaks, are skipped. |
+| [Skip passkey](#skip-passkey) | Skips TikTok's passkey login option and passkey setup popup. |
 | [Speed up only](#speed-up-only) | Holding the like or comment button only speeds the video up. It no longer likes, opens the comment sheet, reposts or opens reactions; a tap still does. On by default; the switch is in Tweaks. |
 | [Tweaks screen](#tweaks-screen) | Hosts the Tweaks screen, where every other patch in this bundle is switched on or off: the @handle stamp and its surfaces, the region, the post time, the comment copy, the captcha, the feed filter, the download, the profile background and the custom font. Hold the Home tab in the bottom bar to open it. |
 
