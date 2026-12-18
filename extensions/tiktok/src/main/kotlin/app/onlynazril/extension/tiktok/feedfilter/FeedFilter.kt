@@ -80,26 +80,65 @@ object FeedFilter {
     @JvmStatic
     fun filterSearch(page: Any?) {
         if (page == null) return
-        val ads = FeedFilterSettings.isAdsEnabled()
-        val shop = FeedFilterSettings.isShopEnabled()
-        if (!ads && !shop) return
         val raw = Reflect.readField(page, "mItems")
         if (raw !is List<*>) return
         @Suppress("UNCHECKED_CAST")
-        val items = raw as java.util.List<Any?>
+        filterSearchItems(raw as java.util.List<Any?>, "search", true)
+    }
+
+    /**
+     * Removes ads from a search list built on the client side: reorder keeps ad cards in a static
+     * map across chunks, and the presenter merges them back after the response hooks have run.
+     */
+    @JvmStatic
+    fun filterSearchList(list: Any?) {
+        if (list !is List<*>) return
+        @Suppress("UNCHECKED_CAST")
+        filterSearchItems(list as java.util.List<Any?>, "search-list", false)
+    }
+
+    private fun filterSearchItems(
+        items: java.util.List<Any?>,
+        site: String,
+        dumpAll: Boolean,
+    ) {
+        val ads = FeedFilterSettings.isAdsEnabled()
+        val shop = FeedFilterSettings.isShopEnabled()
+        if (!ads && !shop) return
         val before = items.size
         if (before == 0) return
+        if (dumpAll && Debug.verbose()) {
+            var debugIndex = 0
+            while (debugIndex < items.size) {
+                try {
+                    val line = describeSearchItem(items.get(debugIndex))
+                    Debug.print("search item " + debugIndex + ": " + line)
+                } catch (t: Throwable) {
+                    // Diagnostics must never abort the search response or hide their own failure.
+                    Debug.print("search item " + debugIndex + " failed: " + t)
+                    android.util.Log.w(Debug.PREFIX, "search item " + debugIndex + " failed: " + t, t)
+                }
+                debugIndex++
+            }
+        }
         var removed = 0
         val iterator = items.iterator()
         while (iterator.hasNext()) {
             val item = iterator.next()
             val drop = (ads && isSearchAd(item)) || (shop && isSearchShop(item))
             if (!drop) continue
+            if (Debug.verbose() && removed < MAX_REASONS) {
+                try {
+                    Debug.print(site + " dropped: " + describeSearchItem(item))
+                } catch (t: Throwable) {
+                    Debug.print(site + " dropped description failed: " + t)
+                }
+            }
             iterator.remove()
             removed++
         }
         if (removed == 0) return
-        val line = "search removed=" + removed + " of " + before
+        val line = site + " removed=" + removed + " of " + before
         FeedFilterStats.record(line, removed)
         if (actions++ < MAX_ACTIONS) Debug.print("feedfilter: " + line + Debug.by(6))
     }
@@ -112,10 +151,15 @@ object FeedFilter {
         ) {
             return true
         }
-        // Single, multi and brand-hybrid ad cards. The app preloads these feed types before a
-        // SearchMixFeedList reaches the result adapter, so they have to be caught here.
+        // Search ad card protocols on 48.2.4: mix LIVE ad (62), multi ad hybrid (106), top single
+        // card (109), brand zone (113), single ad hybrid (115), brand-zone hybrid (116),
+        // mixed-creative ad (120), AI summary ad (128).
         val feedType = intProperty(item, "getFeedType", "feedType")
-        if (feedType == 106 || feedType == 115 || feedType == 116) return true
+        if (feedType == 62 || feedType == 106 || feedType == 109 || feedType == 113 ||
+            feedType == 115 || feedType == 116 || feedType == 120 || feedType == 128
+        ) {
+            return true
+        }
         // Dynamic-patch ad cards carry their tracking IDs in createIds; docType 10008 is the
         // ad-card branch of SearchMixFeed.getAdCidList.
         if (intProperty(item, "getDocType", "docType") == 10008) return true
@@ -178,6 +222,71 @@ object FeedFilter {
             index++
         }
         return false
+    }
+
+    private fun describeSearchItem(item: Any?): String {
+        if (item == null) return "null"
+        val out = StringBuilder(item.javaClass.name)
+        var type: Class<*>? = item.javaClass
+        while (type != null && type !== Any::class.java) {
+            val fields = try { type.declaredFields } catch (_: Throwable) { emptyArray() }
+            var i = 0
+            while (i < fields.size) {
+                val field = fields[i]
+                i++
+                try {
+                    field.isAccessible = true
+                    val value = field.get(item)
+                    if (value != null) {
+                        val shown = when (value) {
+                            is Number, is Boolean, is String -> value.toString()
+                            else -> value.javaClass.simpleName
+                        }
+                        out.append(' ').append(field.name).append('=').append(shown)
+                        if (out.length > 3000) return out.toString()
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            type = type.superclass
+        }
+        val aweme = Reflect.readField(item, "aweme")
+        if (aweme != null) {
+            out.append(" aweme._isAd=").append(Reflect.readField(aweme, "_isAd"))
+            out.append(" aweme._isSoftAd=").append(Reflect.readField(aweme, "_isSoftAd"))
+            out.append(" aweme.promo=").append(Reflect.readField(aweme, "withPromotionalMusic"))
+            out.append(" aweme.rawAd=").append(Reflect.readField(aweme, "awemeRawAd")?.javaClass?.name)
+            val author = Reflect.property(aweme, "getAuthor", "author")
+            if (author != null) {
+                out.append(" aweme.author=").append(
+                    Reflect.string(author, "getUniqueId", "uniqueId"),
+                )
+            }
+            val desc = Reflect.property(aweme, "getDesc", "desc")
+            if (desc is String) {
+                out.append(" aweme.desc=").append(
+                    if (desc.length > 120) desc.substring(0, 120) else desc,
+                )
+            }
+            val commerce = Reflect.property(
+                aweme,
+                "getCommerceVideoAuthInfo",
+                "mCommerceVideoAuthInfo",
+            )
+            if (commerce != null) {
+                out.append(" commerce.pseudo=").append(
+                    Reflect.property(commerce, "isPseudoAd", "isPseudoAd"),
+                )
+                out.append(" commerce.pseudoData=").append(
+                    Reflect.readField(commerce, "pseudoAdData") != null,
+                )
+                out.append(" commerce.style=").append(
+                    Reflect.readField(commerce, "styleInfo") != null,
+                )
+            }
+        }
+        out.append(" adCidList=").append(Reflect.property(item, "getAdCidList", "adCidList"))
+        return out.toString()
     }
 
     private fun intProperty(item: Any, getter: String, field: String): Int {

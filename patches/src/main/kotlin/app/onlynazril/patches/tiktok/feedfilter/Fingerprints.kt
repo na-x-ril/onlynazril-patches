@@ -53,6 +53,18 @@ internal val SearchMixFeedListFingerprint = Fingerprint(
 )
 
 /**
+ * The search chunk patch applier: `(Object root, List<ChunkPatch> patches) -> boolean`. The
+ * server can add an ad card through a `data/<index>` chunk patch after the response hooks have
+ * already run, so the root list is filtered again before this returns.
+ */
+internal val SearchChunkPatchApplyFingerprint = Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/util/List;"),
+    strings = listOf("reorder", "replace"),
+    custom = { method, _ -> method.implementation != null },
+)
+
+/**
  * The page's copy , the write to `items` that is not a setter call. Hooked for the ad filter only,
  * for the same reason as the setter above.
  */

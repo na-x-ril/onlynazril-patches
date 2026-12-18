@@ -177,6 +177,58 @@ val tiktokFeedFilterPatch = bytecodePatch(
             "invoke-static {p0}, $FEED_FILTER_CLASS->filterSearch(Ljava/lang/Object;)V",
         )
 
+        // The search reorder helper keeps ad cards in static maps keyed by page and puts them back
+        // while chunks are merged, after the response hooks have already filtered the raw response.
+        // Filter both merge results: the chunk merge `(List, List, int, boolean, String, String,
+        // String, boolean, String) -> List` and the single-card reorder `(LinkedList, int, boolean)
+        // -> LinkedList`. Their parameter types are stable across obfuscation.
+        val mergeSignature = listOf(
+            "Ljava/util/List;",
+            "Ljava/util/List;",
+            "I",
+            "Z",
+            "Ljava/lang/String;",
+            "Ljava/lang/String;",
+            "Ljava/lang/String;",
+            "Z",
+            "Ljava/lang/String;",
+        )
+        val reorderSignature = listOf("Ljava/util/LinkedList;", "I", "Z")
+        var mergeHooks = 0
+        classDefForEach { classDef ->
+            val merge = classDef.methods.firstOrNull { method ->
+                method.parameterTypes == mergeSignature &&
+                    method.returnType == "Ljava/util/List;" &&
+                    method.implementation != null
+            } ?: return@classDefForEach
+            val reorder = classDef.methods.firstOrNull { method ->
+                method.parameterTypes == reorderSignature &&
+                    method.returnType == "Ljava/util/LinkedList;" &&
+                    method.implementation != null
+            } ?: return@classDefForEach
+            mutableClassDefBy(classDef).findMutableMethodOf(merge)
+                .filterOnReturns("filterSearchList")
+            mutableClassDefBy(classDef).findMutableMethodOf(reorder)
+                .filterOnReturns("filterSearchList")
+            mergeHooks += 2
+        }
+        if (mergeHooks != 2) {
+            throw PatchException(
+                "Feed filter: expected two search merge results, found $mergeHooks.",
+            )
+        }
+
+        // Chunk patches can add an ad card into the list after the response hooks have run.
+        val applyPatch = SearchChunkPatchApplyFingerprint.methodOrNull
+            ?: throw PatchException("Feed filter: the search chunk patch applier was not found.")
+        val patchedRoot = applyPatch.parameterLabel(0)
+        for (index in applyPatch.returnIndexesDescending("Feed filter", Opcode.RETURN)) {
+            applyPatch.addInstructions(
+                index,
+                "invoke-static {$patchedRoot}, $FEED_FILTER_CLASS->filterSearch(Ljava/lang/Object;)V",
+            )
+        }
+
         val insert = FeedPanelInsertFingerprint.methodOrNull
             ?: throw PatchException("Feed filter: the feed panel's insert callback was not found.")
         val source = insert.parameterLabel(1)
