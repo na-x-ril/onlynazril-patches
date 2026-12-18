@@ -254,11 +254,15 @@ object Prompt {
         )
         confirm.setTypeface(null, Typeface.BOLD)
 
+        val confirmRadius = Tokens.dp(activity, Tokens.ACTION_RADIUS_DP).toFloat()
         val confirmBg = GradientDrawable()
         confirmBg.setColor(Tokens.BG_WHITE)
-        confirmBg.setCornerRadius(Tokens.dp(activity, Tokens.ACTION_RADIUS_DP).toFloat())
+        confirmBg.setCornerRadius(confirmRadius)
+        val confirmMask = GradientDrawable()
+        confirmMask.setColor(Color.WHITE)
+        confirmMask.setCornerRadius(confirmRadius)
         confirm.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), confirmBg, null),
+            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), confirmBg, confirmMask),
         )
 
         // The row holds one action, so it takes the full width. It used to carry a left margin meant

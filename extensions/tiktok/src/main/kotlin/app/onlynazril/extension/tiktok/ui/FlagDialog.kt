@@ -337,8 +337,11 @@ object FlagDialog {
         cancelBackground.setColor(Color.TRANSPARENT)
         cancelBackground.setCornerRadius(radius)
         cancelBackground.setStroke(Tokens.dp(activity, 1), Tokens.BORDER_DANGER)
+        val cancelMask = GradientDrawable()
+        cancelMask.setColor(Color.WHITE)
+        cancelMask.setCornerRadius(radius)
         cancel.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_ERROR), cancelBackground, null),
+            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_ERROR), cancelBackground, cancelMask),
         )
         actions.addView(
             cancel,
@@ -363,8 +366,11 @@ object FlagDialog {
             resetBackground.setColor(Color.TRANSPARENT)
             resetBackground.setCornerRadius(radius)
             resetBackground.setStroke(Tokens.dp(activity, 1), Tokens.HAIRLINE)
+            val resetMask = GradientDrawable()
+            resetMask.setColor(Color.WHITE)
+            resetMask.setCornerRadius(radius)
             reset.setBackground(
-                RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), resetBackground, null),
+                RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), resetBackground, resetMask),
             )
             val resetParams = LinearLayout.LayoutParams(
                 0,
@@ -397,8 +403,11 @@ object FlagDialog {
         val saveBackground = GradientDrawable()
         saveBackground.setColor(Tokens.BG_WHITE)
         saveBackground.setCornerRadius(radius)
+        val saveMask = GradientDrawable()
+        saveMask.setColor(Color.WHITE)
+        saveMask.setCornerRadius(radius)
         saveButton.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), saveBackground, null),
+            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), saveBackground, saveMask),
         )
         val saveParams = LinearLayout.LayoutParams(
             0,

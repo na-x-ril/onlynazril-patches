@@ -227,8 +227,11 @@ object PatternDialog {
         val saveBg = GradientDrawable()
         saveBg.setColor(Tokens.BG_WHITE)
         saveBg.setCornerRadius(fullRadius)
+        val saveMask = GradientDrawable()
+        saveMask.setColor(Color.WHITE)
+        saveMask.setCornerRadius(fullRadius)
         saveButton.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), saveBg, null),
+            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), saveBg, saveMask),
         )
         val saveParams = LinearLayout.LayoutParams(
             0,
