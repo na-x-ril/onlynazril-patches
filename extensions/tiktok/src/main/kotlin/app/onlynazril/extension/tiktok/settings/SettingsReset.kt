@@ -26,6 +26,7 @@ object SettingsReset {
         SpeedOnlySettings.invalidate()
         FeedSearchSettings.invalidateSeamless()
         FeedSearchSettings.invalidateQuickVideoOpening()
+        FeedSearchSettings.invalidateProfileAvatarLeft()
 
         val prefs: SharedPreferences = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val asked = prefs.contains(KEY_INSTALL)

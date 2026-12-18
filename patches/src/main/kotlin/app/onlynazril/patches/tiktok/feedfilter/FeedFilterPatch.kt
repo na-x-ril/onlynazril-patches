@@ -2,19 +2,25 @@ package app.onlynazril.patches.tiktok.feedfilter
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.shared.guardAtEntry
 import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.implementationOrPatchException
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.parameterLabel
 import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * Drops ads, survey cards, LIVE items, drama videos, TikTok Shop posts and out-of-range videos from the feed page.
@@ -266,9 +272,96 @@ val tiktokFeedFilterPatch = bytecodePatch(
         mutableClassDefBy(cacheClass.type).findMutableMethodOf(cacheMethod).returnVoidUnless(
             "invoke-static { $cacheParam }, $FEED_FILTER_CLASS->shouldCacheLocally(Ljava/lang/Object;)Z",
         )
+
+        // The three ad paths that never reach the page or the shared model.
+        val midAdClass = classDefByOrNull("Lcom/ss/android/ugc/aweme/commercialize/feed/assem/midad/MidAdResponse;")
+            ?: throw PatchException("Feed filter: MidAdResponse was not found.")
+        val midAd = midAdClass.methods.firstOrNull { method ->
+            method.name == "getAweme" &&
+                method.returnType == "Lcom/ss/android/ugc/aweme/feed/model/Aweme;" &&
+                method.parameterTypes.isEmpty()
+        } ?: throw PatchException("Feed filter: MidAdResponse#getAweme was not found.")
+        mutableClassDefBy(midAdClass.type).findMutableMethodOf(midAd).returnNullIfAds("shouldDropMidAd")
+
+        var profileFetch: Method? = null
+        var profileFetchClass: String? = null
+        var splashMethod: Method? = null
+        var splashClass: String? = null
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val implementation = method.implementation ?: continue
+                var profileString = false
+                var coldBoot = false
+                var splashFlag = false
+                for (instruction in implementation.instructions) {
+                    if (instruction !is ReferenceInstruction) continue
+                    val ref = instruction.reference
+                    if (ref !is StringReference) continue
+                    if (ref.string == "don't insert: author is empty.") profileString = true
+                    if (ref.string == "ab_repo_cold_boot") coldBoot = true
+                    if (ref.string == "splash_ad_enable") splashFlag = true
+                }
+                if (profileString && method.returnType == "V") {
+                    profileFetch = method
+                    profileFetchClass = classDef.type
+                }
+                if (coldBoot && splashFlag &&
+                    AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.parameterTypes.isEmpty() &&
+                    method.returnType == "Z"
+                ) {
+                    splashMethod = method
+                    splashClass = classDef.type
+                }
+            }
+        }
+        val profile = profileFetch ?: throw PatchException("Feed filter: profile feed ad fetch was not found.")
+        val profileType = profileFetchClass ?: throw PatchException("Feed filter: profile feed ad fetch class was not found.")
+        mutableClassDefBy(profileType).findMutableMethodOf(profile).returnVoidIfAds("shouldDropProfileAd")
+        val splash = splashMethod ?: throw PatchException("Feed filter: splash ad flag was not found.")
+        val splashType = splashClass ?: throw PatchException("Feed filter: splash ad flag class was not found.")
+        mutableClassDefBy(splashType).findMutableMethodOf(splash).returnFalseIfAds("shouldDropSplashAd")
+
+        // Following feed and Friends feed carry their own list models.
+        val followClass = classDefByOrNull("Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;")
+            ?: throw PatchException("Feed filter: FollowFeedList was not found.")
+        val followGet = followClass.methods.firstOrNull { method ->
+            method.name == "getItems" &&
+                method.returnType == "Ljava/util/List;" &&
+                method.parameterTypes.isEmpty()
+        } ?: throw PatchException("Feed filter: FollowFeedList#getItems was not found.")
+        mutableClassDefBy(followClass.type).findMutableMethodOf(followGet).filterOnReturns("filterFollowingList")
+
+        var friendsMethod: Method? = null
+        var friendsClass: String? = null
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                if (!AccessFlags.STATIC.isSet(method.accessFlags)) continue
+                if (method.returnType != FRIENDS_FEED_RESPONSE) continue
+                val implementation = method.implementation ?: continue
+                var callsEnhance = false
+                for (instruction in implementation.instructions) {
+                    if (instruction !is ReferenceInstruction) continue
+                    val ref = instruction.reference
+                    if (ref is MethodReference && ref.name == "getFriendsFeedListEnhance") {
+                        callsEnhance = true
+                        break
+                    }
+                }
+                if (callsEnhance) {
+                    friendsMethod = method
+                    friendsClass = classDef.type
+                }
+            }
+        }
+        val friends = friendsMethod ?: throw PatchException("Feed filter: Friends feed loader was not found.")
+        val friendsType = friendsClass ?: throw PatchException("Feed filter: Friends feed loader class was not found.")
+        mutableClassDefBy(friendsType).findMutableMethodOf(friends).filterOnReturns("filterFriendsPage")
     }
 }
 
+private const val FRIENDS_FEED_RESPONSE =
+    "Lcom/ss/android/ugc/aweme/friendstab/api/FriendsFeedResponse;"
 
 private fun MutableMethod.returnVoidUnless(condition: String) {
     requireLocals("Feed filter", 1)
@@ -282,6 +375,26 @@ private fun MutableMethod.returnVoidUnless(condition: String) {
             :morphe_feed_cache_keep
             nop
         """.trimIndent(),
+    )
+}
+
+private fun MutableMethod.returnVoidIfAds(entry: String) {
+    guardAtEntry("Feed filter", "invoke-static {}, $FEED_FILTER_CLASS->$entry()Z", "return-void")
+}
+
+private fun MutableMethod.returnNullIfAds(entry: String) {
+    guardAtEntry(
+        "Feed filter",
+        "invoke-static {}, $FEED_FILTER_CLASS->$entry()Z",
+        "const/4 v0, 0x0\nreturn-object v0",
+    )
+}
+
+private fun MutableMethod.returnFalseIfAds(entry: String) {
+    guardAtEntry(
+        "Feed filter",
+        "invoke-static {}, $FEED_FILTER_CLASS->$entry()Z",
+        "const/4 v0, 0x0\nreturn v0",
     )
 }
 

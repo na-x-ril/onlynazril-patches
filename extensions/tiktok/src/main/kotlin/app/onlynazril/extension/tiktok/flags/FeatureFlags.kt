@@ -18,6 +18,7 @@ import app.onlynazril.extension.tiktok.settings.recordSeen
 
 private const val SEAMLESS_SEARCH_KEY = "search_detail_seamless_transition_v1"
 private const val DETAIL_TRANSITION_KEY = "detail_saf_transition_anim"
+private const val AVATAR_LEFT_KEY = "profile_left_align_avatar_at_right_opt"
 
 /**
  * AB feature-flag overrides, set in Tweaks and read by every getter of TikTok's AB class.
@@ -144,6 +145,7 @@ private fun record(type: String, key: String?, value: Any?): String? {
     val forced = when {
         SEAMLESS_SEARCH_KEY.equals(key) && FeedSearchSettings.isSeamlessEnabled() -> "1"
         DETAIL_TRANSITION_KEY.equals(key) && FeedSearchSettings.isQuickVideoOpeningEnabled() -> "1"
+        AVATAR_LEFT_KEY.equals(key) && FeedSearchSettings.isProfileAvatarLeftEnabled() -> "false"
         else -> null
     }
     val override = forced ?: flagOverride(key) ?: return null

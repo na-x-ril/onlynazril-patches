@@ -202,7 +202,10 @@ object SettingsBackup {
         root.put("resume_playback_end_s", ResumePlaybackSettings.endSeconds(context))
 
         root.put("captcha_hide_enabled", CaptchaSettings.isEnabled(context))
+        root.put("remove_contacts_popup", ContactsSettings.isEnabled(context))
         root.put("comment_copy_without_username", CommentCopySettings.isEnabled(context))
+        root.put("comment_translate_enabled", CommentTranslateSettings.isEnabled(context))
+        root.put("always_show_seekbar", AlwaysShowSeekBarSettings.isEnabled(context))
         root.put("custom_font_enabled", fontEnabled(context))
         val font = fontStoredSelection(context)
         if (font != null) root.put("custom_font_selected", font)
@@ -217,10 +220,13 @@ object SettingsBackup {
         root.put("profile_bg_enabled", ProfileBgSettings.isEnabled(context))
         root.put("keep_screen_enabled", KeepScreenSettings.isEnabled(context))
         root.put("refresh_rate_fps", RefreshRateSettings.fps(context))
+        root.put("keep_refresh_rate", RefreshRateSettings.isKeepRefreshRateEnabled(context))
         root.put("pause_image_search_disabled", PauseImageSearchSettings.isDisabled(context))
         root.put("feed_search_hidden", FeedSearchSettings.isHidden(context))
         root.put("seamless_search_enabled", FeedSearchSettings.isSeamlessEnabled(context))
         root.put("quick_video_opening_enabled", FeedSearchSettings.isQuickVideoOpeningEnabled(context))
+        root.put("profile_avatar_left", FeedSearchSettings.isProfileAvatarLeftEnabled(context))
+        root.put("tweaks_hold_tab", HoldTweaksSettings.target(context))
         root.put("copy_handle_on_hold", HandleSettings.isCopyOnHoldEnabled(context))
 
         val flags = JSONObject()
@@ -327,10 +333,25 @@ object SettingsBackup {
             if (root.has("captcha_hide_enabled")) {
                 CaptchaSettings.setEnabled(context, root.optBoolean("captcha_hide_enabled"))
             }
+            if (root.has("remove_contacts_popup")) {
+                ContactsSettings.setEnabled(context, root.optBoolean("remove_contacts_popup"))
+            }
             if (root.has("comment_copy_without_username")) {
                 CommentCopySettings.setEnabled(
                     context,
                     root.optBoolean("comment_copy_without_username"),
+                )
+            }
+            if (root.has("comment_translate_enabled")) {
+                CommentTranslateSettings.setEnabled(
+                    context,
+                    root.optBoolean("comment_translate_enabled"),
+                )
+            }
+            if (root.has("always_show_seekbar")) {
+                AlwaysShowSeekBarSettings.setEnabled(
+                    context,
+                    root.optBoolean("always_show_seekbar"),
                 )
             }
             restoreFonts(context, root)
@@ -381,6 +402,12 @@ object SettingsBackup {
             if (root.has("refresh_rate_fps")) {
                 RefreshRateSettings.setFps(context, root.optInt("refresh_rate_fps"))
             }
+            if (root.has("keep_refresh_rate")) {
+                RefreshRateSettings.setKeepRefreshRateEnabled(
+                    context,
+                    root.optBoolean("keep_refresh_rate"),
+                )
+            }
             if (root.has("pause_image_search_disabled")) {
                 PauseImageSearchSettings.setDisabled(
                     context,
@@ -401,6 +428,15 @@ object SettingsBackup {
                     context,
                     root.optBoolean("quick_video_opening_enabled"),
                 )
+            }
+            if (root.has("profile_avatar_left")) {
+                FeedSearchSettings.setProfileAvatarLeftEnabled(
+                    context,
+                    root.optBoolean("profile_avatar_left"),
+                )
+            }
+            if (root.has("tweaks_hold_tab")) {
+                HoldTweaksSettings.setTarget(context, root.optInt("tweaks_hold_tab"))
             }
             if (root.has("flag_overrides")) {
                 val flags = root.optJSONObject("flag_overrides")

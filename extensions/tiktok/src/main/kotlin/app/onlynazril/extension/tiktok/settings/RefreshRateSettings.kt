@@ -13,6 +13,7 @@ import android.content.SharedPreferences
 object RefreshRateSettings {
     private const val PREFS = "tiktokHandle_prefs"
     private const val KEY_FPS = "refresh_rate_fps"
+    private const val KEY_KEEP = "keep_refresh_rate"
 
     @JvmField
     val DEFAULT_FPS: Int = 0
@@ -48,6 +49,21 @@ object RefreshRateSettings {
             index++
         }
         prefs(ctx).edit().putInt(KEY_FPS, value).apply()
+    }
+
+    @JvmStatic
+    fun isKeepRefreshRateEnabled(ctx: Context?): Boolean {
+        if (ctx == null) return false
+        return prefs(ctx).getBoolean(KEY_KEEP, false)
+    }
+
+    @JvmStatic
+    fun isKeepRefreshRateEnabled(): Boolean = isKeepRefreshRateEnabled(HandleSettings.appContext())
+
+    @JvmStatic
+    fun setKeepRefreshRateEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        prefs(ctx).edit().putBoolean(KEY_KEEP, value).apply()
     }
 
     private fun prefs(ctx: Context): SharedPreferences =

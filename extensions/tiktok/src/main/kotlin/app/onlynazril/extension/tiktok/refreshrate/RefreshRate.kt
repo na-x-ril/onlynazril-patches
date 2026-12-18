@@ -54,6 +54,27 @@ object RefreshRate {
         apply(Activities.of(context))
     }
 
+    /**
+     * TikTok's own window attribute update, with the chosen app rate winning over keep while it
+     * is set. When the user keeps the refresh rate, the app's preferred rate is cleared instead of
+     * letting TikTok lower it.
+     */
+    @JvmStatic
+    fun setAttributes(window: Window?, attributes: WindowManager.LayoutParams?) {
+        if (window == null || attributes == null) return
+        try {
+            val fps = RefreshRateSettings.fps()
+            if (fps > 0) {
+                attributes.preferredRefreshRate = fps.toFloat()
+            } else if (RefreshRateSettings.isKeepRefreshRateEnabled()) {
+                attributes.preferredRefreshRate = 0f
+            }
+            window.attributes = attributes
+        } catch (t: Throwable) {
+            Debug.print("refresh rate: setAttributes failed (" + t + ")" + Debug.by(4))
+        }
+    }
+
     /** Applies the saved rate to one activity; safe to call on every resume. */
     @JvmStatic
     fun apply(activity: Activity?) {

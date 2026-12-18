@@ -17,16 +17,18 @@ import java.util.concurrent.locks.ReentrantLock
 import app.onlynazril.extension.tiktok.internal.Debug
 
 /**
- * Opens Tweaks by holding the Home tab in TikTok's bottom bar.
+ * Opens Tweaks by holding the Home or Profile tab in TikTok's bottom bar.
  *
- * The system Home key never reaches an app, so the shortcut is on the app's own Home tab. The bar
- * is found by resource id (bottom_tab_container, with bottom_tab_layout as the fallback), and the
- * first clickable child in it is the Home tab: the bar order is Home, Friends, create, Inbox,
- * Profile on every build checked. The id names are readable in 47.7.1 through 47.7.3, which is why
- * this is a runtime lookup rather than a bytecode anchor.
+ * The system Home key never reaches an app, so the shortcut is on the app's own bottom bar. The
+ * bar is found by resource id (bottom_tab_container, with bottom_tab_layout as the fallback), and
+ * the first and last tab-sized clickable children are Home and Profile: the bar order is Home,
+ * Friends, create, Inbox, Profile on every build checked. The id names are readable in 47.7.1
+ * through 47.7.3, which is why this is a runtime lookup rather than a bytecode anchor. Each tab's
+ * long-press handler checks the chosen target at press time, so changing the option needs no
+ * restart.
  *
- * One listener per resumed activity, installed from the layout pass so it lands on a bar that has
- * been measured, and removed again when the switch is turned off.
+ * One listener per tab per resumed activity, installed from the layout pass so it lands on a bar
+ * that has been measured.
  */
 object HomeHold {
     private const val ID_CONTAINER = "bottom_tab_container"
@@ -84,7 +86,8 @@ object HomeHold {
     private fun attach(activity: Activity) {
         try {
             val bar = bar(activity)
-            var home = if (bar != null) firstTab(bar) else fallbackTab(activity)
+            val tabs = if (bar != null) tabs(bar) else fallbackTabs(activity)
+            var home = if (tabs.isNotEmpty()) tabs.get(0) else null
             // Last resort: a bar drawn as one opaque view has no tab to name. Holding anywhere on
             // the bar is still better than a switch that does nothing, and the log says which
             // shape was found.
@@ -96,26 +99,33 @@ object HomeHold {
                 }
                 return
             }
-            if (OURS.containsKey(home) || home.isLongClickable) return
-
-            home.isLongClickable = true
-            home.setOnLongClickListener(object : View.OnLongClickListener {
-                override fun onLongClick(view: View?): Boolean {
-                    if (view != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    TikTokActivityHook.open(activity)
-                    return true
-                }
-            })
-            OURS.put(home, true)
-            if (!toldInstalled) {
-                toldInstalled = true
-                Debug.print(
-                    "home hold: long press on " + home.javaClass.name
-                        + " (" + home.width + " wide)" + Debug.by(4),
-                )
+            attachTab(activity, home, HoldTweaksSettings.HOME)
+            if (tabs.size > 1) {
+                attachTab(activity, tabs.get(tabs.size - 1), HoldTweaksSettings.PROFILE)
             }
         } catch (t: Throwable) {
             Debug.print("home hold: " + t + Debug.by(4))
+        }
+    }
+
+    private fun attachTab(activity: Activity, tab: View, target: Int) {
+        if (OURS.containsKey(tab) || tab.isLongClickable) return
+        tab.isLongClickable = true
+        tab.setOnLongClickListener(object : View.OnLongClickListener {
+            override fun onLongClick(view: View?): Boolean {
+                if (HoldTweaksSettings.target(activity) != target) return false
+                if (view != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                TikTokActivityHook.open(activity)
+                return true
+            }
+        })
+        OURS.put(tab, true)
+        if (!toldInstalled) {
+            toldInstalled = true
+            Debug.print(
+                "home hold: long press on " + tab.javaClass.name
+                    + " (" + tab.width + " wide)" + Debug.by(4),
+            )
         }
     }
 
@@ -135,17 +145,18 @@ object HomeHold {
     }
 
     /**
-     * The bar found without its id: the first tab-sized clickable view in the bottom fifth of the
+     * The tabs found without the bar id: tab-sized clickable views in the bottom fifth of the
      * screen. Kept as a fallback because a build may strip the resource names the id lookup needs.
      */
-    private fun fallbackTab(activity: Activity): View? {
+    private fun fallbackTabs(activity: Activity): List<View> {
         val decor = activity.getWindow().decorView
         val height = decor.height
         val width = decor.width
-        if (height <= 0 || width <= 0) return null
+        if (height <= 0 || width <= 0) return Collections.emptyList<View>()
 
         val clickable = ArrayList<View>()
         collect(decor, clickable, 0)
+        val tabs = ArrayList<View>()
         var index = 0
         while (index < clickable.size) {
             val view = clickable[index]
@@ -153,37 +164,42 @@ object HomeHold {
             if (w >= width / 8 && w <= (width * 2) / 5) {
                 val at = IntArray(2)
                 view.getLocationOnScreen(at)
-                if (at[1] >= (height * 4) / 5) return view
+                if (at[1] >= (height * 4) / 5) tabs.add(view)
             }
             index++
         }
-        return null
+        return tabs
     }
 
     /**
-     * The first tab-sized clickable view under the bar.
+     * The tab-sized clickable views under the bar.
      *
      * The container is a bottom-gravity placeholder that TikTok fills at runtime, and some builds
      * put one clickable wrapper around the whole bar. Taking the first clickable view outright
      * would then put the long press on the bar itself, so a tab has to be roughly a fifth of the
      * bar's width. The icon inside a tab is narrower than that and is only a fallback.
      */
-    private fun firstTab(bar: View): View? {
+    private fun tabs(bar: View): List<View> {
         val width = bar.width
         val clickable = ArrayList<View>()
         collect(bar, clickable, 0)
+        val tabs = ArrayList<View>()
         var fallback: View? = null
         var index = 0
         while (index < clickable.size) {
             val view = clickable[index]
             val w = view.width
             if (w > 0) {
-                if (width > 0 && w >= width / 8 && w <= (width * 2) / 5) return view
-                if (fallback == null && width > 0 && w < (width * 3) / 5) fallback = view
+                if (width > 0 && w >= width / 8 && w <= (width * 2) / 5) {
+                    tabs.add(view)
+                } else if (fallback == null && width > 0 && w < (width * 3) / 5) {
+                    fallback = view
+                }
             }
             index++
         }
-        return fallback
+        if (tabs.isEmpty() && fallback != null) tabs.add(fallback)
+        return tabs
     }
 
     private fun collect(view: View, out: MutableList<View>, depth: Int) {

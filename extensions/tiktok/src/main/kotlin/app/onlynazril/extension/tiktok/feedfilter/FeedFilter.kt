@@ -316,6 +316,9 @@ object FeedFilter {
     @JvmStatic
     fun isSurveyEnabled(): Boolean = FeedFilterSettings.isSurveyEnabled()
 
+    @JvmStatic
+    fun adsEnabled(): Boolean = FeedFilterSettings.isAdsEnabled()
+
     /**
      * Whether the cold-cache entry may keep a video on disk. The active views and likes ranges
      * refuse an out-of-range video before its bytes are written.
@@ -334,6 +337,76 @@ object FeedFilter {
             return false
         }
         return true
+    }
+
+    /** Removes hidden posts from the Following feed list in place. */
+    @JvmStatic
+    fun filterFollowingList(items: Any?) {
+        if (items !is JavaList<*>) return
+        val filters = active(false).filters
+        if (filters.size == 0) return
+        val before = JavaCompat.listSize(items)
+        val removed = removeHiddenEntries(items, filters)
+        Debug.print("feedfilter: following items=" + before + " removed=" + removed + Debug.by(4))
+    }
+
+    /** Removes hidden posts from the Friends feed response in place. */
+    @JvmStatic
+    fun filterFriendsPage(page: Any?) {
+        if (page == null) return
+        var raw = Reflect.readField(page, "friendFeedData")
+        if (raw == null) raw = Reflect.property(page, "getFriendFeedData", "friendFeedData")
+        if (raw !is JavaList<*>) return
+        val filters = active(false).filters
+        if (filters.size == 0) return
+        val before = JavaCompat.listSize(raw)
+        val removed = removeHiddenEntries(raw, filters)
+        Debug.print("feedfilter: friends items=" + before + " removed=" + removed + Debug.by(4))
+    }
+
+    private fun removeHiddenEntries(items: Any, filters: List<IFilter>): Int {
+        var removed = 0
+        var index = JavaCompat.listSize(items) - 1
+        while (index >= 0) {
+            try {
+                if (index < JavaCompat.listSize(items)) {
+                    val entry = JavaCompat.listItem(items, index)
+                    val aweme = Reflect.property(entry, "getAweme", "aweme")
+                    if (hiddenByFilters(filters, aweme)) {
+                        JavaCompat.removeAt(items, index)
+                        removed++
+                    }
+                }
+            } catch (_: IndexOutOfBoundsException) {
+            }
+            index--
+        }
+        return removed
+    }
+
+    @JvmStatic
+    fun shouldDropMidAd(): Boolean = shouldDropAd("mid-ad")
+
+    @JvmStatic
+    fun shouldDropProfileAd(): Boolean = shouldDropAd("profile-ad")
+
+    @JvmStatic
+    fun shouldDropSplashAd(): Boolean = shouldDropAd("splash-ad")
+
+    private fun shouldDropAd(path: String): Boolean {
+        if (!FeedFilterSettings.isAdsEnabled()) return false
+        Debug.print("feedfilter: " + path + " blocked")
+        return true
+    }
+
+    private fun hiddenByFilters(filters: List<IFilter>, item: Any?): Boolean {
+        if (item == null) return false
+        var index = 0
+        while (index < filters.size) {
+            if (filters.get(index).shouldRemove(item)) return true
+            index++
+        }
+        return false
     }
 
     private fun handle(item: Any?): String {

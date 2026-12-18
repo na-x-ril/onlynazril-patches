@@ -13,6 +13,7 @@ import app.onlynazril.extension.tiktok.settings.overrideFor as flagOverride
 object FeedSearchBridge {
     private const val SEAMLESS_SEARCH = "search_detail_seamless_transition_v1"
     private const val DETAIL_TRANSITION = "detail_saf_transition_anim"
+    private const val AVATAR_LEFT = "profile_left_align_avatar_at_right_opt"
     private const val SEAMLESS_LENGTH = 36
     private const val DETAIL_LENGTH = 26
 
@@ -26,15 +27,17 @@ object FeedSearchBridge {
     }
 
     /**
-     * The More tweaks hook for the seamless search transition flag.
+     * The More tweaks hook for the seamless search transition and avatar alignment flags.
      */
     @JvmStatic
-    fun seamlessBoolean(key: String?, appValue: Boolean): Boolean {
-        if (key == null || key.length != SEAMLESS_LENGTH || !SEAMLESS_SEARCH.equals(key)) {
-            return appValue
-        }
+    fun moreTweaksBoolean(key: String?, appValue: Boolean): Boolean {
+        if (key == null) return appValue
+        val seamless = key.length == SEAMLESS_LENGTH && SEAMLESS_SEARCH.equals(key)
+        val avatarLeft = AVATAR_LEFT.equals(key)
+        if (!seamless && !avatarLeft) return appValue
         try {
-            if (FeedSearchSettings.isSeamlessEnabled()) return true
+            if (seamless && FeedSearchSettings.isSeamlessEnabled()) return true
+            if (avatarLeft && FeedSearchSettings.isProfileAvatarLeftEnabled()) return false
             val override = flagOverride(key) ?: return appValue
             val text = lowerAscii(trimAscii(override))
             if (text.equals("true") || text.equals("1")

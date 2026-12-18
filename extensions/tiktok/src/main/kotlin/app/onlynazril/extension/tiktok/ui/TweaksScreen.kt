@@ -49,14 +49,17 @@ import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
+import app.onlynazril.extension.tiktok.settings.AlwaysShowSeekBarSettings
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 import app.onlynazril.extension.tiktok.settings.CommentCopySettings
+import app.onlynazril.extension.tiktok.settings.CommentTranslateSettings
 import app.onlynazril.extension.tiktok.settings.ContactsSettings
 import app.onlynazril.extension.tiktok.settings.DebugSettings
 import app.onlynazril.extension.tiktok.settings.DownloadSettings
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
 import app.onlynazril.extension.tiktok.settings.FeedSearchSettings
 import app.onlynazril.extension.tiktok.settings.HandleSettings
+import app.onlynazril.extension.tiktok.settings.HoldTweaksSettings
 import app.onlynazril.extension.tiktok.settings.KeepScreenSettings
 import app.onlynazril.extension.tiktok.settings.PauseImageSearchSettings
 import app.onlynazril.extension.tiktok.settings.PostDateFormat
@@ -91,7 +94,7 @@ private object Category {
     @JvmField val CONTENT = CategoryInfo("Content & appearance", "Comment copy, custom font and profile background.")
     @JvmField val PRIVACY = CategoryInfo("Privacy", "The risk-control CAPTCHA puzzle.")
     @JvmField val DOWNLOAD = CategoryInfo("Download", "Watermark, share sheets and quality.")
-    @JvmField val MISC = CategoryInfo("Misc", "Display refresh rate, feature flags and the settings backup.")
+    @JvmField val MISC = CategoryInfo("Misc", "More tweaks, display refresh rate, feature flags and the settings backup.")
     @JvmField val ABOUT = CategoryInfo("About", "Build, diagnostics and restart.")
     @JvmField val ALL: Array<CategoryInfo> = arrayOf(FEED, CONTENT, PRIVACY, DOWNLOAD, MISC, ABOUT)
 }
@@ -105,6 +108,8 @@ private val SURFACE_ROWS: Array<Array<String>> = arrayOf(
 private val RATE_LABELS: Array<String> = arrayOf("Default", "60 fps", "90 fps", "120 fps")
 
 private val REGION_MODES: Array<String> = arrayOf("Off", "Code", "Name")
+
+private val HOLD_TARGET_LABELS: Array<String> = arrayOf("Home tab", "Profile tab")
 
 /** A search never needs more rows than the screen holds; the cap keeps a bad query cheap. */
 private const val MAX_SEARCH_ROWS = 80
@@ -1145,6 +1150,23 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
+        page.addView(section(context, "Video"))
+        page.addView(
+            RowView(
+                context,
+                "Always show seekbar",
+                "Show the seekbar on every video, not only long ones.",
+                toggle(
+                    context,
+                    AlwaysShowSeekBarSettings.isEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            AlwaysShowSeekBarSettings.setEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
 
         page.addView(section(context, "Resume playback"))
         val resumeOn = ResumePlaybackSettings.isEnabled(context)
@@ -1265,8 +1287,56 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
+    }
 
+    private fun addMoreTweaks(page: LinearLayout) {
         page.addView(section(context, "More tweaks"))
+        val holdTarget = HoldTweaksSettings.target(context)
+        var holdTargetIndex = 0
+        while (holdTargetIndex < HoldTweaksSettings.TARGETS.size) {
+            if (HoldTweaksSettings.TARGETS[holdTargetIndex] == holdTarget) break
+            holdTargetIndex++
+        }
+        page.addView(
+            RowView(
+                context,
+                "Hold to open Tweaks",
+                "Long-press this bottom-bar tab to open Tweaks. Applies immediately.",
+                ChoiceAction.create(
+                    context,
+                    "Hold to open Tweaks",
+                    "Choose which bottom-bar tab opens Tweaks on a long press.",
+                    HOLD_TARGET_LABELS,
+                    holdTargetIndex,
+                    object : ChoiceAction.OnChoiceChangeListener {
+                        override fun onChoiceChanged(index: Int) {
+                            HoldTweaksSettings.setTarget(
+                                context,
+                                HoldTweaksSettings.TARGETS[index],
+                            )
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
+                "Avatar on the left",
+                "Forces the profile header to place the picture and the info block on the left.",
+                toggle(
+                    context,
+                    FeedSearchSettings.isProfileAvatarLeftEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedSearchSettings.setProfileAvatarLeftEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
         page.addView(
             RowView(
                 context,
@@ -1315,6 +1385,23 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                     object : ToggleView.OnCheckedChangeListener {
                         override fun onCheckedChanged(checked: Boolean) {
                             CommentCopySettings.setEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
+                "Always auto-translate comments",
+                "Translate comments as they load with TikTok's own translator.",
+                toggle(
+                    context,
+                    CommentTranslateSettings.isEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            CommentTranslateSettings.setEnabled(context, checked)
                         }
                     },
                 ),
@@ -1418,8 +1505,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-    }
-
 
         page.addView(section(context, "Contacts"))
         page.addView(
@@ -1529,6 +1614,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun addMisc(page: LinearLayout) {
+        addMoreTweaks(page)
         page.addView(section(context, "Display"))
         page.addView(
             RowView(
@@ -1568,6 +1654,23 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                                 RefreshRateSettings.CHOICES[index],
                             )
                             if (RefreshRate.isInstalled()) RefreshRate.applyNow(context)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
+                "Keep the refresh rate",
+                "Stops TikTok from lowering the screen's refresh rate. The fixed app rate above wins while set.",
+                toggle(
+                    context,
+                    RefreshRateSettings.isKeepRefreshRateEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            RefreshRateSettings.setKeepRefreshRateEnabled(context, checked)
                         }
                     },
                 ),
