@@ -26,7 +26,7 @@ import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.settings.HandleSettings
 
 /**
- * Hold a name to copy its @handle.
+ * Hold a name to copy its handle.
  */
 object HandleCopy {
     private const val LISTENER_TAG = 0x7f0f9995
@@ -435,7 +435,7 @@ object HandleCopy {
         extras.putInt("android.content.extra.untoast", 1)
         clip.description.extras = extras
         clipboard.setPrimaryClip(clip)
-        Toast.makeText(context, "Copied @" + handle, Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "Copied " + handle, Toast.LENGTH_SHORT).show()
         release(view)
         return true
     }

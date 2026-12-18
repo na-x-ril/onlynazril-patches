@@ -827,7 +827,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             RowView(
                 context,
                 "Copy handle on hold",
-                "Hold the name on a feed video or comment to copy its @handle. "
+                "Hold the name on a feed video or comment to copy its handle. "
                     + "Off leaves the hold to TikTok.",
                 toggle(
                     context,
