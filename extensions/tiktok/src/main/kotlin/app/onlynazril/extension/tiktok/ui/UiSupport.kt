@@ -26,7 +26,7 @@ internal fun lowerAsciiText(value: String): String {
     var index = 0
     while (index < value.length) {
         var ch = value[index]
-        if (ch >= 'A' && ch <= 'Z') ch = (ch.toInt() + 32).toChar()
+        if (ch >= 'A' && ch <= 'Z') ch = (ch.code + 32).toChar()
         out.append(ch)
         index++
     }
@@ -42,3 +42,56 @@ internal fun dismissAction(dialog: Dialog): Runnable {
 }
 
 internal fun longText(value: Long): String = JavaLong.toString(value)
+
+internal fun upperAsciiText(value: String): String {
+    val out = StringBuilder(value.length)
+    var index = 0
+    while (index < value.length) {
+        var ch = value[index]
+        if (ch >= 'a' && ch <= 'z') ch = (ch.code - 32).toChar()
+        out.append(ch)
+        index++
+    }
+    return out.toString()
+}
+
+internal fun replaceChar(value: String, from: Char, to: Char): String {
+    val out = StringBuilder(value.length)
+    var index = 0
+    while (index < value.length) {
+        val ch = value[index]
+        out.append(if (ch == from) to else ch)
+        index++
+    }
+    return out.toString()
+}
+
+internal fun containsText(value: String, needle: String): Boolean {
+    if (needle.length == 0) return true
+    if (needle.length > value.length) return false
+    var index = 0
+    while (index + needle.length <= value.length) {
+        var offset = 0
+        while (offset < needle.length && value[index + offset] == needle[offset]) offset++
+        if (offset == needle.length) return true
+        index++
+    }
+    return false
+}
+
+internal fun compareIgnoreCaseText(left: String, right: String): Int {
+    var leftIndex = 0
+    var rightIndex = 0
+    while (leftIndex < left.length && rightIndex < right.length) {
+        var leftChar = left[leftIndex]
+        var rightChar = right[rightIndex]
+        if (leftChar >= 'A' && leftChar <= 'Z') leftChar = (leftChar.code + 32).toChar()
+        if (rightChar >= 'A' && rightChar <= 'Z') rightChar = (rightChar.code + 32).toChar()
+        if (leftChar != rightChar) return if (leftChar < rightChar) -1 else 1
+        leftIndex++
+        rightIndex++
+    }
+    if (leftIndex < left.length) return 1
+    if (rightIndex < right.length) return -1
+    return 0
+}
