@@ -20,6 +20,7 @@ import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -50,6 +51,7 @@ import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 import app.onlynazril.extension.tiktok.settings.CommentCopySettings
+import app.onlynazril.extension.tiktok.settings.ContactsSettings
 import app.onlynazril.extension.tiktok.settings.DebugSettings
 import app.onlynazril.extension.tiktok.settings.DownloadSettings
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
@@ -124,6 +126,10 @@ private val PAGE_EASE: TimeInterpolator = object : TimeInterpolator {
     }
 }
 
+private const val PAGE_KEY_ROOT = "root"
+private const val PAGE_KEY_SEARCH = "search"
+private const val PAGE_KEY_FLAGS = "flags"
+
 /** Flag rows a fill adds before yielding a frame. */
 private const val FLAG_CHUNK = 10
 /** Rows one pull of the infinite list adds; the rest follow as the page is scrolled. */
@@ -150,7 +156,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private var flagMatches: List<FlagEntry>? = null
     private var flagResults: LinearLayout? = null
     private var flagQuery = ""
-    /** Empty for every type, otherwise "b", "number", "decimal" or "s". */
+    /** Empty for every type, otherwise a type code such as "b", "i", "j", "f", "d", "s" or "o". */
     private var flagType = ""
     private var flagShown = 0
     private var flagLoading = false
@@ -158,6 +164,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     /** Shown only while an override exists, so it follows the list it clears. */
     private var flagResetRow: View? = null
     private var currentView: View? = null
+    private var currentScroll: ScrollView? = null
+    private var currentKey = PAGE_KEY_ROOT
+    private val scrollPositions = HashMap<String, Int>()
     private var transitioning = false
     private var searching = false
     private var pendingSearch: Runnable? = null
@@ -222,7 +231,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.content.addView(categoryRow(Category.MISC, miscSummary()))
         page.content.addView(divider(context))
         page.content.addView(categoryRow(Category.ABOUT, Category.ABOUT.summary))
-        show(page.root, !animateBack)
+        show(page, !animateBack, PAGE_KEY_ROOT, null)
     }
 
     private fun showCategory(category: CategoryInfo) {
@@ -244,7 +253,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val page = page(topBar(category.title, false, false))
         page.content.addView(pageIntro(category.summary))
         addCategoryContent(page.content, category)
-        show(page.root, forward)
+        show(page, forward, "category:" + category.title, null)
         if (highlight != null && forward) {
             page.root.post(object : Runnable {
                 override fun run() {
@@ -363,7 +372,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             }
         })
         renderHits(results, hits, "")
-        show(page.root, true)
+        show(page, true, PAGE_KEY_SEARCH, null)
 
         field.post(object : Runnable {
             override fun run() {
@@ -495,21 +504,23 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         }
     }
 
-    private fun show(page: View, forward: Boolean) {
-        show(page, forward, null)
-    }
-
     /**
      * Slides the old page out and the new one in with a 1/4 parallax; the whole page moves. The
      * caller's work runs after the transition, so building content never competes with it.
+     * Each page keeps its own scroll offset, so returning to a list restores where it was.
      */
-    private fun show(page: View, forward: Boolean, after: Runnable?) {
+    private fun show(page: Page, forward: Boolean, key: String, after: Runnable?) {
         if (transitioning) return
+        saveCurrentScroll()
+        val incoming = page.root
+        currentScroll = page.scroll
+        currentKey = key
+        restoreScroll(page.scroll, key)
 
         val outgoing = currentView
         if (outgoing == null) {
-            currentView = page
-            host.addView(page, pageParams())
+            currentView = incoming
+            host.addView(incoming, pageParams())
             if (after != null) after.run()
             return
         }
@@ -519,14 +530,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val start = if (forward) distance.toFloat() else -trailing
         val endOld = if (forward) -trailing else distance.toFloat()
 
-        page.translationX = start
+        incoming.translationX = start
         if (forward) {
             // The new page enters above the old one, so it covers it as it slides in.
-            host.addView(page, pageParams())
+            host.addView(incoming, pageParams())
         } else {
             // On the way back the old page must stay above the root until it has slid out;
             // adding the root at index 0 keeps the outgoing page visible for the whole animation.
-            host.addView(page, 0, pageParams())
+            host.addView(incoming, 0, pageParams())
         }
 
         transitioning = true
@@ -535,7 +546,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             .setDuration(PAGE_ANIMATION_MS.toLong())
             .setInterpolator(PAGE_EASE)
             .start()
-        page.animate()
+        incoming.animate()
             .translationX(0f)
             .setDuration(PAGE_ANIMATION_MS.toLong())
             .setInterpolator(PAGE_EASE)
@@ -543,12 +554,30 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 override fun run() {
                     host.removeView(outgoing)
                     outgoing.translationX = 0f
-                    this@TweaksScreen.currentView = page
+                    this@TweaksScreen.currentView = incoming
                     transitioning = false
                     if (after != null) after.run()
                 }
             })
             .start()
+    }
+
+    private fun saveCurrentScroll() {
+        val scroll = currentScroll ?: return
+        scrollPositions.put(currentKey, scroll.scrollY)
+    }
+
+    private fun restoreScroll(scroll: ScrollView, key: String) {
+        val saved = scrollPositions.get(key)
+        if (saved == null || saved <= 0) return
+        scroll.getViewTreeObserver().addOnGlobalLayoutListener(
+            object : ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this)
+                    scroll.scrollTo(0, saved)
+                }
+            },
+        )
     }
 
     private fun pageParams(): FrameLayout.LayoutParams {
@@ -1083,7 +1112,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             RowView(
                 context,
                 "Min/Max views",
-                "Hide videos outside this play-count range. Set the range to turn it on.",
+                "Hide videos outside this play-count range from feed and local cache. Set the range to turn it on.",
                 RangeAction.create(
                     context,
                     "Min/Max views",
@@ -1102,7 +1131,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             RowView(
                 context,
                 "Min/Max likes",
-                "Hide videos outside this digg-count range. Set the range to turn it on.",
+                "Hide videos outside this digg-count range from feed and local cache. Set the range to turn it on.",
                 RangeAction.create(
                     context,
                     "Min/Max likes",
@@ -1384,6 +1413,26 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                     object : ToggleView.OnCheckedChangeListener {
                         override fun onCheckedChanged(checked: Boolean) {
                             CaptchaSettings.setEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+    }
+
+
+        page.addView(section(context, "Contacts"))
+        page.addView(
+            RowView(
+                context,
+                "Remove contacts access popup",
+                "Stops the contacts access and Facebook friends/email prompts.",
+                toggle(
+                    context,
+                    ContactsSettings.isEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            ContactsSettings.setEnabled(context, checked)
                         }
                     },
                 ),
@@ -1754,6 +1803,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                         RestartPrompt.restartNow(context)
                     }
                 },
+                true,
             ),
         )
         return row
@@ -1986,6 +2036,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                         )
                     }
                 },
+                true,
             ),
         )
         return row
@@ -2166,8 +2217,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
         // The list waits for the transition: the animation owns the frames until it is over.
         show(
-            page.root,
+            page,
             true,
+            PAGE_KEY_FLAGS,
             object : Runnable {
                 override fun run() {
                     page.root.post(render)
@@ -2181,9 +2233,11 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val chips = arrayOf(
             arrayOf("", "All"),
             arrayOf("b", "Boolean"),
-            arrayOf("number", "Whole"),
-            arrayOf("decimal", "Decimal"),
-            arrayOf("s", "Text"),
+            arrayOf("i", "Int"),
+            arrayOf("j", "Long"),
+            arrayOf("f", "Float"),
+            arrayOf("d", "Double"),
+            arrayOf("s", "String"),
             arrayOf("o", "Object"),
         )
         val scroller = HorizontalScrollView(context)
@@ -2346,8 +2400,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
     private fun flagTypeMatches(type: String): Boolean {
         if (flagType.length == 0) return true
-        if ("number".equals(flagType)) return "i".equals(type) || "j".equals(type)
-        if ("decimal".equals(flagType)) return "f".equals(type) || "d".equals(type)
         return flagType.equals(type)
     }
 
@@ -2505,6 +2557,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                         )
                     }
                 },
+                true,
             ),
         )
         return row

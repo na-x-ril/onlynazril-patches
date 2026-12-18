@@ -1,10 +1,13 @@
 package app.onlynazril.patches.tiktok.featureflags
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.freeRegistersUpTo
@@ -101,6 +104,8 @@ private fun extraShapeOf(method: Method): Shape? {
 }
 
 private val RETURNS = setOf(Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT)
+
+private var hookLabel = 0
 
 /**
  * Overrides TikTok's AB feature flags from the Tweaks screen and records every flag the app reads.
@@ -202,7 +207,13 @@ internal fun hookReturns(
     // From the end, so an earlier index stays valid.
     returns.asReversed().forEach { (index, instruction) ->
         val value = (instruction as OneRegisterInstruction).registerA
-        mutable.addInstructions(index, mutable.replaceValue(index, key, value, hook, patch))
+        val label = "morphe_flags_${hookLabel++}"
+        val body = mutable.replaceValue(index, key, value, hook, patch)
+        mutable.addInstructionsWithLabels(
+            index,
+            "if-eqz v$key, :$label\n$body",
+            ExternalLabel(label, mutable.getInstruction(index)),
+        )
     }
 }
 
@@ -242,7 +253,7 @@ private fun MutableMethod.replaceValue(
         val keyScratch = spare.firstOrNull { it <= 15 && it != pair && it != pair + 1 }
             ?: throw PatchException("$patch: ${name} has no free low register for ${hook.method}.")
         return """
-            move/from16 v$keyScratch, v$key
+            move-object/from16 v$keyScratch, v$key
             move-wide/from16 v$pair, v$value
             invoke-static {v$keyScratch, v$pair, v${pair + 1}}, ${hook.target}
             ${hook.result} v$pair
@@ -257,7 +268,7 @@ private fun MutableMethod.replaceValue(
     val move = if (hook.objectResult) "move-object/from16" else "move/from16"
     return """
         $move v$scratch, v$value
-        move/from16 v0, v$key
+        move-object/from16 v0, v$key
         invoke-static {v0, v$scratch}, ${hook.target}
         ${hook.result} v$scratch
         $move v$value, v$scratch

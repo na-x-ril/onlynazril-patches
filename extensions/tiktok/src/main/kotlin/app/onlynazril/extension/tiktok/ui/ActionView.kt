@@ -26,24 +26,32 @@ class ActionView(
     fill: Int,
     textColor: Int,
     action: Runnable,
+    large: Boolean,
 ) : TextView(context) {
+    constructor(context: Context, label: String?, fill: Int, textColor: Int, action: Runnable) :
+        this(context, label, fill, textColor, action, false)
+
     constructor(context: Context, label: String?, action: Runnable) :
-        this(context, label, Tokens.SURFACE, Tokens.ACCENT, action)
+        this(context, label, Tokens.SURFACE, Tokens.ACCENT, action, false)
+
+    constructor(context: Context, label: String?, action: Runnable, large: Boolean) :
+        this(context, label, Tokens.SURFACE, Tokens.ACCENT, action, large)
 
     init {
         setText(label)
-        setTextSize(14f)
+        setTextSize(if (large) LARGE_TEXT_SP else SMALL_TEXT_SP)
         setTextColor(actionStateList(textColor))
         setTypeface(Fonts.face(false))
         setGravity(Gravity.CENTER)
-        // A little taller than a label on its own, but not a block: at 12dp the button read taller
-        // than the panel's own spacing made it look. The horizontal padding stays wider so the
-        // label keeps its breathing room.
+        // List controls stay compact; dialog footers and standalone actions use a larger target
+        // so they read as the primary action on the panel.
+        val horizontal = if (large) LARGE_PAD_H_DP else SMALL_PAD_H_DP
+        val vertical = if (large) Tokens.ACTION_PAD_V_DP else SMALL_PAD_V_DP
         setPadding(
-            Tokens.dp(context, 16f),
-            Tokens.dp(context, 8f),
-            Tokens.dp(context, 16f),
-            Tokens.dp(context, 8f),
+            Tokens.dp(context, horizontal),
+            Tokens.dp(context, vertical),
+            Tokens.dp(context, horizontal),
+            Tokens.dp(context, vertical),
         )
         setBackground(actionOutline(context, fill))
         setClickable(true)
@@ -55,6 +63,12 @@ class ActionView(
         })
     }
 }
+
+private const val SMALL_TEXT_SP = 15f
+private const val LARGE_TEXT_SP = 16f
+private const val SMALL_PAD_H_DP = 18f
+private const val LARGE_PAD_H_DP = 20f
+private const val SMALL_PAD_V_DP = 8f
 
 private fun actionStateList(enabledColor: Int): ColorStateList {
     return ColorStateList(

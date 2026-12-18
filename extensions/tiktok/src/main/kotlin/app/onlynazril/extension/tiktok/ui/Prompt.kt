@@ -160,10 +160,10 @@ object Prompt {
         // The panel's own inset, the same on all four sides. The bottom used to be smaller than the
         // other three, which made the button sit closer to the edge than the text did above it.
         column.setPadding(
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
         )
 
         // Title and message run the panel's full width and centre their text in it, so the content
@@ -201,7 +201,7 @@ object Prompt {
             // The gap between the title and what follows it: the same measure as the panel's own
             // inset, so the dialog has one spacing and not a different one per edge.
             bodyParams.topMargin = if (title != null && title.length > 0) {
-                Tokens.dp(activity, Tokens.SPACE_8)
+                Tokens.dp(activity, Tokens.SPACE_2)
             } else {
                 0
             }
@@ -250,6 +250,7 @@ object Prompt {
                     onConfirm.run()
                 }
             },
+            true,
         )
         confirm.setTypeface(null, Typeface.BOLD)
 

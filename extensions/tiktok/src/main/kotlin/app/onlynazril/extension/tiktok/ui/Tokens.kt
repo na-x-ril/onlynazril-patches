@@ -94,14 +94,13 @@ object Tokens {
      */
     const val PANEL_WIDTH_DP = 360f
     const val PANEL_WIDTH_FRACTION = 0.9f
+    const val PANEL_PAD_DP = 20f
 
     /**
-     * Vertical padding inside a button. The 4dp scale would offer 8 or 12, and neither was right:
-     * 12 read taller than the panel's spacing wanted, 8 put the label too close to the edge. This
-     * is the one value held outside the scale, and it is held here rather than in a view so a
-     * future change reaches every button at once.
+     * Vertical padding inside a dialog action button. 10 keeps those actions a little larger than
+     * list controls without making the panel footer dominate the dialog.
      */
-    const val ACTION_PAD_V_DP = 12f
+    const val ACTION_PAD_V_DP = 10f
 
     @JvmStatic
     fun dp(context: Context, value: Float): Int {

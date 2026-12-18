@@ -1,9 +1,11 @@
 package app.onlynazril.patches.tiktok.feedfilter
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.implementationOrPatchException
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
@@ -251,7 +253,36 @@ val tiktokFeedFilterPatch = bytecodePatch(
                 ":onlynazril_survey_keep",
         )
 
+        // Cold-cache entry: refuse out-of-range videos before bytes are written.
+        val cacheClass = classDefByOrNull("Lcom/ss/android/ugc/aweme/coldcache/VideoCacheImpl;")
+            ?: throw PatchException("Feed filter: VideoCacheImpl was not found.")
+        val cacheMethod = cacheClass.methods.firstOrNull { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.size == 3 &&
+                method.parameterTypes[0] == "Lcom/ss/android/ugc/aweme/feed/model/Aweme;" &&
+                method.parameterTypes[1] == "Ljava/lang/String;"
+        } ?: throw PatchException("Feed filter: VideoCacheImpl cache method was not found.")
+        val cacheParam = cacheMethod.parameterLabel(0)
+        mutableClassDefBy(cacheClass.type).findMutableMethodOf(cacheMethod).returnVoidUnless(
+            "invoke-static { $cacheParam }, $FEED_FILTER_CLASS->shouldCacheLocally(Ljava/lang/Object;)Z",
+        )
     }
+}
+
+
+private fun MutableMethod.returnVoidUnless(condition: String) {
+    requireLocals("Feed filter", 1)
+    addInstructionsWithLabels(
+        0,
+        """
+            $condition
+            move-result v0
+            if-nez v0, :morphe_feed_cache_keep
+            return-void
+            :morphe_feed_cache_keep
+            nop
+        """.trimIndent(),
+    )
 }
 
 /** Runs the filter just before every object return, so a caller never receives an unfiltered list. */

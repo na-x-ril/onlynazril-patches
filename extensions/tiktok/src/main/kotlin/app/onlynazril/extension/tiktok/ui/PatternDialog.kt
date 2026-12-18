@@ -130,10 +130,10 @@ object PatternDialog {
         column.setOrientation(LinearLayout.VERTICAL)
         column.setBackground(panelBackground(activity))
         column.setPadding(
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
         )
 
         val heading = TextView(activity)
@@ -188,6 +188,7 @@ object PatternDialog {
             Color.TRANSPARENT,
             Tokens.TEXT_DANGER,
             dismissAction(dialog),
+            true,
         )
         val cancelBg = GradientDrawable()
         cancelBg.setColor(Color.TRANSPARENT)
@@ -221,6 +222,7 @@ object PatternDialog {
                     dialog.dismiss()
                 }
             },
+            true,
         )
         val saveBg = GradientDrawable()
         saveBg.setColor(Tokens.BG_WHITE)

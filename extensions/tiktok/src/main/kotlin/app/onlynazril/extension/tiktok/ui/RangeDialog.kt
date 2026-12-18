@@ -91,10 +91,10 @@ object RangeDialog {
         column.setOrientation(LinearLayout.VERTICAL)
         column.setBackground(panelBackground(activity))
         column.setPadding(
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
         )
 
         val heading = TextView(activity)
@@ -115,7 +115,7 @@ object RangeDialog {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         )
-        hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_8)
+        hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_2)
         hintParams.bottomMargin = Tokens.dp(activity, Tokens.SPACE_4)
         hint.setLayoutParams(hintParams)
         column.addView(hint)
@@ -147,6 +147,7 @@ object RangeDialog {
             Color.TRANSPARENT,
             Tokens.TEXT_DANGER,
             dismissAction(dialog),
+            true,
         )
         val cancelBg = GradientDrawable()
         cancelBg.setColor(Color.TRANSPARENT)
@@ -181,6 +182,7 @@ object RangeDialog {
                     dialog.dismiss()
                 }
             },
+            true,
         )
         val saveBg = GradientDrawable()
         saveBg.setColor(Tokens.BG_WHITE)

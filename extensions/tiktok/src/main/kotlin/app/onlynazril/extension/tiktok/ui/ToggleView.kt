@@ -131,7 +131,7 @@ class ToggleView(context: Context) : View(context) {
     }
 }
 
-private const val TRACK_WIDTH_DP = 58f
-private const val TRACK_HEIGHT_DP = 34f
-private const val THUMB_DP = 26f
+private const val TRACK_WIDTH_DP = 56f
+private const val TRACK_HEIGHT_DP = 33f
+private const val THUMB_DP = 25f
 private const val ANIMATION_MS = 140L

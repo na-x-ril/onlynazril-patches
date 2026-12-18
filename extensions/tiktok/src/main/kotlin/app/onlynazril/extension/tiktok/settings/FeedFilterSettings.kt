@@ -13,7 +13,8 @@ import java.lang.Long as JavaLong
  *
  * Ads and TikTok Shop posts have switches, both on by default. Survey cards, LIVE and drama have
  * their own, all off by default, so a feed change is opt-in. The two count filters do not have a
- * switch: the range is their switch.
+ * switch: the range is their switch, and that same range refuses out-of-range videos from the
+ * local cold cache.
  *
  * A range is kept as the string the screen shows back. Anything that does not parse falls back to
  * the whole range: a filter that cannot read its own bound must not hide a video.

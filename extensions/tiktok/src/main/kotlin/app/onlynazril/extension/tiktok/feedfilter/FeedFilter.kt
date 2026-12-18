@@ -316,6 +316,26 @@ object FeedFilter {
     @JvmStatic
     fun isSurveyEnabled(): Boolean = FeedFilterSettings.isSurveyEnabled()
 
+    /**
+     * Whether the cold-cache entry may keep a video on disk. The active views and likes ranges
+     * refuse an out-of-range video before its bytes are written.
+     */
+    @JvmStatic
+    fun shouldCacheLocally(item: Any?): Boolean {
+        if (item == null) return true
+        val views = setRange(FeedFilterSettings.minMaxViews())
+        if (views != null && ViewCountFilter(views).shouldRemove(item)) {
+            Debug.print("feedfilter: cache refused " + described("views", views) + "@" + handle(item) + Debug.by(4))
+            return false
+        }
+        val likes = setRange(FeedFilterSettings.minMaxLikes())
+        if (likes != null && LikeCountFilter(likes).shouldRemove(item)) {
+            Debug.print("feedfilter: cache refused " + described("likes", likes) + "@" + handle(item) + Debug.by(4))
+            return false
+        }
+        return true
+    }
+
     private fun handle(item: Any?): String {
         val author = Reflect.property(item, "getAuthor", "author")
         return if (author == null) "?" else JavaString.valueOf(

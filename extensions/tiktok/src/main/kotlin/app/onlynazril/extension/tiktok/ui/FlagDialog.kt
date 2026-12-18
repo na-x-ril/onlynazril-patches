@@ -32,8 +32,8 @@ import app.onlynazril.extension.tiktok.internal.Activities
  * The editor behind one feature-flag row: the key, the app's own value, and the input that
  * fits the flag's type.
  * <p>
- * A boolean is a switch, a whole number is a number-only field, a decimal is a number field with
- * the decimal key, and a text flag is a plain field. The value is checked against the type before
+ * A boolean is a switch, an int/long is a number-only field, a float/double is a number field with
+ * the decimal key, and a string flag is a plain field. The value is checked against the type before
  * it is saved; an empty number or text field clears the override, while a boolean clears through
  * Reset, because a switch has no empty state.
  */
@@ -100,9 +100,11 @@ object FlagDialog {
     fun typeName(type: String?): String {
         if (type == null) return "flag"
         if (type.equals("b")) return "boolean"
-        if (type.equals("i") || type.equals("j")) return "whole number"
-        if (type.equals("f") || type.equals("d")) return "decimal"
-        if (type.equals("s")) return "text"
+        if (type.equals("i")) return "int"
+        if (type.equals("j")) return "long"
+        if (type.equals("f")) return "float"
+        if (type.equals("d")) return "double"
+        if (type.equals("s")) return "string"
         if (type.equals("o")) return "object"
         return "flag"
     }
@@ -213,11 +215,17 @@ object FlagDialog {
 
     private fun hint(type: String?): String {
         val kind = if (type == null) "" else type
-        if (kind.equals("i") || kind.equals("j")) {
-            return "Whole number, empty keeps TikTok's"
+        if (kind.equals("i")) {
+            return "Int, empty keeps TikTok's"
         }
-        if (kind.equals("f") || kind.equals("d")) {
-            return "Decimal, empty keeps TikTok's"
+        if (kind.equals("j")) {
+            return "Long, empty keeps TikTok's"
+        }
+        if (kind.equals("f")) {
+            return "Float, empty keeps TikTok's"
+        }
+        if (kind.equals("d")) {
+            return "Double, empty keeps TikTok's"
         }
         return "Empty keeps TikTok's value"
     }
@@ -260,10 +268,10 @@ object FlagDialog {
         background.setStroke(Tokens.dp(activity, 1), Tokens.HAIRLINE)
         column.setBackground(background)
         column.setPadding(
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
-            Tokens.dp(activity, Tokens.SPACE_8),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
         )
 
         val heading = TextView(activity)
@@ -323,6 +331,7 @@ object FlagDialog {
             Color.TRANSPARENT,
             Tokens.TEXT_DANGER,
             dismissAction(dialog),
+            true,
         )
         val cancelBackground = GradientDrawable()
         cancelBackground.setColor(Color.TRANSPARENT)
@@ -348,6 +357,7 @@ object FlagDialog {
                         dialog.dismiss()
                     }
                 },
+                true,
             )
             val resetBackground = GradientDrawable()
             resetBackground.setColor(Color.TRANSPARENT)
@@ -375,13 +385,14 @@ object FlagDialog {
                     val text = input.value()
                     if (!isValid(type, text)) {
                         status.setTextColor(Tokens.TEXT_DANGER)
-                        status.setText("Not a " + typeName(type) + ".")
+                        status.setText("Not a valid " + typeName(type) + ".")
                         return
                     }
                     save.onValue(if (text.length == 0) null else text)
                     dialog.dismiss()
                 }
             },
+            true,
         )
         val saveBackground = GradientDrawable()
         saveBackground.setColor(Tokens.BG_WHITE)
