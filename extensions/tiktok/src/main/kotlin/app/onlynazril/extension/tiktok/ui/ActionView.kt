@@ -32,7 +32,7 @@ class ActionView(
 
     init {
         setText(label)
-        setTextSize(Tokens.ACTION_SP)
+        setTextSize(14f)
         setTextColor(actionStateList(textColor))
         setTypeface(Fonts.face(false))
         setGravity(Gravity.CENTER)
@@ -40,10 +40,10 @@ class ActionView(
         // than the panel's own spacing made it look. The horizontal padding stays wider so the
         // label keeps its breathing room.
         setPadding(
-            Tokens.dp(context, Tokens.SPACE_6.toFloat()),
-            Tokens.dp(context, Tokens.ACTION_PAD_V_DP),
-            Tokens.dp(context, Tokens.SPACE_6.toFloat()),
-            Tokens.dp(context, Tokens.ACTION_PAD_V_DP),
+            Tokens.dp(context, 16f),
+            Tokens.dp(context, 8f),
+            Tokens.dp(context, 16f),
+            Tokens.dp(context, 8f),
         )
         setBackground(actionOutline(context, fill))
         setClickable(true)
