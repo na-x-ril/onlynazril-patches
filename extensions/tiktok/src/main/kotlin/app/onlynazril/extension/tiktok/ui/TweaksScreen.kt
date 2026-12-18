@@ -1065,6 +1065,23 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
+                "Filter TikTok Shop posts",
+                "Hide videos with TikTok Shop product or shop anchors from the feed.",
+                toggle(
+                    context,
+                    FeedFilterSettings.isShopEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedFilterSettings.setShopEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
                 "Min/Max views",
                 "Hide videos outside this play-count range. Set the range to turn it on.",
                 RangeAction.create(

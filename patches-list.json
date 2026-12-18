@@ -172,7 +172,7 @@
     },
     {
       "name": "Feed filter",
-      "description": "Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, and videos outside a view- or like-count range from the feed. Each part has a switch in Tweaks; ads are on by default, survey, LIVE and drama are off.",
+      "description": "Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, TikTok Shop posts, and videos outside a view- or like-count range from the feed. Each part has a switch in Tweaks; ads and TikTok Shop posts are on by default, survey, LIVE and drama are off.",
       "default": true,
       "category": null,
       "dependencies": [],

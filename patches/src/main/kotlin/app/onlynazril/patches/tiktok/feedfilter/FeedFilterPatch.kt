@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /**
- * Drops ads, survey cards, LIVE items, drama videos and out-of-range videos from the feed page.
+ * Drops ads, survey cards, LIVE items, drama videos, TikTok Shop posts and out-of-range videos from the feed page.
  *
  * Two hooks, both before an item can reach a list the pager counts:
  *
@@ -37,8 +37,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 val tiktokFeedFilterPatch = bytecodePatch(
     name = "Feed filter",
     description = "Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, " +
-        "and videos outside a view- or like-count range from the feed. Each part has a switch in " +
-        "Tweaks; ads are on by default, survey, LIVE and drama are off.",
+        "TikTok Shop posts, and videos outside a view- or like-count range from the feed. Each part " +
+        "has a switch in Tweaks; ads and TikTok Shop posts are on by default, survey, LIVE and drama are off.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TIKTOK)

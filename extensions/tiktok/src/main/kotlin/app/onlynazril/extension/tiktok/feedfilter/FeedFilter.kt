@@ -80,7 +80,9 @@ object FeedFilter {
     @JvmStatic
     fun filterSearch(page: Any?) {
         if (page == null) return
-        if (!FeedFilterSettings.isAdsEnabled()) return
+        val ads = FeedFilterSettings.isAdsEnabled()
+        val shop = FeedFilterSettings.isShopEnabled()
+        if (!ads && !shop) return
         val raw = Reflect.readField(page, "mItems")
         if (raw !is List<*>) return
         @Suppress("UNCHECKED_CAST")
@@ -91,7 +93,8 @@ object FeedFilter {
         val iterator = items.iterator()
         while (iterator.hasNext()) {
             val item = iterator.next()
-            if (!isSearchAd(item)) continue
+            val drop = (ads && isSearchAd(item)) || (shop && isSearchShop(item))
+            if (!drop) continue
             iterator.remove()
             removed++
         }
@@ -128,6 +131,35 @@ object FeedFilter {
         val patch = Reflect.property(item, "getDynamicPatch", "dynamicPatch")
         if (patch != null) {
             if (anyAwemeAd(Reflect.property(patch, "getAwemeList", "awemeList"))) return true
+        }
+        return false
+    }
+
+    private fun isSearchShop(item: Any?): Boolean {
+        if (item == null) return false
+        if (Reflect.readField(item, "shopCard") != null) return true
+        if (Reflect.readField(item, "productStruct") != null) return true
+        if (isAwemeShop(Reflect.readField(item, "aweme"))) return true
+        if (isAwemeShop(singleLiveAweme(Reflect.readField(item, "singleLive")))) return true
+        if (isAwemeShop(singleLiveAweme(Reflect.readField(item, "authorLiveInfo")))) return true
+        val collection = Reflect.readField(item, "collectionLive")
+        if (collection != null && anyAwemeShop(Reflect.readField(collection, "lives"))) return true
+        val patch = Reflect.property(item, "getDynamicPatch", "dynamicPatch")
+        if (patch != null) {
+            if (anyAwemeShop(Reflect.property(patch, "getAwemeList", "awemeList"))) return true
+        }
+        return false
+    }
+
+    private fun isAwemeShop(aweme: Any?): Boolean =
+        aweme != null && ShopFilter.shouldRemove(aweme)
+
+    private fun anyAwemeShop(items: Any?): Boolean {
+        if (items !is List<*>) return false
+        var index = 0
+        while (index < items.size) {
+            if (isAwemeShop(items.get(index))) return true
+            index++
         }
         return false
     }
@@ -231,8 +263,18 @@ object FeedFilter {
             && source != null && containsText(source, "live_card")
         val dramaCard = FeedFilterSettings.isDramaEnabled()
             && source != null && containsText(lowerAscii(source), "drama")
-        if (survey || liveCard || dramaCard) {
-            val dropped = if (survey) "survey" else if (liveCard) "live_card" else "drama"
+        val shopCard = FeedFilterSettings.isShopEnabled()
+            && source != null && containsText(lowerAscii(source), "shop")
+        if (survey || liveCard || dramaCard || shopCard) {
+            val dropped = if (survey) {
+                "survey"
+            } else if (liveCard) {
+                "live_card"
+            } else if (dramaCard) {
+                "drama"
+            } else {
+                "shop_card"
+            }
             val line = "insert source=" + source + " items=" + items.size +
                 " kept=0 dropped=" + dropped
             FeedFilterStats.record(line, items.size)
@@ -243,7 +285,8 @@ object FeedFilter {
         val ads: IFilter? = if (FeedFilterSettings.isAdsEnabled()) AdsFilter else null
         val live: IFilter? = if (FeedFilterSettings.isLiveEnabled()) LiveFilter else null
         val drama: IFilter? = if (FeedFilterSettings.isDramaEnabled()) DramaFilter else null
-        if (ads == null && live == null && drama == null) return items
+        val shop: IFilter? = if (FeedFilterSettings.isShopEnabled()) ShopFilter else null
+        if (ads == null && live == null && drama == null && shop == null) return items
 
         if (items.size == 1) {
             val only = items.get(0)
@@ -255,7 +298,7 @@ object FeedFilter {
         var i = 0
         while (i < items.size) {
             val item = items.get(i)
-            val hit = if (item == null) null else matched(ads, live, drama, item)
+            val hit = if (item == null) null else matched(ads, live, drama, shop, item)
             if (hit != null) {
                 if (kept == null) {
                     kept = ArrayList<Any?>(items.size)
@@ -283,11 +326,18 @@ object FeedFilter {
         return kept
     }
 
-    /** The first filter that matches this item, or null: ad first, then LIVE, then drama. */
-    private fun matched(ads: IFilter?, live: IFilter?, drama: IFilter?, item: Any): IFilter? {
+    /** The first filter that matches this item, or null: ad first, then LIVE, drama, then Shop. */
+    private fun matched(
+        ads: IFilter?,
+        live: IFilter?,
+        drama: IFilter?,
+        shop: IFilter?,
+        item: Any,
+    ): IFilter? {
         if (ads != null && ads.shouldRemove(item)) return ads
         if (live != null && live.shouldRemove(item)) return live
         if (drama != null && drama.shouldRemove(item)) return drama
+        if (shop != null && shop.shouldRemove(item)) return shop
         return null
     }
 
@@ -384,8 +434,8 @@ object FeedFilter {
      * model's mode, shared with lists that are not the feed.
      */
     private fun active(adsOnly: Boolean): Active {
-        val filters = ArrayList<IFilter>(4)
-        val names = ArrayList<String>(4)
+        val filters = ArrayList<IFilter>(6)
+        val names = ArrayList<String>(6)
         var counts = false
         var adsFilter: IFilter? = null
 
@@ -402,6 +452,10 @@ object FeedFilter {
             if (FeedFilterSettings.isDramaEnabled()) {
                 filters.add(DramaFilter)
                 names.add("drama")
+            }
+            if (FeedFilterSettings.isShopEnabled()) {
+                filters.add(ShopFilter)
+                names.add("shop")
             }
             val views = setRange(FeedFilterSettings.minMaxViews())
             if (views != null) {

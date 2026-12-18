@@ -11,8 +11,9 @@ import java.lang.Long as JavaLong
  * The feed filter's own switches, kept apart from HandleSettings so a name, a region or a post time
  * cannot change what the feed contains, and a filter cannot change what a name shows.
  *
- * Ads have a switch. Survey cards, LIVE and drama have their own, all off by default, so a feed
- * change is opt-in. The two count filters do not have a switch: the range is their switch.
+ * Ads and TikTok Shop posts have switches, both on by default. Survey cards, LIVE and drama have
+ * their own, all off by default, so a feed change is opt-in. The two count filters do not have a
+ * switch: the range is their switch.
  *
  * A range is kept as the string the screen shows back. Anything that does not parse falls back to
  * the whole range: a filter that cannot read its own bound must not hide a video.
@@ -25,8 +26,10 @@ object FeedFilterSettings {
     private const val KEY_SURVEY = "feed_filter_survey"
     private const val KEY_LIVE = "feed_filter_live"
     private const val KEY_DRAMA = "feed_filter_drama"
+    private const val KEY_SHOP = "feed_filter_shop"
 
     private const val ADS_DEFAULT = true
+    private const val SHOP_DEFAULT = true
     private const val CARD_DEFAULT = false
 
     private fun noRange(): LongArray = longArrayOf(0L, Long.MAX_VALUE)
@@ -84,6 +87,20 @@ object FeedFilterSettings {
     fun setDramaEnabled(ctx: Context?, value: Boolean) {
         if (ctx == null) return
         prefs(ctx).edit().putBoolean(KEY_DRAMA, value).apply()
+    }
+
+    /** TikTok Shop posts carrying shop or product anchors. On by default with ads. */
+    @JvmStatic
+    fun isShopEnabled(ctx: Context?): Boolean =
+        ctx == null || prefs(ctx).getBoolean(KEY_SHOP, SHOP_DEFAULT)
+
+    @JvmStatic
+    fun isShopEnabled(): Boolean = isShopEnabled(appContext())
+
+    @JvmStatic
+    fun setShopEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        prefs(ctx).edit().putBoolean(KEY_SHOP, value).apply()
     }
 
     /** The play-count range the views filter keeps, or the whole range when none is set. */

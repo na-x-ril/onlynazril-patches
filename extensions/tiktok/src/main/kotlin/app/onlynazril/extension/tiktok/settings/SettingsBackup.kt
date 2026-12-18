@@ -190,6 +190,7 @@ object SettingsBackup {
         root.put("feed_filter_survey", FeedFilterSettings.isSurveyEnabled(context))
         root.put("feed_filter_live", FeedFilterSettings.isLiveEnabled(context))
         root.put("feed_filter_drama", FeedFilterSettings.isDramaEnabled(context))
+        root.put("feed_filter_shop", FeedFilterSettings.isShopEnabled(context))
         root.put("feed_filter_views_min", views[0])
         root.put("feed_filter_views_max", views[1])
         root.put("feed_filter_likes_min", likes[0])
@@ -294,6 +295,9 @@ object SettingsBackup {
             }
             if (root.has("feed_filter_drama")) {
                 FeedFilterSettings.setDramaEnabled(context, root.optBoolean("feed_filter_drama"))
+            }
+            if (root.has("feed_filter_shop")) {
+                FeedFilterSettings.setShopEnabled(context, root.optBoolean("feed_filter_shop"))
             }
             applyRange(context, root, "feed_filter_views", true)
             applyRange(context, root, "feed_filter_likes", false)

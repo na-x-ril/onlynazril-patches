@@ -1,7 +1,7 @@
 # Feed filter
 
 The `Feed filter` patch removes ads, promotional-music posts, survey cards, LIVE items, drama
-videos, and videos outside a view/like range from the feed. It is a bytecode patch plus the
+videos, TikTok Shop posts, and videos outside a view/like range from the feed. It is a bytecode patch plus the
 `extensions/tiktok/feedfilter` code.
 
 Version scope: 48.2.4.
@@ -12,10 +12,10 @@ Two filter sets run, because the lists are not all the feed:
 
 | Surface | Filter | Why |
 |---|---|---|
-| Feed API return | ads + LIVE + drama + views + likes | the main feed |
-| Feed pager storage | ads + LIVE + drama + views + likes | the list the feed renders from |
+| Feed API return | ads + LIVE + drama + Shop + views + likes | the main feed |
+| Feed pager storage | ads + LIVE + drama + Shop + views + likes | the list the feed renders from |
 | `FeedItemList#setItems` / `#clone` | ads only | shared with profile, search and repost lists; a count, LIVE or drama filter there would hide the profile owner's own posts |
-| Feed panel insert callback | ads, survey cards, LIVE cards, drama cards | the batch's source names the card; the item filter handles ads, LIVE and drama videos |
+| Feed panel insert callback | ads, survey cards, LIVE cards, drama cards, Shop posts | the batch's source names the card; the item filter handles ads, LIVE, drama and Shop videos |
 
 The generic model being ads-only is the fix for "my own posts are missing from my profile". The
 feed's own hooks still apply the view/like and LIVE filters.
