@@ -6,8 +6,10 @@ import java.lang.Boolean as JavaBoolean
 import java.lang.Long as JavaLong
 import java.lang.String as JavaString
 import java.util.ArrayList
+import java.util.List as JavaList
 
 import app.onlynazril.extension.tiktok.internal.Debug
+import app.onlynazril.extension.tiktok.internal.JavaCompat
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
 
@@ -83,7 +85,7 @@ object FeedFilter {
         val raw = Reflect.readField(page, "mItems")
         if (raw !is List<*>) return
         @Suppress("UNCHECKED_CAST")
-        filterSearchItems(raw as java.util.List<Any?>, "search", true)
+        filterSearchItems(raw as JavaList<Any?>, "search", true)
     }
 
     /**
@@ -94,11 +96,11 @@ object FeedFilter {
     fun filterSearchList(list: Any?) {
         if (list !is List<*>) return
         @Suppress("UNCHECKED_CAST")
-        filterSearchItems(list as java.util.List<Any?>, "search-list", false)
+        filterSearchItems(list as JavaList<Any?>, "search-list", false)
     }
 
     private fun filterSearchItems(
-        items: java.util.List<Any?>,
+        items: JavaList<Any?>,
         site: String,
         dumpAll: Boolean,
     ) {
@@ -116,7 +118,7 @@ object FeedFilter {
                 } catch (t: Throwable) {
                     // Diagnostics must never abort the search response or hide their own failure.
                     Debug.print("search item " + debugIndex + " failed: " + t)
-                    android.util.Log.w(Debug.PREFIX, "search item " + debugIndex + " failed: " + t, t)
+                    Debug.warn("search item " + debugIndex + " failed", t)
                 }
                 debugIndex++
             }
@@ -265,7 +267,7 @@ object FeedFilter {
             val desc = Reflect.property(aweme, "getDesc", "desc")
             if (desc is String) {
                 out.append(" aweme.desc=").append(
-                    if (desc.length > 120) desc.substring(0, 120) else desc,
+                    if (desc.length > 120) JavaCompat.substring(desc, 0, 120) else desc,
                 )
             }
             val commerce = Reflect.property(
@@ -328,29 +330,25 @@ object FeedFilter {
     fun wrapStorage(store: Any?) {
         if (store == null) return
         var wrapped = false
-        var type: Class<*>? = store.javaClass
-        while (type != null && !type.equals(Any::class.java)) {
-            val fields = type.getDeclaredFields()
-            var index = 0
-            while (index < fields.size) {
-                val field = fields[index]
-                index++
-                if (!ArrayList::class.java.isAssignableFrom(field.type)) continue
-                try {
-                    field.setAccessible(true)
-                    val value = field.get(store)
-                    if (value !is List<*> || value is AdFreeList) continue
-                    field.set(store, AdFreeList(value))
-                    wrapped = true
-                    Debug.print(
-                        "feedfilter: storage list wrapped field=" + type.simpleName
-                            + "." + field.name + " size=" + value.size,
-                    )
-                } catch (_: Throwable) {
-                    // A field the runtime refuses to open is skipped; other hooks still run.
-                }
+        val fields = Reflect.allFields(store.javaClass)
+        var index = 0
+        while (index < fields.size) {
+            val field = fields.get(index)
+            index++
+            if (!ArrayList::class.java.isAssignableFrom(field.type)) continue
+            try {
+                field.isAccessible = true
+                val value = field.get(store)
+                if (value !is List<*> || value is AdFreeList) continue
+                field.set(store, AdFreeList(value))
+                wrapped = true
+                Debug.print(
+                    "feedfilter: storage list wrapped field=" + field.declaringClass.simpleName
+                        + "." + field.name + " size=" + value.size,
+                )
+            } catch (_: Throwable) {
+                // A field the runtime refuses to open is skipped; other hooks still run.
             }
-            type = type.superclass
         }
         if (!wrapped) {
             Debug.print("feedfilter: storage list not wrapped for " + store.javaClass.name)
@@ -476,7 +474,7 @@ object FeedFilter {
                 preloadCount = preload.size
                 if (active.adsFilter != null && preloadCount > 0) {
                     @Suppress("UNCHECKED_CAST")
-                    val preloadList = preload as java.util.List<Any?>
+                    val preloadList = preload as JavaList<Any?>
                     preloadList.clear()
                     preloadCleared = true
                 }
@@ -614,7 +612,7 @@ object FeedFilter {
         if (range[0] == 0L && range[1] == Long.MAX_VALUE) null else range
 
     private fun describe(
-        items: java.util.List<Any?>,
+        items: JavaList<Any?>,
         before: Int,
         removed: Int,
         active: Active,
@@ -642,10 +640,10 @@ object FeedFilter {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun itemsOf(value: Any?): java.util.List<Any?>? {
-        if (value is List<*>) return value as java.util.List<Any?>
+    private fun itemsOf(value: Any?): JavaList<Any?>? {
+        if (value is List<*>) return value as JavaList<Any?>
         val items = Reflect.property(value, "getItems", "items")
-        return if (items is List<*>) items as java.util.List<Any?> else null
+        return if (items is List<*>) items as JavaList<Any?> else null
     }
 
     private fun containsText(value: String, needle: String): Boolean {

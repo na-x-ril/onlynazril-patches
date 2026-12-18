@@ -4,6 +4,7 @@ package app.onlynazril.extension.tiktok.internal
 
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.util.ArrayList
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -138,6 +139,27 @@ object Reflect {
             }
         }
         return null
+    }
+
+    /** Returns every declared field from the class up to `Object`, subclass fields first. */
+    @JvmStatic
+    fun allFields(type: Class<*>?): ArrayList<Field> {
+        val fields = ArrayList<Field>()
+        var current = type
+        while (current != null && current !== Any::class.java) {
+            val declared = try {
+                current.declaredFields
+            } catch (_: Throwable) {
+                emptyArray()
+            }
+            var index = 0
+            while (index < declared.size) {
+                fields.add(declared[index])
+                index++
+            }
+            current = current.superclass
+        }
+        return fields
     }
 
     @JvmStatic

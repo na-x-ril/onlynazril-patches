@@ -150,6 +150,12 @@ object Debug {
         if (fileLines++ < fileBudget) append(message)
     }
 
+    /** Writes a bridge failure trace, independent of the verbose diagnostics switch. */
+    @JvmStatic
+    fun warn(message: String, throwable: Throwable) {
+        Log.w(TAG, message, throwable)
+    }
+
     /** Where the file went, or null while nothing was writable yet. */
     @JvmStatic
     fun sink(): File? {
