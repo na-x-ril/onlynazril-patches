@@ -4,7 +4,7 @@ The `Resume playback` patch makes TikTok hand a video back at the position it al
 opens two of the app's own progress-continue gates and leaves the restore to the player: no seek
 is issued, so there is no frame at zero, no jump and no flash.
 
-Version scope: 47.9.1, 47.9.2, 47.9.3, 48.0.1 and 48.0.2.
+Version scope: 48.2.4.
 
 ## What the app already has
 

@@ -4,7 +4,7 @@ The `Feature flags` patch exposes TikTok's AB flags in the Tweaks screen: every 
 read is listed with its type and value, and any of them can be overridden from a dialog. The patch
 is **off by default**; with no override set, every getter returns the app's own value.
 
-Version scope: 47.9.1, 47.9.2, 47.9.3, 48.0.1 and 48.0.2.
+Version scope: 48.2.4.
 
 ## Where the values come from
 

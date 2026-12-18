@@ -4,7 +4,7 @@ The `Feed filter` patch removes ads, promotional-music posts, survey cards, LIVE
 videos, and videos outside a view/like range from the feed. It is a bytecode patch plus the
 `extensions/tiktok/feedfilter` code.
 
-Version scope: 47.9.1, 47.9.2, 47.9.3, 48.0.1 and 48.0.2.
+Version scope: 48.2.4.
 
 ## What is filtered where
 
