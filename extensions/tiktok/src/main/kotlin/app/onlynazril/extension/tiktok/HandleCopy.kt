@@ -219,10 +219,10 @@ object HandleCopy {
         }
         if (name == null) return false
         val targetName = name
-        if (targetName.maxLines != 1) targetName.setSingleLine(true)
-        if (targetName.ellipsize !== TextUtils.TruncateAt.END) {
-            targetName.ellipsize = TextUtils.TruncateAt.END
-        }
+        // maxLines == 1 still leaves line breaking on, so a dot in the handle can push the rest
+        // onto a hidden second line. setSingleLine disables wrapping; END marks a clipped tail.
+        targetName.setSingleLine(true)
+        targetName.ellipsize = TextUtils.TruncateAt.END
         installNormalizer(targetName)
         val clean = if (handle == null) "" else stripAt(handle)
         if (clean.length == 0) {
