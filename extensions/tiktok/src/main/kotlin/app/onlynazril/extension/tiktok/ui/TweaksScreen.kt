@@ -112,6 +112,9 @@ private val REGION_MODES: Array<String> = arrayOf("Off", "Code", "Name")
 
 private val HOLD_TARGET_LABELS: Array<String> = arrayOf("Home tab", "Profile tab")
 
+private val ZOOM_POSITION_LABELS: Array<String> =
+    arrayOf("TikTok default", "Top", "Center", "Bottom")
+
 /** A search never needs more rows than the screen holds; the cap keeps a bad query cheap. */
 private const val MAX_SEARCH_ROWS = 80
 
@@ -1169,23 +1172,69 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
+        val zoomOutOn = ZoomOutSettings.isEnabled(context)
+        val zoomOutToggle = ToggleView(context)
+        zoomOutToggle.setChecked(zoomOutOn)
+        val zoomScaleRow = RowView(
+            context,
+            "Zoom-out scale",
+            "Size of the fitted video: 100% keeps the exact fit, 90% makes it 0.9x " +
+                "that size (10% smaller).",
+            NumberAction.create(
+                context,
+                "Zoom-out scale",
+                "90 to 100 percent of the fitted frame. 90 makes it 0.9x the fitted size.",
+                "%",
+                ZoomOutSettings.scalePercent(context).toLong(),
+                object : NumberAction.OnValueChangeListener {
+                    override fun onValueChanged(value: Long) {
+                        ZoomOutSettings.setScalePercent(context, value.toInt())
+                    }
+                },
+                ZoomOutSettings.MIN_SCALE_PERCENT.toLong(),
+                ZoomOutSettings.MAX_SCALE_PERCENT.toLong(),
+            ),
+        )
+        val zoomPositionRow = RowView(
+            context,
+            "Vertical position",
+            "Where the fitted video sits inside the player. Top is the default; " +
+                "TikTok default leaves placement to TikTok.",
+            ChoiceAction.create(
+                context,
+                "Vertical position",
+                "Choose the vertical anchor for zoomed-out videos.",
+                ZOOM_POSITION_LABELS,
+                ZoomOutSettings.verticalPosition(context),
+                object : ChoiceAction.OnChoiceChangeListener {
+                    override fun onChoiceChanged(index: Int) {
+                        ZoomOutSettings.setVerticalPosition(context, index)
+                    }
+                },
+            ),
+        )
         page.addView(
             RowView(
                 context,
                 "Zoom out video",
-                "Shrink each video only as much as this screen needs so the whole frame " +
-                    "is visible instead of center-cropped.",
-                toggle(
-                    context,
-                    ZoomOutSettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            ZoomOutSettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
+                "Fit the whole video frame instead of center-cropping it. The scale row " +
+                    "shrinks that fitted frame by up to 10%.",
+                zoomOutToggle,
             ),
         )
+        page.addView(divider(context))
+        page.addView(zoomScaleRow)
+        page.addView(divider(context))
+        page.addView(zoomPositionRow)
+        zoomScaleRow.setRowEnabled(zoomOutOn)
+        zoomPositionRow.setRowEnabled(zoomOutOn)
+        zoomOutToggle.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
+            override fun onCheckedChanged(checked: Boolean) {
+                ZoomOutSettings.setEnabled(context, checked)
+                zoomScaleRow.setRowEnabled(checked)
+                zoomPositionRow.setRowEnabled(checked)
+            }
+        })
 
         page.addView(section(context, "Resume playback"))
         val resumeOn = ResumePlaybackSettings.isEnabled(context)

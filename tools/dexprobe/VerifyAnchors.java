@@ -50,10 +50,10 @@ public class VerifyAnchors {
     private static final String POLL_INFO = "com.ss.android.ugc.aweme.comment.model.PollInfo";
     private static final String VIDEO_CELL_ROOT =
             "com.ss.android.ugc.aweme.feed.VideoViewCellRootView";
-    private static final String FEED_PLAYER_VIEW =
-            "com.ss.android.ugc.aweme.feed.adapter.playerview.FeedVideoPlayerView";
-    private static final String BASE_FEED_PAGE_PARAMS =
-            "com.ss.android.ugc.aweme.feed.model.BaseFeedPageParams";
+    private static final String VIDEO_ADAPTION_RESULT =
+            "com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult";
+    private static final String THRESHOLD_RESULT_OPERATOR =
+            "com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.ThresholdAdaptionResultOperator";
     private static final String VIDEO_ITEM_PARAMS =
             "com.ss.android.ugc.aweme.feed.model.VideoItemParams";
     private static final String FEED_ITEM_LIST =
@@ -171,8 +171,7 @@ public class VerifyAnchors {
             // The feed cell root's touch dispatch, which owns the long-press speed-up gesture.
             requireMethod(bridge, VIDEO_CELL_ROOT, "dispatchTouchEvent", "boolean", 1);
 
-            // Zoom out: the feed player view's (ViewGroup, params) constructor and the
-            // params type's BaseFeedPageParams field carrying the video size.
+            // Zoom out: the adaptation threshold decision and result builder.
             requireZoomOut(bridge);
 
             // Host activity
@@ -217,53 +216,51 @@ public class VerifyAnchors {
     }
 
     /**
-     * The zoom-out patch's anchors, matched exactly as the patch finds them: the real-named
-     * feed player view's one `(ViewGroup, params)` constructor, the params type carrying a
-     * {@code BaseFeedPageParams} field, and that type's video size getters. The params class
-     * itself is obfuscated, so only the constructor's shape and the field's type are checked.
+     * The zoom-out patch's anchors, matched exactly as the patch finds them: the one static
+     * threshold decision `(float, float, int, int, int, int) -> ThresholdAdaptionResultOperator`,
+     * and the one static result builder
+     * `(int, int, int, int, operator) -> VideoAdaptionResult`. The holder class and the result
+     * builder's operator interface are obfuscated, so only the shapes are checked.
      */
     private static void requireZoomOut(DexKitBridge bridge) {
-        ClassDataList classes = bridge.findClass(FindClass.create()
-                .matcher(ClassMatcher.create().className(FEED_PLAYER_VIEW)));
-        if (classes.size() != 1) {
-            fail(FEED_PLAYER_VIEW + " (matched " + classes.size() + " classes)");
-            return;
+        MethodDataList thresholds = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .returnType(THRESHOLD_RESULT_OPERATOR)
+                        .paramTypes("float", "float", "int", "int", "int", "int")));
+        int thresholdMatches = 0;
+        String thresholdFound = null;
+        for (MethodData m : thresholds) {
+            if ((m.getModifiers() & 0x8) == 0) continue;
+            thresholdMatches++;
+            thresholdFound = m.getDeclaredClassName() + "#" + m.getName();
         }
-        int constructors = 0;
-        String paramsType = null;
-        for (MethodData m : classes.get(0).getMethods()) {
-            if (!"<init>".equals(m.getName())) continue;
-            java.util.List<String> params = m.getParamTypeNames();
-            if (params.size() != 2) continue;
-            if (!"android.view.ViewGroup".equals(params.get(0))) continue;
-            constructors++;
-            paramsType = params.get(1);
-        }
-        if (constructors != 1) {
-            fail("zoom out player constructor: expected one (ViewGroup, params) <init>, matched "
-                    + constructors);
-            return;
-        }
-        pass("zoom out player constructor " + FEED_PLAYER_VIEW + " <init>(ViewGroup, "
-                + paramsType + ")");
-        ClassDataList paramsClasses = bridge.findClass(FindClass.create()
-                .matcher(ClassMatcher.create().className(paramsType)));
-        boolean carriesParams = false;
-        if (paramsClasses.size() == 1) {
-            for (FieldData f : paramsClasses.get(0).getFields()) {
-                if (BASE_FEED_PAGE_PARAMS.equals(f.getTypeName())) {
-                    carriesParams = true;
-                }
-            }
-        }
-        if (carriesParams) {
-            pass("zoom out params " + paramsType + " carries " + BASE_FEED_PAGE_PARAMS);
+        if (thresholdMatches == 1) {
+            pass("zoom out threshold decision " + thresholdFound);
         } else {
-            fail("zoom out params " + paramsType + " carries no " + BASE_FEED_PAGE_PARAMS
-                    + " field");
+            fail("zoom out threshold decision: expected one static shape, matched "
+                    + thresholdMatches);
         }
-        requireMethod(bridge, BASE_FEED_PAGE_PARAMS, "getVideoWidth", "int", 0);
-        requireMethod(bridge, BASE_FEED_PAGE_PARAMS, "getVideoHeight", "int", 0);
+
+        MethodDataList results = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create().returnType(VIDEO_ADAPTION_RESULT)));
+        int resultMatches = 0;
+        String resultFound = null;
+        for (MethodData m : results) {
+            if ((m.getModifiers() & 0x8) == 0) continue;
+            java.util.List<String> params = m.getParamTypeNames();
+            if (params.size() != 5) continue;
+            if (!"int".equals(params.get(0)) || !"int".equals(params.get(1))
+                    || !"int".equals(params.get(2)) || !"int".equals(params.get(3))) continue;
+            if (params.get(4).isEmpty()) continue;
+            resultMatches++;
+            resultFound = m.getDeclaredClassName() + "#" + m.getName();
+        }
+        if (resultMatches == 1) {
+            pass("zoom out adaption result builder " + resultFound);
+        } else {
+            fail("zoom out adaption result builder: expected one static shape, matched "
+                    + resultMatches);
+        }
     }
 
     /**

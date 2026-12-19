@@ -45,7 +45,7 @@ object Debug {
      * a log says which build is actually installed: without it, "the change did nothing" and "the
      * APK was never replaced" look exactly the same.
      */
-    const val BUILD = "b132"
+    const val BUILD = "b133"
     private const val TAG = "tiktokHandle"
     private const val FILE_NAME = "tiktokhandle.log"
     /** A file past this size is moved aside as `.1` and a fresh one is started. */

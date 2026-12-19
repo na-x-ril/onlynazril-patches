@@ -41,6 +41,7 @@ object NumberDialog {
         context: Context?,
         title: String?,
         hintText: String?,
+        fieldHint: String?,
         value: Long,
         save: OnValueChangeListener,
     ) {
@@ -50,7 +51,7 @@ object NumberDialog {
         val dialog = Dialog(activity)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
-        val field = field(activity, value)
+        val field = field(activity, fieldHint, value)
         dialog.setContentView(panel(activity, dialog, title, hintText, field, save))
 
         val window = dialog.getWindow()
@@ -187,9 +188,9 @@ object NumberDialog {
         return column
     }
 
-    private fun field(context: Context, value: Long): EditText {
+    private fun field(context: Context, fieldHint: String?, value: Long): EditText {
         return TextField.create(context)
-            .hint("seconds")
+            .hint(fieldHint ?: "")
             .text(if (value == 0L) "" else JavaLong.toString(value))
             .inputType(InputType.TYPE_CLASS_NUMBER)
             .widthDp(120)

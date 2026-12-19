@@ -25,6 +25,8 @@ object NumberAction {
         unit: String,
         value: Long,
         save: OnValueChangeListener,
+        minValue: Long = Long.MIN_VALUE,
+        maxValue: Long = Long.MAX_VALUE,
     ): ActionView {
         val current = longArrayOf(value)
         val button = arrayOfNulls<ActionView>(1)
@@ -34,13 +36,15 @@ object NumberAction {
                     context,
                     title,
                     hint,
+                    unit,
                     current[0],
                     object : NumberDialog.OnValueChangeListener {
                         override fun onValueChanged(changed: Long) {
-                            current[0] = changed
+                            val bounded = Math.max(minValue, Math.min(maxValue, changed))
+                            current[0] = bounded
                             val target = button[0]
-                            if (target != null) target.setText(label(changed, unit))
-                            save.onValueChanged(changed)
+                            if (target != null) target.setText(label(bounded, unit))
+                            save.onValueChanged(bounded)
                         }
                     },
                 )

@@ -207,6 +207,8 @@ object SettingsBackup {
         root.put("comment_translate_enabled", CommentTranslateSettings.isEnabled(context))
         root.put("always_show_seekbar", AlwaysShowSeekBarSettings.isEnabled(context))
         root.put("zoom_out_video_enabled", ZoomOutSettings.isEnabled(context))
+        root.put("zoom_out_scale_percent", ZoomOutSettings.scalePercent(context))
+        root.put("zoom_out_vertical_position", ZoomOutSettings.verticalPosition(context))
         root.put("custom_font_enabled", fontEnabled(context))
         val font = fontStoredSelection(context)
         if (font != null) root.put("custom_font_selected", font)
@@ -359,6 +361,21 @@ object SettingsBackup {
                 ZoomOutSettings.setEnabled(
                     context,
                     root.optBoolean("zoom_out_video_enabled"),
+                )
+            }
+            if (root.has("zoom_out_scale_percent")) {
+                ZoomOutSettings.setScalePercent(
+                    context,
+                    root.optInt("zoom_out_scale_percent", ZoomOutSettings.DEFAULT_SCALE_PERCENT),
+                )
+            }
+            if (root.has("zoom_out_vertical_position")) {
+                ZoomOutSettings.setVerticalPosition(
+                    context,
+                    root.optInt(
+                        "zoom_out_vertical_position",
+                        ZoomOutSettings.DEFAULT_POSITION,
+                    ),
                 )
             }
             restoreFonts(context, root)
