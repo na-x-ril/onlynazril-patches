@@ -49,7 +49,7 @@
               echo
               echo "Build:  ./gradlew buildAndroid"
               echo "Bundle: patches/build/libs/patches-*.mpp"
-              echo "Registry auth: set GITHUB_TOKEN, or gpr.user/gpr.key in ~/.gradle/gradle.properties."
+              echo "No registry token needed: the Morphe plugin comes from Gradle Plugin Portal."
             '';
           };
         }

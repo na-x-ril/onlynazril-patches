@@ -12,9 +12,9 @@ private const val PATCH = "Hide feed search suggestion"
  * Hides the search suggestion bar TikTok adds under a video in the feed, the row that reads
  * `Search · <query>` above the bottom navigation.
  *
- * Both trigger versions gate the bar through one `(VideoItemParams) -> boolean` method. The patch
- * guards each trigger that is present: when the hide switch is on the method answers false, so the
- * bar is never added; when the switch is off the app's own answer stands.
+ * All four trigger versions gate the bar through one `(VideoItemParams) -> boolean` method. The
+ * patch guards each trigger that is present: when the hide switch is on the method answers false,
+ * so the bar is never added; when the switch is off the app's own answer stands.
  *
  * On by default. The switch is in Tweaks; turning it off restores the bar without a restart.
  */
