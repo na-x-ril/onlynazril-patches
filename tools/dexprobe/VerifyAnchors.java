@@ -50,6 +50,10 @@ public class VerifyAnchors {
     private static final String POLL_INFO = "com.ss.android.ugc.aweme.comment.model.PollInfo";
     private static final String VIDEO_CELL_ROOT =
             "com.ss.android.ugc.aweme.feed.VideoViewCellRootView";
+    private static final String FEED_PLAYER_VIEW =
+            "com.ss.android.ugc.aweme.feed.adapter.playerview.FeedVideoPlayerView";
+    private static final String BASE_FEED_PAGE_PARAMS =
+            "com.ss.android.ugc.aweme.feed.model.BaseFeedPageParams";
     private static final String VIDEO_ITEM_PARAMS =
             "com.ss.android.ugc.aweme.feed.model.VideoItemParams";
     private static final String FEED_ITEM_LIST =
@@ -167,6 +171,10 @@ public class VerifyAnchors {
             // The feed cell root's touch dispatch, which owns the long-press speed-up gesture.
             requireMethod(bridge, VIDEO_CELL_ROOT, "dispatchTouchEvent", "boolean", 1);
 
+            // Zoom out: the feed player view's (ViewGroup, params) constructor and the
+            // params type's BaseFeedPageParams field carrying the video size.
+            requireZoomOut(bridge);
+
             // Host activity
             requireMethod(bridge, AD_PERSONALIZATION, "onCreate", "void", 1);
             requireMethod(bridge, AD_PERSONALIZATION, "onBackPressed", "void", 0);
@@ -206,6 +214,56 @@ public class VerifyAnchors {
             // to show a risk-control puzzle, each guarded at its top.
             requireCaptcha(bridge);
 
+    }
+
+    /**
+     * The zoom-out patch's anchors, matched exactly as the patch finds them: the real-named
+     * feed player view's one `(ViewGroup, params)` constructor, the params type carrying a
+     * {@code BaseFeedPageParams} field, and that type's video size getters. The params class
+     * itself is obfuscated, so only the constructor's shape and the field's type are checked.
+     */
+    private static void requireZoomOut(DexKitBridge bridge) {
+        ClassDataList classes = bridge.findClass(FindClass.create()
+                .matcher(ClassMatcher.create().className(FEED_PLAYER_VIEW)));
+        if (classes.size() != 1) {
+            fail(FEED_PLAYER_VIEW + " (matched " + classes.size() + " classes)");
+            return;
+        }
+        int constructors = 0;
+        String paramsType = null;
+        for (MethodData m : classes.get(0).getMethods()) {
+            if (!"<init>".equals(m.getName())) continue;
+            java.util.List<String> params = m.getParamTypeNames();
+            if (params.size() != 2) continue;
+            if (!"android.view.ViewGroup".equals(params.get(0))) continue;
+            constructors++;
+            paramsType = params.get(1);
+        }
+        if (constructors != 1) {
+            fail("zoom out player constructor: expected one (ViewGroup, params) <init>, matched "
+                    + constructors);
+            return;
+        }
+        pass("zoom out player constructor " + FEED_PLAYER_VIEW + " <init>(ViewGroup, "
+                + paramsType + ")");
+        ClassDataList paramsClasses = bridge.findClass(FindClass.create()
+                .matcher(ClassMatcher.create().className(paramsType)));
+        boolean carriesParams = false;
+        if (paramsClasses.size() == 1) {
+            for (FieldData f : paramsClasses.get(0).getFields()) {
+                if (BASE_FEED_PAGE_PARAMS.equals(f.getTypeName())) {
+                    carriesParams = true;
+                }
+            }
+        }
+        if (carriesParams) {
+            pass("zoom out params " + paramsType + " carries " + BASE_FEED_PAGE_PARAMS);
+        } else {
+            fail("zoom out params " + paramsType + " carries no " + BASE_FEED_PAGE_PARAMS
+                    + " field");
+        }
+        requireMethod(bridge, BASE_FEED_PAGE_PARAMS, "getVideoWidth", "int", 0);
+        requireMethod(bridge, BASE_FEED_PAGE_PARAMS, "getVideoHeight", "int", 0);
     }
 
     /**

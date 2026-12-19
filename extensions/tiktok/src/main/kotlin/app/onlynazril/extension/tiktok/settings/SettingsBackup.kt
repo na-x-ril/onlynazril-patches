@@ -206,6 +206,7 @@ object SettingsBackup {
         root.put("comment_copy_without_username", CommentCopySettings.isEnabled(context))
         root.put("comment_translate_enabled", CommentTranslateSettings.isEnabled(context))
         root.put("always_show_seekbar", AlwaysShowSeekBarSettings.isEnabled(context))
+        root.put("zoom_out_video_enabled", ZoomOutSettings.isEnabled(context))
         root.put("custom_font_enabled", fontEnabled(context))
         val font = fontStoredSelection(context)
         if (font != null) root.put("custom_font_selected", font)
@@ -352,6 +353,12 @@ object SettingsBackup {
                 AlwaysShowSeekBarSettings.setEnabled(
                     context,
                     root.optBoolean("always_show_seekbar"),
+                )
+            }
+            if (root.has("zoom_out_video_enabled")) {
+                ZoomOutSettings.setEnabled(
+                    context,
+                    root.optBoolean("zoom_out_video_enabled"),
                 )
             }
             restoreFonts(context, root)

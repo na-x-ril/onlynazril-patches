@@ -69,6 +69,7 @@ import app.onlynazril.extension.tiktok.settings.ResumePlaybackSettings
 import app.onlynazril.extension.tiktok.settings.SettingsBackup
 import app.onlynazril.extension.tiktok.settings.SettingsReset
 import app.onlynazril.extension.tiktok.settings.SpeedOnlySettings
+import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 import app.onlynazril.extension.tiktok.settings.clearFonts as clearFontFiles
 import app.onlynazril.extension.tiktok.settings.clearOverrides as clearAllFlagOverrides
 import app.onlynazril.extension.tiktok.settings.deleteFont as deleteFontFile
@@ -1162,6 +1163,24 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                     object : ToggleView.OnCheckedChangeListener {
                         override fun onCheckedChanged(checked: Boolean) {
                             AlwaysShowSeekBarSettings.setEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+
+        page.addView(
+            RowView(
+                context,
+                "Zoom out video",
+                "Shrink each video only as much as this screen needs so the whole frame " +
+                    "is visible instead of center-cropped.",
+                toggle(
+                    context,
+                    ZoomOutSettings.isEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            ZoomOutSettings.setEnabled(context, checked)
                         }
                     },
                 ),
