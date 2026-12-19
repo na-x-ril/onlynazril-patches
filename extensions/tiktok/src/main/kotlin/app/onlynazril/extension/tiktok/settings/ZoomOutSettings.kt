@@ -3,7 +3,7 @@ package app.onlynazril.extension.tiktok.settings
 import android.content.Context
 import android.content.SharedPreferences
 
-/** The zoom-out-video switch and the scale of the fitted frame. On by default. */
+/** The zoom-out switch, fitted-frame scale, and vertical anchor. On by default. */
 object ZoomOutSettings {
     private const val PREFS = "tiktokHandle_prefs"
     const val ENABLED_KEY = "zoom_out_video_enabled"
@@ -52,7 +52,7 @@ object ZoomOutSettings {
         prefs(ctx).edit().putInt(SCALE_KEY, clampScale(value)).apply()
     }
 
-    /** Vertical anchor inside the player: TikTok default, top (default), center, or bottom */
+    /** Vertical anchor inside the player: top (default), center, bottom, or TikTok default. */
     @JvmStatic
     fun verticalPosition(ctx: Context?): Int {
         if (ctx == null) return DEFAULT_POSITION

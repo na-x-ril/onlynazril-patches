@@ -115,6 +115,26 @@ private val HOLD_TARGET_LABELS: Array<String> = arrayOf("Home tab", "Profile tab
 private val ZOOM_POSITION_LABELS: Array<String> =
     arrayOf("TikTok default", "Top", "Center", "Bottom")
 
+/**
+ * Dialog indexes follow [ZOOM_POSITION_LABELS], while the stored values keep the original
+ * Top/Center/Bottom/TikTok-order numbers so existing preferences stay valid.
+ */
+private val ZOOM_POSITION_VALUES: IntArray = intArrayOf(
+    ZoomOutSettings.POSITION_TIKTOK_DEFAULT,
+    ZoomOutSettings.POSITION_TOP,
+    ZoomOutSettings.POSITION_CENTER,
+    ZoomOutSettings.POSITION_BOTTOM,
+)
+
+private fun zoomPositionIndex(value: Int): Int {
+    var index = 0
+    while (index < ZOOM_POSITION_VALUES.size) {
+        if (ZOOM_POSITION_VALUES[index] == value) return index
+        index++
+    }
+    return 0
+}
+
 /** A search never needs more rows than the screen holds; the cap keeps a bad query cheap. */
 private const val MAX_SEARCH_ROWS = 80
 
@@ -1198,17 +1218,22 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val zoomPositionRow = RowView(
             context,
             "Vertical position",
-            "Where the fitted video sits inside the player. Top is the default; " +
+            "Where the fitted video or photo sits inside the player. Top is the default; " +
                 "TikTok default leaves placement to TikTok.",
             ChoiceAction.create(
                 context,
                 "Vertical position",
-                "Choose the vertical anchor for zoomed-out videos.",
+                "Choose the vertical anchor for zoomed-out videos and photos.",
                 ZOOM_POSITION_LABELS,
-                ZoomOutSettings.verticalPosition(context),
+                zoomPositionIndex(ZoomOutSettings.verticalPosition(context)),
                 object : ChoiceAction.OnChoiceChangeListener {
                     override fun onChoiceChanged(index: Int) {
-                        ZoomOutSettings.setVerticalPosition(context, index)
+                        if (index >= 0 && index < ZOOM_POSITION_VALUES.size) {
+                            ZoomOutSettings.setVerticalPosition(
+                                context,
+                                ZOOM_POSITION_VALUES[index],
+                            )
+                        }
                     }
                 },
             ),
@@ -1216,8 +1241,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
-                "Zoom out video",
-                "Fit the whole video frame instead of center-cropping it. The scale row " +
+                "Zoom out video and photos",
+                "Fit the whole video or photo instead of center-cropping it. The scale row " +
                     "shrinks that fitted frame by up to 10%.",
                 zoomOutToggle,
             ),

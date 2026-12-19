@@ -3,22 +3,25 @@ package app.onlynazril.extension.tiktok.zoomout
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.View
+import android.widget.ImageView
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 
 import java.lang.reflect.Constructor
+import java.lang.reflect.Method
 import java.util.Collections
 import java.util.WeakHashMap
 
 /**
- * Bridges TikTok's video adaptation decisions to the zoom-out switch.
+ * Bridges TikTok's video and photo layout decisions to the zoom-out controls.
  *
- * The app's adaptation pipeline decides FIT or CROP in one threshold method and turns that plus
- * the container and video sizes into layout dimensions in another. Both methods are matched by
- * shape at patch time; this object only replaces their answer with a full-frame fit while the
- * switch is on. Returning null lets the app's own code run unchanged.
+ * The video adaptation pipeline decides FIT or CROP in one threshold method and turns that plus
+ * the container and video sizes into layout dimensions in another. Photo mode reports its image
+ * dimensions through its real-named holder, and the bridge fits and transforms the image frame.
+ * Both paths are matched structurally at patch time; returning null lets the app's own code run
+ * unchanged.
  */
 object ZoomOutBridge {
     private const val THRESHOLD_OPERATOR_CLASS =
@@ -43,8 +46,21 @@ object ZoomOutBridge {
     @Volatile
     private var prefs: SharedPreferences? = null
 
+    @Volatile
+    private var actualScaleResolved = false
+
+    @Volatile
+    private var actualScaleMethod: Method? = null
+
+    @Volatile
+    private var actualFitType: Any? = null
+
     /** Base fitted dimensions per applied view, so a scale change can relayout the live feed. */
     private val trackedViews: MutableMap<View, IntArray> =
+        Collections.synchronizedMap(WeakHashMap<View, IntArray>())
+
+    /** Source image dimensions per photo view, so live preference changes can re-fit it. */
+    private val trackedPhotos: MutableMap<View, IntArray> =
         Collections.synchronizedMap(WeakHashMap<View, IntArray>())
 
     private val prefListener = object : SharedPreferences.OnSharedPreferenceChangeListener {
@@ -211,6 +227,189 @@ object ZoomOutBridge {
         }
     }
 
+    /**
+     * Registers a photo-mode image and applies the current zoom-out scale and anchor to the
+     * frame that holds it. The frame transform is kept outside TikTok's pinch view so pinch
+     * reset still returns to the fitted frame.
+     */
+    @JvmStatic
+    fun onPhotoImage(view: View?, imageWidth: Int, imageHeight: Int) {
+        if (view == null) return
+        try {
+            ensurePrefsListener(view.context)
+            if (imageWidth > 0 && imageHeight > 0) {
+                trackedPhotos[view] = intArrayOf(imageWidth, imageHeight)
+            }
+            applyPhoto(view)
+            schedulePhotoRefresh(view)
+        } catch (failure: Throwable) {
+            Debug.warn("zoom out: could not adjust photo image", failure)
+        }
+    }
+
+    /** Re-applies the fitted scale type and transform after TikTok updates a photo's layout. */
+    @JvmStatic
+    fun refreshPhotoImage(view: View?) {
+        if (view == null) return
+        try {
+            applyPhoto(view)
+        } catch (failure: Throwable) {
+            Debug.warn("zoom out: could not refresh photo image", failure)
+        }
+    }
+
+    private fun schedulePhotoRefresh(view: View) {
+        view.post(object : Runnable {
+            override fun run() {
+                try {
+                    applyPhoto(view)
+                } catch (failure: Throwable) {
+                    Debug.warn("zoom out: could not refresh posted photo image", failure)
+                }
+            }
+        })
+    }
+
+    private fun applyPhoto(view: View) {
+        val state = trackedPhotos[view] ?: return
+        val frame = view.parent
+        if (frame !is View) return
+        val container = frame.parent
+        if (container !is View) return
+        if (!ZoomOutSettings.isEnabled()) {
+            resetPhotoTransform(frame)
+            return
+        }
+        enforcePhotoFit(view)
+        val availableWidth = view.width - view.paddingLeft - view.paddingRight
+        val availableHeight = view.height - view.paddingTop - view.paddingBottom
+        val containerWidth = container.width
+        val containerHeight = container.height
+        val imageWidth = state[0]
+        val imageHeight = state[1]
+        if (availableWidth <= 0 || availableHeight <= 0 ||
+            containerWidth <= 0 || containerHeight <= 0 ||
+            imageWidth <= 0 || imageHeight <= 0
+        ) {
+            return
+        }
+        val baseScale = Math.min(
+            availableWidth.toDouble() / imageWidth.toDouble(),
+            availableHeight.toDouble() / imageHeight.toDouble(),
+        )
+        val baseWidth = imageWidth * baseScale
+        val baseHeight = imageHeight * baseScale
+        if (baseWidth <= 0.0 || baseHeight <= 0.0) return
+        val percent = ZoomOutSettings.scalePercent()
+        val scale = percent / 100.0f
+        if (scale <= 0.0f) return
+        val targetHeight = baseHeight * scale
+
+        val centerX = view.left + view.paddingLeft + availableWidth / 2.0f
+        val centerY = view.top + view.paddingTop + availableHeight / 2.0f
+        frame.pivotX = centerX
+        frame.pivotY = centerY
+        frame.scaleX = scale
+        frame.scaleY = scale
+
+        val rawCenterX = frame.left + centerX
+        val rawCenterY = frame.top + centerY
+        frame.translationX = containerWidth / 2.0f - rawCenterX
+        val position = ZoomOutSettings.verticalPosition()
+        val desiredCenterY = if (position == ZoomOutSettings.POSITION_TOP) {
+            targetHeight / 2.0f
+        } else if (position == ZoomOutSettings.POSITION_BOTTOM) {
+            containerHeight.toDouble() - targetHeight / 2.0f
+        } else if (position == ZoomOutSettings.POSITION_CENTER) {
+            containerHeight / 2.0f
+        } else {
+            // TikTok default leaves vertical placement to TikTok.
+            rawCenterY.toDouble()
+        }
+        frame.translationY = desiredCenterY.toFloat() - rawCenterY
+    }
+
+    private fun resetPhotoTransform(frame: View) {
+        frame.scaleX = 1.0f
+        frame.scaleY = 1.0f
+        frame.translationX = 0.0f
+        frame.translationY = 0.0f
+    }
+
+    private fun enforcePhotoFit(view: View) {
+        if (view is ImageView) {
+            view.setScaleType(ImageView.ScaleType.FIT_CENTER)
+        }
+        try {
+            resolveActualImageScale(view)
+            val method = actualScaleMethod ?: return
+            val fitType = actualFitType ?: return
+            method.invoke(view, fitType)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun resolveActualImageScale(view: View) {
+        if (actualScaleResolved) return
+        synchronized(LOCK) {
+            if (!actualScaleResolved) {
+                var owner: Class<*>? = view.javaClass
+                var found = false
+                while (owner != null && !found) {
+                    val declared = owner.declaredMethods
+                    var index = 0
+                    while (index < declared.size && !found) {
+                        val candidate = declared[index]
+                        if ("setActualImageScaleType".equals(candidate.name) &&
+                            candidate.parameterTypes.size == 1 &&
+                            candidate.parameterTypes[0].isEnum
+                        ) {
+                            candidate.isAccessible = true
+                            val constants = candidate.parameterTypes[0].enumConstants
+                            if (constants != null) {
+                                var constantIndex = 0
+                                while (constantIndex < constants.size && !found) {
+                                    val constant = constants[constantIndex]
+                                    if (constant is Enum<*> &&
+                                        "FIT_CENTER".equals(constant.name)
+                                    ) {
+                                        actualScaleMethod = candidate
+                                        actualFitType = constant
+                                        found = true
+                                    }
+                                    constantIndex++
+                                }
+                            }
+                        }
+                        index++
+                    }
+                    if (!found && !"android.view.View".equals(owner.name)) {
+                        owner = owner.superclass
+                    } else if (!found) {
+                        found = true
+                    }
+                }
+                actualScaleResolved = true
+            }
+            0
+        }
+    }
+
+    private fun applyPhotoTransforms(): Int {
+        var count = 0
+        val iterator = trackedPhotos.keys.iterator()
+        while (iterator.hasNext()) {
+            val view = iterator.next()
+            try {
+                applyPhoto(view)
+                count++
+            } catch (failure: Throwable) {
+                Debug.warn("zoom out: could not update photo image", failure)
+            }
+        }
+        return count
+    }
+
     @Synchronized
     private fun ensurePrefsListener(context: Context?) {
         if (prefs != null || context == null) return
@@ -221,10 +420,16 @@ object ZoomOutBridge {
     }
 
     private fun applyScaleToTrackedViews(): Int {
-        if (!ZoomOutSettings.isEnabled()) return 0
+        val enabled = ZoomOutSettings.isEnabled()
+        if (!enabled) {
+            synchronized(trackedPhotos) {
+                applyPhotoTransforms()
+            }
+            return 0
+        }
         val percent = ZoomOutSettings.scalePercent()
-        return synchronized(trackedViews) {
-            var count = 0
+        val count = synchronized(trackedViews) {
+            var changed = 0
             val iterator = trackedViews.entries.iterator()
             while (iterator.hasNext()) {
                 val entry = iterator.next()
@@ -237,7 +442,7 @@ object ZoomOutBridge {
                     params.width = width
                     params.height = height
                     view.layoutParams = params
-                    count++
+                    changed++
                 }
                 val parent = view.parent
                 val containerHeight = if (parent is View && parent.height > 0) {
@@ -247,8 +452,12 @@ object ZoomOutBridge {
                 }
                 view.translationY = verticalTranslation(containerHeight, height)
             }
-            count
+            changed
         }
+        synchronized(trackedPhotos) {
+            applyPhotoTransforms()
+        }
+        return count
     }
 
     private fun verticalTranslation(containerHeight: Int, frameHeight: Int): Float {

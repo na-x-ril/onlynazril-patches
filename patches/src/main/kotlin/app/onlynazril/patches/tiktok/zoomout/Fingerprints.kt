@@ -71,3 +71,55 @@ internal val AdaptionApplyFingerprint = Fingerprint(
             method.implementation != null
     },
 )
+
+private const val PHOTO_HOLDER =
+    "Lcom/ss/android/ugc/aweme/ui/feed/subphoto/holders/SmartImagePhotoViewHolderV2;"
+
+/**
+ * The photo-mode image apply method: `(int, int, Bitmap, boolean, boolean) -> void`.
+ *
+ * The holder is real-named; the method name is obfuscated, so only its shape and holder are
+ * matched. It receives the source image dimensions that the bridge needs to fit the photo.
+ */
+internal val PhotoImageFingerprint = Fingerprint(
+    definingClass = PHOTO_HOLDER,
+    returnType = "V",
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        parameters.size == 5 &&
+            parameters[0] == INT &&
+            parameters[1] == INT &&
+            parameters[2] == "Landroid/graphics/Bitmap;" &&
+            parameters[3] == "Z" &&
+            parameters[4] == "Z" &&
+            method.implementation != null
+    },
+)
+
+/**
+ * The photo scale-type updater: `(long, boolean) -> void`. It can switch the image back to a
+ * crop after the first apply, so the bridge refreshes the fitted scale type on every return.
+ */
+internal val PhotoScaleTypeFingerprint = Fingerprint(
+    definingClass = PHOTO_HOLDER,
+    returnType = "V",
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        parameters.size == 2 &&
+            parameters[0] == "J" &&
+            parameters[1] == "Z" &&
+            method.implementation != null
+    },
+)
+
+/** The photo scale-type reset: `(long) -> void`, called after pinch zoom resets. */
+internal val PhotoScaleResetFingerprint = Fingerprint(
+    definingClass = PHOTO_HOLDER,
+    returnType = "V",
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        parameters.size == 1 &&
+            parameters[0] == "J" &&
+            method.implementation != null
+    },
+)

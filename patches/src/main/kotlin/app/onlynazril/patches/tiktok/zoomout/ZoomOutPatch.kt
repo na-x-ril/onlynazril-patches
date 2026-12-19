@@ -4,15 +4,31 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
+import app.onlynazril.patches.tiktok.shared.injectBeforeReturn
+import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
+import com.android.tools.smali.dexlib2.Opcode
 
 private const val PATCH = "Zoom out video"
 private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/zoomout/ZoomOutBridge;"
+private const val PHOTO_HOLDER =
+    "Lcom/ss/android/ugc/aweme/ui/feed/subphoto/holders/SmartImagePhotoViewHolderV2;"
+
+private fun MutableMethod.injectPhotoRefreshBeforeReturns(body: String) {
+    val returns = returnIndexesDescending(PATCH, Opcode.RETURN_VOID)
+    if (returns.isEmpty()) {
+        throw PatchException("$PATCH: $definingClass->$name has no return-void to hook.")
+    }
+    for (index in returns) {
+        injectBeforeReturn(index, body)
+    }
+}
 
 /**
- * Fits the whole video frame into the player through TikTok's own adaptation pipeline.
+ * Fits whole video and photo posts into the player through TikTok's own layout paths.
  *
  * TikTok decides the video's layout in its adaptation handlers: a threshold operator marks the
  * frame FIT or CROP, and a result builder turns that operator plus the container and video sizes
@@ -23,16 +39,17 @@ private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/zoomout/ZoomOutBrid
  * of overwriting a scale set outside the layout.
  *
  * The bridge returns null while the Tweaks switch is off, or when it cannot read the operator
- * types, and the app's own answer runs unchanged. No obfuscated class or method name is written
- * down: the two signatures are the anchors, and the operator class names used by the bridge are
- * real-named model classes.
+ * types, and the app's own answer runs unchanged. Photo-mode views share the same controls
+ * through the real-named SmartImagePhotoViewHolderV2, matched by method shape. No obfuscated
+ * class or method name is written down.
  */
 @Suppress("unused")
 val tiktokZoomOutVideoPatch = bytecodePatch(
     name = PATCH,
-    description = "Fits each video's whole frame inside the player instead of center-cropping " +
+    description = "Fits each video and photo post inside the player instead of center-cropping " +
         "it, using TikTok's own layout adaptation, so pinch zoom resets back to the fitted frame. " +
-        "Tweaks can shrink that fitted frame further and anchor it at the top, center, or bottom (top by default). On by default.",
+        "Tweaks can shrink that fitted frame further and anchor it at the top, center, or bottom " +
+        "(top by default). On by default.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TIKTOK)
@@ -106,5 +123,50 @@ val tiktokZoomOutVideoPatch = bytecodePatch(
                 nop
             """.trimIndent(),
         )
+
+        val photoImage = PhotoImageFingerprint.matchAllOrNull().orEmpty()
+        if (photoImage.size != 1) {
+            throw PatchException(
+                "$PATCH: expected one photo image apply method, found ${photoImage.size}.",
+            )
+        }
+        val photoImageMatch = photoImage.single()
+        val mutablePhotoImage = mutableClassDefBy(photoImageMatch.originalClassDef)
+            .findMutableMethodOf(photoImageMatch.originalMethod)
+        mutablePhotoImage.requireLocals(PATCH, 3)
+        mutablePhotoImage.injectPhotoRefreshBeforeReturns(
+            """
+                move-object/from16 v0, p0
+                invoke-virtual {v0}, $PHOTO_HOLDER->getImageView()Landroid/view/View;
+                move-result-object v0
+                move/from16 v1, p1
+                move/from16 v2, p2
+                invoke-static {v0, v1, v2}, $BRIDGE->onPhotoImage(Landroid/view/View;II)V
+            """.trimIndent(),
+        )
+
+        val photoTouches = listOf(
+            PhotoScaleTypeFingerprint.matchAllOrNull().orEmpty(),
+            PhotoScaleResetFingerprint.matchAllOrNull().orEmpty(),
+        )
+        for (matches in photoTouches) {
+            if (matches.size != 1) {
+                throw PatchException(
+                    "$PATCH: expected one photo scale-type refresh method, found ${matches.size}.",
+                )
+            }
+            val match = matches.single()
+            val mutablePhoto = mutableClassDefBy(match.originalClassDef)
+                .findMutableMethodOf(match.originalMethod)
+            mutablePhoto.requireLocals(PATCH, 1)
+            mutablePhoto.injectPhotoRefreshBeforeReturns(
+                """
+                    move-object/from16 v0, p0
+                    invoke-virtual {v0}, $PHOTO_HOLDER->getImageView()Landroid/view/View;
+                    move-result-object v0
+                    invoke-static {v0}, $BRIDGE->refreshPhotoImage(Landroid/view/View;)V
+                """.trimIndent(),
+            )
+        }
     }
 }

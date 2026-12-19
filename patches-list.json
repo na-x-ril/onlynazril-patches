@@ -676,7 +676,7 @@
     },
     {
       "name": "Zoom out video",
-      "description": "Fits each video's whole frame inside the player instead of center-cropping it, using TikTok's own layout adaptation, so pinch zoom resets back to the fitted frame. Tweaks can shrink that fitted frame further and anchor it at the top, center, or bottom (top by default). On by default.",
+      "description": "Fits each video and photo post inside the player instead of center-cropping it, using TikTok's own layout adaptation, so pinch zoom resets back to the fitted frame. Tweaks can shrink that fitted frame further and anchor it at the top, center, or bottom (top by default). On by default.",
       "default": true,
       "category": null,
       "dependencies": [],
