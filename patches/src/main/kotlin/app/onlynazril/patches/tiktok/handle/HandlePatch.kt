@@ -14,6 +14,7 @@ import app.morphe.util.p0Register
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
@@ -206,6 +207,30 @@ val tiktokHandlePatch = bytecodePatch(
             // code's shape. The
             // getter is the call whose move-result filled the register, read backwards from the
             // getCreateTime call; `this` still holds the cell at the write, so p0 can call it.
+            //
+            // 48.3.3 widens this method's registers and copies `this` from p0 into a working
+            // register at entry, then calls the getter on that copy. A copy of p0 that nothing
+            // overwrote before the getter call is still this cell, so it counts as the same
+            // receiver: read backwards, the first write to the receiver register must be that
+            // `move-object` from p0.
+            fun copiesThis(register: Int, beforeIndex: Int): Boolean {
+                for (index in beforeIndex - 1 downTo 0) {
+                    val instruction = instructions[index]
+                    if (instruction is TwoRegisterInstruction &&
+                        instruction.registerA == register
+                    ) {
+                        val opcode = instruction.opcode
+                        return (opcode == Opcode.MOVE_OBJECT ||
+                            opcode == Opcode.MOVE_OBJECT_FROM16 ||
+                            opcode == Opcode.MOVE_OBJECT_16) &&
+                            instruction.registerB == p0Register
+                    }
+                    val written = (instruction as? OneRegisterInstruction)?.registerA
+                    if (instruction.opcode.setsRegister() && written == register) return false
+                }
+                return false
+            }
+
             fun commentGetterFor(commentRegister: Int, readIndex: Int): MethodReference? {
                 for (index in readIndex - 1 downTo 0) {
                     val instruction = instructions[index]
@@ -220,7 +245,10 @@ val tiktokHandlePatch = bytecodePatch(
                             ?: return null
                         // The call at the write site runs on p0, so only a getter that was
                         // called on this same cell is safe to repeat there.
-                        return getter.takeIf { invoke.argumentRegister(0) == p0Register }
+                        val receiver = invoke.argumentRegister(0) ?: return null
+                        return getter.takeIf {
+                            receiver == p0Register || copiesThis(receiver, index - 1)
+                        }
                     }
                     if (instruction.opcode.setsRegister() && written == commentRegister) return null
                 }

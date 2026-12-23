@@ -47,7 +47,9 @@ val tiktokRemoveContactsPopupPatch = bytecodePatch(
         val popupClass = classDefByOrNull(POPUP_MANAGER)
             ?: throw PatchException("$PATCH: PopupManager was not found.")
         for (method in popupClass.methods) {
-            if (method.name != "LJIJ") continue
+            // Matched by shape, not by name: the keyed show method renames between builds
+            // (`LJIJ` on 48.2.4, `LJIJI` on 48.3.x), while its three-parameter void shape with
+            // the dialog key second stays the same.
             if (method.returnType != "V") continue
             if (method.parameterTypes.size != 3) continue
             if (method.parameterTypes[1] != "Ljava/lang/String;") continue

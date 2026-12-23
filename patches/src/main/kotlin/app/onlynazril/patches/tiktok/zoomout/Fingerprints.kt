@@ -112,12 +112,20 @@ internal val TransitionGeometryFingerprint = Fingerprint(
  * The search transition animation callback: `invoke(Object) -> Object`. It computes three
  * geometries from the same five-int method (card, fallback card, fullscreen target), so the last
  * call is the destination. Only this callback also references `ValueAnimator` and `PathInterpolator`.
+ *
+ * On 48.3.x the same body moved into a synthetic static `invoke$N` in a Kotlin synthetic class,
+ * with the receiver turned into a first parameter equal to its own defining class; the instance
+ * shape is kept for the builds that still carry it.
  */
 internal val TransitionAnimationFingerprint = Fingerprint(
     returnType = "Ljava/lang/Object;",
     custom = { method, _ ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
-        if (parameters != listOf("Ljava/lang/Object;")) return@Fingerprint false
+        val isInstanceCallback = parameters == listOf("Ljava/lang/Object;")
+        val isSyntheticStaticCallback = parameters.size == 2 &&
+            parameters[0] == method.definingClass.toString() &&
+            parameters[1] == "Ljava/lang/Object;"
+        if (!isInstanceCallback && !isSyntheticStaticCallback) return@Fingerprint false
         val instructions = method.implementation?.instructions ?: return@Fingerprint false
         var geometryCalls = 0
         var usesAnimator = false
