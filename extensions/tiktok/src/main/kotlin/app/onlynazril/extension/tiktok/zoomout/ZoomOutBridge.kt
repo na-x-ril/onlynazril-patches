@@ -2,11 +2,17 @@ package app.onlynazril.extension.tiktok.zoomout
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Resources
+import android.graphics.Insets
+import android.os.Build
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.ImageView
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
+import app.onlynazril.extension.tiktok.settings.HandleSettings
 import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 
 import java.lang.reflect.Constructor
@@ -62,6 +68,20 @@ object ZoomOutBridge {
     /** Source image dimensions per photo view, so live preference changes can re-fit it. */
     private val trackedPhotos: MutableMap<View, IntArray> =
         Collections.synchronizedMap(WeakHashMap<View, IntArray>())
+
+    /** Marks the one geometry call that computes the zoom-in transition's destination. */
+    private val transitionTarget = ThreadLocal<Any>()
+    private val transitionTargetMarker = Any()
+
+    @JvmStatic
+    fun beginTransitionTarget() {
+        transitionTarget.set(transitionTargetMarker)
+    }
+
+    @JvmStatic
+    fun endTransitionTarget() {
+        transitionTarget.remove()
+    }
 
     private val prefListener = object : SharedPreferences.OnSharedPreferenceChangeListener {
         override fun onSharedPreferenceChanged(
@@ -138,11 +158,15 @@ object ZoomOutBridge {
             val dimensions = scaledSize(
                 containSize(containerWidth, containerHeight, videoWidth, videoHeight),
             )
+            // Carry the vertical anchor in the result itself. Apply can run during a
+            // transition while the parent has stale or zero height, so reading the
+            // parent there would overwrite the anchor with zero.
+            val translateY = verticalTranslation(containerHeight, dimensions[1])
             return resultConstructor().newInstance(
                 dimensions[0],
                 dimensions[1],
                 0.0f,
-                0.0f,
+                translateY,
                 operator,
             )
         } catch (failure: Throwable) {
@@ -204,9 +228,15 @@ object ZoomOutBridge {
                 baseHeight = ((height.toLong() * 100L + percent - 1L) / percent).toInt()
             }
             val parent = view.parent
-            val containerHeight = if (parent is View && parent.height > 0) parent.height else 0
+            val previous = trackedViews[view]
+            val containerHeight = if (parent is View && parent.height > 0) {
+                parent.height
+            } else {
+                previous?.get(2) ?: 0
+            }
             trackedViews[view] = intArrayOf(baseWidth, baseHeight, containerHeight)
             if (!enabled || ZoomOutSettings.delegatesVerticalPosition()) return null
+            if (containerHeight <= 0) return null
 
             val targetY = verticalTranslation(containerHeight, height)
             val currentY = Reflect.property(result, "getTranslateY", "translateY")
@@ -225,6 +255,146 @@ object ZoomOutBridge {
             Debug.warn("zoom out: could not adjust applied result", failure)
             return null
         }
+    }
+
+    /**
+     * Scales a result that an adaption handler built without the shared builder hook.
+     * Returns the original result when zoom-out is off or the result cannot be rebuilt.
+     */
+    @JvmStatic
+    fun rescaleResult(result: Any?): Any? {
+        if (result == null) return null
+        try {
+            if (!ZoomOutSettings.isEnabled()) return result
+            val width = (Reflect.property(result, "getWidth", "width") as? Number)?.toInt()
+                ?: return result
+            val height = (Reflect.property(result, "getHeight", "height") as? Number)?.toInt()
+                ?: return result
+            if (width <= 0 || height <= 0) return result
+            val scaled = scaledSize(intArrayOf(width, height))
+            if (scaled[0] == width && scaled[1] == height) return result
+            val translateX = Reflect.property(result, "getTranslateX", "translateX")
+            val translateY = Reflect.property(result, "getTranslateY", "translateY")
+            val operator = Reflect.property(result, "getResultOperator", "resultOperator")
+            return resultConstructor().newInstance(
+                scaled[0],
+                scaled[1],
+                translateX,
+                translateY,
+                operator,
+            )
+        } catch (failure: Throwable) {
+            Debug.warn("zoom out: could not rescale an adaption result", failure)
+            return result
+        }
+    }
+
+    /**
+     * Recomputes the zoom-in transition's destination geometry so its final scale and anchor
+     * match the adapted frame. Returns null for the card geometry or when zoom-out is off.
+     */
+    @JvmStatic
+    fun buildTransitionGeometry(
+        mode: Int,
+        containerWidth: Int,
+        containerHeight: Int,
+        videoWidth: Int,
+        videoHeight: Int,
+        geometryClass: Class<*>?,
+    ): Any? {
+        if (geometryClass == null) return null
+        try {
+            if (transitionTarget.get() !== transitionTargetMarker) return null
+            if (!ZoomOutSettings.isEnabled()) return null
+            if (mode != 1) return null
+            val percent = ZoomOutSettings.scalePercent()
+            if (!isValid(containerWidth, containerHeight, videoWidth, videoHeight)) return null
+            if (containerHeight <= videoHeight) return null
+
+            // The transition container still includes the navigation bar, while the detail
+            // player area stops above it. Use the player height so the final frame matches.
+            val navBarHeight = navigationBarHeight()
+            val contentHeight = Math.max(1, containerHeight - navBarHeight)
+            val fitScale = Math.min(
+                containerWidth.toFloat() / videoWidth.toFloat(),
+                contentHeight.toFloat() / videoHeight.toFloat(),
+            )
+            val scale = fitScale * (percent / 100.0f)
+            val scaledWidth = (videoWidth * scale).toInt()
+            val scaledHeight = (videoHeight * scale).toInt()
+            val translateX = (containerWidth - scaledWidth) / 2.0f
+            val position = ZoomOutSettings.verticalPosition()
+            val translateY = if (position == ZoomOutSettings.POSITION_TOP) {
+                0.0f
+            } else if (position == ZoomOutSettings.POSITION_BOTTOM) {
+                contentHeight.toFloat() - scaledHeight
+            } else {
+                (contentHeight - scaledHeight) / 2.0f
+            }
+            val constructor = geometryConstructor(geometryClass)
+            return constructor.newInstance(
+                scale,
+                scale,
+                translateX,
+                translateY,
+                containerWidth,
+                containerHeight,
+                videoWidth,
+                videoHeight,
+            )
+        } catch (failure: Throwable) {
+            Debug.warn("zoom out: could not rebuild transition geometry", failure)
+            return null
+        }
+    }
+
+    private fun navigationBarHeight(): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                val context = HandleSettings.appContext()
+                if (context != null) {
+                    val windowManager =
+                        context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                    if (windowManager != null) {
+                        val insets: Insets = windowManager.currentWindowMetrics.windowInsets
+                            .getInsets(WindowInsets.Type.navigationBars())
+                        if (insets.bottom > 0) return insets.bottom
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        try {
+            val resources = Resources.getSystem()
+            val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            if (id > 0) return resources.getDimensionPixelSize(id)
+        } catch (_: Throwable) {
+        }
+        return 0
+    }
+
+    private fun geometryConstructor(geometryClass: Class<*>): Constructor<*> {
+        val constructors = geometryClass.declaredConstructors
+        var index = 0
+        while (index < constructors.size) {
+            val candidate = constructors[index]
+            val parameters = candidate.parameterTypes
+            if (parameters.size == 8 &&
+                parameters[0].equals(java.lang.Float.TYPE) &&
+                parameters[1].equals(java.lang.Float.TYPE) &&
+                parameters[2].equals(java.lang.Float.TYPE) &&
+                parameters[3].equals(java.lang.Float.TYPE) &&
+                parameters[4].equals(java.lang.Integer.TYPE) &&
+                parameters[5].equals(java.lang.Integer.TYPE) &&
+                parameters[6].equals(java.lang.Integer.TYPE) &&
+                parameters[7].equals(java.lang.Integer.TYPE)
+            ) {
+                candidate.isAccessible = true
+                return candidate
+            }
+            index++
+        }
+        throw NoSuchMethodException("$geometryClass has no float/int geometry constructor")
     }
 
     /**

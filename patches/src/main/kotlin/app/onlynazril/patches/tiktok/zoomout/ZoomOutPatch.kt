@@ -7,15 +7,46 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.implementationOrPatchException
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.injectBeforeReturn
 import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PATCH = "Zoom out video"
 private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/zoomout/ZoomOutBridge;"
 private const val PHOTO_HOLDER =
     "Lcom/ss/android/ugc/aweme/ui/feed/subphoto/holders/SmartImagePhotoViewHolderV2;"
+
+/** Sends every returned adaption result through the bridge so direct results get scaled too. */
+private fun MutableMethod.hookResultReturns(label: String) {
+    val returns = implementationOrPatchException(PATCH).instructions
+        .withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+        .map { it.index to (it.value as OneRegisterInstruction).registerA }
+        .sortedByDescending { it.first }
+    if (returns.isEmpty()) {
+        throw PatchException("$PATCH: $label returns no result.")
+    }
+    for ((index, register) in returns) {
+        if (register > 15) {
+            throw PatchException(
+                "$PATCH: $label returns in v$register, too high for a four-bit invoke.",
+            )
+        }
+        addInstructions(
+            index,
+            """
+                invoke-static {v$register}, $BRIDGE->rescaleResult(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$register
+                check-cast v$register, $VIDEO_ADAPTION_RESULT
+            """.trimIndent(),
+        )
+    }
+}
 
 private fun MutableMethod.injectPhotoRefreshBeforeReturns(body: String) {
     val returns = returnIndexesDescending(PATCH, Opcode.RETURN_VOID)
@@ -101,6 +132,92 @@ val tiktokZoomOutVideoPatch = bytecodePatch(
                 :morphe_zoomout_result_keep
                 nop
             """.trimIndent(),
+        )
+
+        val legacyThreshold = LegacyThresholdResultFingerprint.matchAllOrNull().orEmpty()
+        if (legacyThreshold.size != 1) {
+            throw PatchException(
+                "$PATCH: expected one legacy threshold handler, found ${legacyThreshold.size}.",
+            )
+        }
+        val legacyMatch = legacyThreshold.single()
+        mutableClassDefBy(legacyMatch.originalClassDef)
+            .findMutableMethodOf(legacyMatch.originalMethod)
+            .hookResultReturns("the legacy threshold handler")
+
+        val geometryMatches = TransitionGeometryFingerprint.matchAllOrNull().orEmpty()
+        if (geometryMatches.size != 1) {
+            throw PatchException(
+                "$PATCH: expected one transition geometry method, found ${geometryMatches.size}.",
+            )
+        }
+        val geometryMatch = geometryMatches.single()
+        val geometryType = geometryMatch.originalMethod.returnType.toString()
+        val geometryClass = geometryMatch.originalMethod.definingClass
+        val geometryName = geometryMatch.originalMethod.name
+        val geometryParameters = geometryMatch.originalMethod.parameterTypes
+        val mutableGeometry = mutableClassDefBy(geometryMatch.originalClassDef)
+            .findMutableMethodOf(geometryMatch.originalMethod)
+        mutableGeometry.requireLocals(PATCH, 6)
+        mutableGeometry.addInstructionsWithLabels(
+            0,
+            """
+                const-class v5, $geometryType
+                move v0, p0
+                move v1, p1
+                move v2, p2
+                move v3, p3
+                move v4, p4
+                invoke-static/range {v0 .. v5}, $BRIDGE->buildTransitionGeometry(IIIIILjava/lang/Class;)Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :morphe_zoomout_geometry_keep
+                check-cast v0, $geometryType
+                return-object v0
+                :morphe_zoomout_geometry_keep
+                nop
+            """.trimIndent(),
+        )
+
+        val animationMatches = TransitionAnimationFingerprint.matchAllOrNull().orEmpty()
+        if (animationMatches.size != 1) {
+            throw PatchException(
+                "$PATCH: expected one transition animation callback, found ${animationMatches.size}.",
+            )
+        }
+        val animationMatch = animationMatches.single()
+        val mutableAnimation = mutableClassDefBy(animationMatch.originalClassDef)
+            .findMutableMethodOf(animationMatch.originalMethod)
+        val animationInstructions = mutableAnimation
+            .implementationOrPatchException(PATCH).instructions
+        val geometryCalls = animationInstructions.withIndex()
+            .filter { (_, instruction) ->
+                val reference = (instruction as? ReferenceInstruction)?.reference
+                    as? MethodReference ?: return@filter false
+                reference.definingClass == geometryClass &&
+                    reference.name == geometryName &&
+                    reference.parameterTypes == geometryParameters
+            }
+            .map { it.index }
+        if (geometryCalls.size != 3) {
+            throw PatchException(
+                "$PATCH: expected three transition geometry calls, found ${geometryCalls.size}.",
+            )
+        }
+        val targetCallIndex = geometryCalls.last()
+        val resultIndex = targetCallIndex + 1
+        val resultOpcode = animationInstructions.elementAt(resultIndex).opcode
+        if (resultOpcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException(
+                "$PATCH: the transition target call has no move-result-object.",
+            )
+        }
+        mutableAnimation.addInstructions(
+            resultIndex + 1,
+            "invoke-static {}, $BRIDGE->endTransitionTarget()V",
+        )
+        mutableAnimation.addInstructions(
+            targetCallIndex,
+            "invoke-static {}, $BRIDGE->beginTransitionTarget()V",
         )
 
         val apply = AdaptionApplyFingerprint.matchAllOrNull().orEmpty()

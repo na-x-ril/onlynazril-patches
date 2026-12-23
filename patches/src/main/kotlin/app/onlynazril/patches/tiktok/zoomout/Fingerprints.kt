@@ -1,6 +1,8 @@
 package app.onlynazril.patches.tiktok.zoomout
 
 import app.morphe.patcher.Fingerprint
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val VIDEO_ADAPTION_RESULT =
     "Lcom/ss/android/ugc/aweme/videoadaption/adaptionparams/VideoAdaptionResult;"
@@ -46,6 +48,92 @@ internal val AdaptionResultFingerprint = Fingerprint(
             parameters[3] == INT &&
             parameters[4].startsWith("L") &&
             method.implementation != null
+    },
+)
+
+private const val ADAPTION_PARAMS =
+    "Lcom/ss/android/ugc/aweme/videoadaption/adaptionparams/VideoAdaptionParams;"
+
+/**
+ * The legacy threshold handler: `(VideoAdaptionParams, VideoAdaptionResult) -> VideoAdaptionResult`.
+ *
+ * This handler builds its own result from the threshold operator with the threshold method above
+ * instead of calling the shared result builder, so it bypasses the builder hook. It is the only
+ * handler that creates a `ThresholdAdaptionResultOperator` and a `VideoAdaptionResult` itself.
+ */
+internal val LegacyThresholdResultFingerprint = Fingerprint(
+    returnType = VIDEO_ADAPTION_RESULT,
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        if (parameters != listOf(ADAPTION_PARAMS, VIDEO_ADAPTION_RESULT)) return@Fingerprint false
+        val instructions = method.implementation?.instructions ?: return@Fingerprint false
+        var createsOperator = false
+        var createsResult = false
+        for (instruction in instructions) {
+            val reference = (instruction as? ReferenceInstruction)
+                ?.reference?.toString() ?: continue
+            if (reference.startsWith("$THRESHOLD_RESULT_OPERATOR-><init>")) createsOperator = true
+            if (reference.startsWith("$VIDEO_ADAPTION_RESULT-><init>")) createsResult = true
+        }
+        createsOperator && createsResult
+    },
+)
+
+/**
+ * Search transition geometry: `(mode, containerWidth, containerHeight, videoWidth, videoHeight)`.
+ *
+ * The method returns a layout geometry object built from a constructor with four floats followed
+ * by four ints. It is the only static five-int method that builds that geometry repeatedly, once
+ * for the search card and once for the detail target.
+ */
+internal val TransitionGeometryFingerprint = Fingerprint(
+    isStatic = true,
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        if (parameters.size != 5 || parameters.any { it != INT }) return@Fingerprint false
+        val returnType = method.returnType.toString()
+        if (!returnType.startsWith("L")) return@Fingerprint false
+        val instructions = method.implementation?.instructions ?: return@Fingerprint false
+        var geometryConstructors = 0
+        for (instruction in instructions) {
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                ?: continue
+            if (reference.definingClass != returnType || reference.name != "<init>") continue
+            val constructorParameters = reference.parameterTypes.map(CharSequence::toString)
+            if (constructorParameters == listOf(FLOAT, FLOAT, FLOAT, FLOAT, INT, INT, INT, INT)) {
+                geometryConstructors++
+            }
+        }
+        geometryConstructors >= 2
+    },
+)
+
+/**
+ * The search transition animation callback: `invoke(Object) -> Object`. It computes three
+ * geometries from the same five-int method (card, fallback card, fullscreen target), so the last
+ * call is the destination. Only this callback also references `ValueAnimator` and `PathInterpolator`.
+ */
+internal val TransitionAnimationFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        if (parameters != listOf("Ljava/lang/Object;")) return@Fingerprint false
+        val instructions = method.implementation?.instructions ?: return@Fingerprint false
+        var geometryCalls = 0
+        var usesAnimator = false
+        for (instruction in instructions) {
+            val reference = (instruction as? ReferenceInstruction)?.reference
+                as? MethodReference ?: continue
+            if (reference.definingClass == "Landroid/animation/ValueAnimator;") usesAnimator = true
+            val callParameters = reference.parameterTypes.map(CharSequence::toString)
+            if (callParameters.size == 5 &&
+                callParameters.all { it == INT } &&
+                reference.returnType.startsWith("L")
+            ) {
+                geometryCalls++
+            }
+        }
+        usesAnimator && geometryCalls >= 3
     },
 )
 
