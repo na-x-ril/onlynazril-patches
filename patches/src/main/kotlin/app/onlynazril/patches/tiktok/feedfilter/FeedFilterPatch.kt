@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -344,6 +345,53 @@ val tiktokFeedFilterPatch = bytecodePatch(
         } ?: throw PatchException("Feed filter: FollowFeedList#clone was not found.")
         mutableClassDefBy(followClass.type).findMutableMethodOf(followClone)
             .filterOnReturns("filterFollowingPage")
+
+        // Cache files are parsed by Gson directly into FollowFeedList fields, bypassing setItems.
+        val followCacheLoad = FollowingCacheLoadFingerprint.matchAllOrNull().orEmpty()
+        if (followCacheLoad.size != 1) {
+            throw PatchException(
+                "Feed filter: expected one Following cache loader, found ${followCacheLoad.size}.",
+            )
+        }
+        val followCacheMatch = followCacheLoad.single()
+        mutableClassDefBy(followCacheMatch.originalClassDef)
+            .findMutableMethodOf(followCacheMatch.originalMethod)
+            .filterOnReturns("filterFollowingPage")
+
+        // The response handler mutates the parsed page after its first setter pass and then
+        // publishes it through mData. Filter right before that write so every path sees the
+        // final list, without mutating a list other threads may already be reading.
+        val followResponse = FollowingResponseFingerprint.matchAllOrNull().orEmpty()
+        if (followResponse.size != 1) {
+            throw PatchException(
+                "Feed filter: expected one Following response handler, found ${followResponse.size}.",
+            )
+        }
+        val followResponseMatch = followResponse.single()
+        val mutableFollowResponse = mutableClassDefBy(followResponseMatch.originalClassDef)
+            .findMutableMethodOf(followResponseMatch.originalMethod)
+        val responseInstructions = mutableFollowResponse
+            .implementationOrPatchException("Feed filter").instructions
+        val publishSites = responseInstructions.withIndex()
+            .filter { (_, instruction) ->
+                if (instruction.opcode != Opcode.IPUT_OBJECT) return@filter false
+                val reference = (instruction as? ReferenceInstruction)?.reference
+                reference is FieldReference &&
+                    reference.name == FOLLOW_PRESENTER_DATA_FIELD &&
+                    reference.type == "Ljava/lang/Object;"
+            }
+            .map { it.index }
+            .sortedDescending()
+        if (publishSites.isEmpty()) {
+            throw PatchException("Feed filter: the Following response handler publishes no page.")
+        }
+        for (index in publishSites) {
+            val publish = responseInstructions.elementAt(index) as TwoRegisterInstruction
+            mutableFollowResponse.addInstructions(
+                index,
+                filterCall(publish.registerA, "filterFollowingPage"),
+            )
+        }
 
         var friendsMethod: Method? = null
         var friendsClass: String? = null
