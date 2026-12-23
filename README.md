@@ -29,9 +29,9 @@ off. More apps are planned.
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.0-dev.2](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.9.0-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
+> **[v1.9.0-dev.3](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.9.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
 <details open>
-<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;25 patches</summary>
+<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;26 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -52,6 +52,7 @@ off. More apps are planned.
 | [Feature flags](#feature-flags) | Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. Off by default; a flag without an override keeps the app's own value. |
 | [Feed filter](#feed-filter) | Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, TikTok Shop posts, and videos outside a view- or like-count range from the feed. Each part has a switch in Tweaks; ads and TikTok Shop posts are on by default, survey, LIVE and drama are off. |
 | [Fix login](#fix-login) | Makes signing in with Google and Facebook work in the patched app. |
+| [Guard TTM feature writes](#guard-ttm-feature-writes) | Stops TikTok force-closing when its TTM feature pipeline sends a null string to the native feature container. On by default. |
 | [Handle, time & region](#handle-time-region) | Shows the @handle, the region and the post time on feed videos and comments, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks. |
 | [Hide CAPTCHA popups](#hide-captcha-popups) | Skips the risk-control puzzle TikTok shows while browsing, and lets the app carry on. Account verification (login, SMS or two-factor) is never hidden. On by default; the switch is in Tweaks. |
 | [Hide feed search suggestion](#hide-feed-search-suggestion) | Adds a switch to hide the search suggestion bar TikTok adds under a video in the feed. On by default; turn it off to show it again. |

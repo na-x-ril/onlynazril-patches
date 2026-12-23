@@ -1,3 +1,18 @@
+## [1.9.0-dev.3](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feed filter:** filter Following cache loads and response writes ([5caf979](https://github.com/na-x-ril/onlynazril-patches/commit/5caf9793e6a35bcd4e1ac09e939f83a2f03db315))
+* **TikTok - Zoom out:** align search transition and adaption frames ([fb5e3c0](https://github.com/na-x-ril/onlynazril-patches/commit/fb5e3c01a92190e721de832c25c5a45d6e2e96c6))
+* **TikTok:** stop TTM and Following feed crashes ([d6d4912](https://github.com/na-x-ril/onlynazril-patches/commit/d6d4912441668239a7e1f9919542a4a7bc49ba6a))
+
+### ✨ New Features
+
+* **TikTok - More tweaks:** combine quick opening and seamless search into one toggle ([7b63c3a](https://github.com/na-x-ril/onlynazril-patches/commit/7b63c3ad31a309d536c48cb147ad060ad345a0fd))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
 ## [1.9.0-dev.2](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-19)
 
 ### 🐛 Bug Fixes
