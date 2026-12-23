@@ -323,14 +323,27 @@ val tiktokFeedFilterPatch = bytecodePatch(
         mutableClassDefBy(splashType).findMutableMethodOf(splash).returnFalseIfAds("shouldDropSplashAd")
 
         // Following feed and Friends feed carry their own list models.
+        // Filter at writes, not in getItems: several background threads read getItems at the
+        // same time, and removing items during those reads corrupted the shared list.
         val followClass = classDefByOrNull("Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;")
             ?: throw PatchException("Feed filter: FollowFeedList was not found.")
-        val followGet = followClass.methods.firstOrNull { method ->
-            method.name == "getItems" &&
-                method.returnType == "Ljava/util/List;" &&
+        val followSet = followClass.methods.firstOrNull { method ->
+            method.name == "setItems" &&
+                method.returnType == "V" &&
+                method.parameterTypes == listOf("Ljava/util/List;")
+        } ?: throw PatchException("Feed filter: FollowFeedList#setItems was not found.")
+        val followItems = followSet.parameterLabel(0)
+        mutableClassDefBy(followClass.type).findMutableMethodOf(followSet).addInstructions(
+            0,
+            "invoke-static { $followItems }, $FEED_FILTER_CLASS->filterFollowingList(Ljava/lang/Object;)V",
+        )
+        val followClone = followClass.methods.firstOrNull { method ->
+            method.name == "clone" &&
+                method.returnType == "Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;" &&
                 method.parameterTypes.isEmpty()
-        } ?: throw PatchException("Feed filter: FollowFeedList#getItems was not found.")
-        mutableClassDefBy(followClass.type).findMutableMethodOf(followGet).filterOnReturns("filterFollowingList")
+        } ?: throw PatchException("Feed filter: FollowFeedList#clone was not found.")
+        mutableClassDefBy(followClass.type).findMutableMethodOf(followClone)
+            .filterOnReturns("filterFollowingPage")
 
         var friendsMethod: Method? = null
         var friendsClass: String? = null

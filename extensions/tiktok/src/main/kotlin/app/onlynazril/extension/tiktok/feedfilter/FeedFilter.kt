@@ -339,6 +339,13 @@ object FeedFilter {
         return true
     }
 
+    /** Filters a Following feed page's item list in place, used on clone results. */
+    @JvmStatic
+    fun filterFollowingPage(page: Any?) {
+        if (page == null) return
+        filterFollowingList(itemsOf(page))
+    }
+
     /** Removes hidden posts from the Following feed list in place. */
     @JvmStatic
     fun filterFollowingList(items: Any?) {

@@ -9,11 +9,8 @@ import java.lang.Integer as JavaInteger
 import java.lang.reflect.Array as JavaArray
 import java.lang.reflect.Method
 import java.util.ArrayList
-import java.util.List as JavaList
 
 import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.internal.JavaCompat
-import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.ContactsSettings
 
 /** Hooks for the remove-contacts-access-popup patch. */
@@ -24,8 +21,6 @@ object ContactsGuard {
     private const val CONTACT_PLATFORM = "CONTACT"
     private const val FACEBOOK_PLATFORM = "FACEBOOK"
     private const val EMAIL_PLATFORM = "EMAIL"
-    private const val CALLBACK_METHOD = "LIZ"
-    private const val GRANTED_STATE = "GRANTED"
     private const val PERMISSION_GRANTED = 0
     private const val PERMISSION_DENIED = -1
 
@@ -243,122 +238,5 @@ object ContactsGuard {
         }
         Debug.print("contacts: skipped auth " + name)
         return true
-    }
-
-    /**
-     * Answers a BPEA permission request with a granted result when it already carries READ_CONTACTS.
-     * Returns false when the request has no contacts permission or cannot be answered safely.
-     */
-    @JvmStatic
-    fun handleBpea(request: Any?, callback: Any?): Boolean {
-        if (!ContactsSettings.isEnabled() || request == null || callback == null) return false
-        try {
-            if (!requestHasReadContacts(request)) return false
-            val callbackMethod = findCallbackMethod(callback.javaClass) ?: return false
-            val arrayType = callbackMethod.parameterTypes[0].componentType ?: return false
-            val result = createGrantedResult(arrayType) ?: return false
-            val granted = JavaArray.newInstance(arrayType, 1)
-            JavaArray.set(granted, 0, result)
-            callbackMethod.isAccessible = true
-            callbackMethod.invoke(callback, granted)
-            Debug.print("contacts: granted bpea")
-            return true
-        } catch (t: Throwable) {
-            Debug.warn("contacts bpea hook failed", t)
-            return false
-        }
-    }
-
-    private fun requestHasReadContacts(request: Any): Boolean {
-        val fields = Reflect.allFields(request.javaClass)
-        var index = 0
-        while (index < fields.size) {
-            val field = fields.get(index)
-            index++
-            val fieldType = field.type.name
-            if (JavaCompat.containsText(fieldType, "Cert;")) continue
-            if (JavaCompat.containsText(fieldType, "WeakReference")) continue
-            if (!JavaCompat.startsWith(fieldType, "L")) continue
-            try {
-                field.isAccessible = true
-                val value = field.get(request)
-                if (value != null && listFieldHasReadContacts(value)) return true
-            } catch (_: Throwable) {
-            }
-        }
-        return false
-    }
-
-    private fun listFieldHasReadContacts(holder: Any): Boolean {
-        val fields = Reflect.allFields(holder.javaClass)
-        var index = 0
-        while (index < fields.size) {
-            val field = fields.get(index)
-            index++
-            if (!JavaList::class.java.isAssignableFrom(field.type)) continue
-            try {
-                field.isAccessible = true
-                val list = field.get(holder) as? JavaList<*> ?: continue
-                var itemIndex = 0
-                while (itemIndex < list.size) {
-                    if (READ_CONTACTS.equals(list.get(itemIndex))) return true
-                    itemIndex++
-                }
-            } catch (_: Throwable) {
-            }
-        }
-        return false
-    }
-
-    private fun findCallbackMethod(callbackClass: Class<*>): Method? {
-        var type: Class<*>? = callbackClass
-        while (type != null && type !== Any::class.java) {
-            val methods = try { type.declaredMethods } catch (_: Throwable) { emptyArray() }
-            var index = 0
-            while (index < methods.size) {
-                val method = methods[index]
-                index++
-                if (!CALLBACK_METHOD.equals(method.name)) continue
-                if (method.returnType !== Void.TYPE) continue
-                if (method.parameterTypes.size != 1) continue
-                if (!method.parameterTypes[0].isArray) continue
-                return method
-            }
-            type = type.superclass
-        }
-        return null
-    }
-
-    private fun createGrantedResult(resultType: Class<*>): Any? {
-        try {
-            val constructors = resultType.constructors
-            var index = 0
-            while (index < constructors.size) {
-                val constructor = constructors[index]
-                index++
-                val params = constructor.parameterTypes
-                if (params.size != 2) continue
-                val permissionParam = params[0]
-                val direct = permissionParam === String::class.java
-                val array = permissionParam.isArray &&
-                    permissionParam.componentType === String::class.java
-                if (!direct && !array) continue
-                val enumType = params[1]
-                val constants = enumType.enumConstants ?: continue
-                var c = 0
-                while (c < constants.size) {
-                    val constant = constants[c]
-                    c++
-                    if (constant is Enum<*> && GRANTED_STATE.equals(constant.name)) {
-                        if (direct) return constructor.newInstance(READ_CONTACTS, constant)
-                        val permissions = JavaArray.newInstance(String::class.java, 1)
-                        JavaArray.set(permissions, 0, READ_CONTACTS)
-                        return constructor.newInstance(permissions, constant)
-                    }
-                }
-            }
-        } catch (_: Throwable) {
-        }
-        return null
     }
 }

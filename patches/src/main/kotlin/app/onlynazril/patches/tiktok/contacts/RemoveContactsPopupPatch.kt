@@ -10,7 +10,6 @@ import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.parameterLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -63,7 +62,8 @@ val tiktokRemoveContactsPopupPatch = bytecodePatch(
 
         var permissionHooks = 0
         var authHooks = 0
-        var bpeaHooks = 0
+        // No BPEA entry hook: answering its permission request with a synthetic result
+        // crashes TikTok, because downstream BPEA/TTM telemetry receives a null string.
         var redirectedCalls = 0
         classDefForEach { classDef ->
             val extensionClass = classDef.type.startsWith("Lapp/onlynazril/")
@@ -130,20 +130,6 @@ val tiktokRemoveContactsPopupPatch = bytecodePatch(
                         authHooks++
                     }
                 }
-                if (method.name == "LIZJ" &&
-                    method.returnType == "V" &&
-                    method.parameterTypes.size == 1 &&
-                    method.parameterTypes[0].startsWith("L") &&
-                    hasFields(classDef, "Lcom/bytedance/bpea/basics/Cert;", "Ljava/lang/ref/WeakReference;")
-                ) {
-                    val mutable = mutableClassDefBy(classDef.type).findMutableMethodOf(method)
-                    val callback = method.parameterLabel(0)
-                    mutable.returnVoidIf(
-                        PATCH,
-                        "invoke-static { p0, $callback }, $BRIDGE->handleBpea(Ljava/lang/Object;Ljava/lang/Object;)Z",
-                    )
-                    bpeaHooks++
-                }
             }
         }
         if (permissionHooks == 0) {
@@ -151,9 +137,6 @@ val tiktokRemoveContactsPopupPatch = bytecodePatch(
         }
         if (authHooks == 0) {
             throw PatchException("$PATCH: contact auth state was not found.")
-        }
-        if (bpeaHooks == 0) {
-            throw PatchException("$PATCH: BPEA contacts request was not found.")
         }
         if (redirectedCalls == 0) {
             throw PatchException("$PATCH: platform contacts permission calls were not found.")
@@ -265,20 +248,6 @@ private fun rewritePermissionCall(
         return false
     }
     method.replaceInstruction(index, call)
-    return true
-}
-
-private fun hasFields(classDef: ClassDef, vararg types: String): Boolean {
-    for (type in types) {
-        var found = false
-        for (field in classDef.fields) {
-            if (field.type == type) {
-                found = true
-                break
-            }
-        }
-        if (!found) return false
-    }
     return true
 }
 
