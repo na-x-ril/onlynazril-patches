@@ -27,7 +27,7 @@ object FeedSearchBridge {
     }
 
     /**
-     * The More tweaks hook for the seamless search transition and avatar alignment flags.
+     * The More tweaks hook for the search animation and avatar alignment flags.
      */
     @JvmStatic
     fun moreTweaksBoolean(key: String?, appValue: Boolean): Boolean {
@@ -36,7 +36,7 @@ object FeedSearchBridge {
         val avatarLeft = AVATAR_LEFT.equals(key)
         if (!seamless && !avatarLeft) return appValue
         try {
-            if (seamless && FeedSearchSettings.isSeamlessEnabled()) return true
+            if (seamless && FeedSearchSettings.isSearchAnimationEnabled()) return true
             if (avatarLeft && FeedSearchSettings.isProfileAvatarLeftEnabled()) return false
             val override = flagOverride(key) ?: return appValue
             val text = lowerAscii(trimAscii(override))
@@ -67,8 +67,8 @@ object FeedSearchBridge {
         val quick = !seamless && length == DETAIL_LENGTH && DETAIL_TRANSITION.equals(key)
         if (!seamless && !quick) return appValue
         try {
-            if (seamless && FeedSearchSettings.isSeamlessEnabled()) return 1
-            if (quick && FeedSearchSettings.isQuickVideoOpeningEnabled()) return 1
+            if (seamless && FeedSearchSettings.isSearchAnimationEnabled()) return 1
+            if (quick && FeedSearchSettings.isSearchAnimationEnabled()) return 1
             val override = flagOverride(key) ?: return appValue
             return JavaInteger.parseInt(trimAscii(override))
         } catch (_: Throwable) {

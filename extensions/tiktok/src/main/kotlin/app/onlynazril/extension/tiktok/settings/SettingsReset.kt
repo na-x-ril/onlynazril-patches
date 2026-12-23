@@ -24,8 +24,7 @@ object SettingsReset {
         // The imported fonts are files, not prefs, and the prompt promises they go too.
         resetCustomFont(ctx)
         SpeedOnlySettings.invalidate()
-        FeedSearchSettings.invalidateSeamless()
-        FeedSearchSettings.invalidateQuickVideoOpening()
+        FeedSearchSettings.invalidateSearchAnimation()
         FeedSearchSettings.invalidateProfileAvatarLeft()
 
         val prefs: SharedPreferences = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

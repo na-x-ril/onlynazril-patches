@@ -1433,31 +1433,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
-                "Quicker video opening",
-                "Open videos with a shorter, less noticeable transition.",
+                "Improve search animation",
+                "Open videos from search results with a smoother, or quicker transition.",
                 toggle(
                     context,
-                    FeedSearchSettings.isQuickVideoOpeningEnabled(context),
+                    FeedSearchSettings.isSearchAnimationEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
                         override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setQuickVideoOpeningEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Seamless search transition",
-                "Use the smoother animation when a search result opens a video.",
-                toggle(
-                    context,
-                    FeedSearchSettings.isSeamlessEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setSeamlessEnabled(context, checked)
+                            FeedSearchSettings.setSearchAnimationEnabled(context, checked)
                         }
                     },
                 ),

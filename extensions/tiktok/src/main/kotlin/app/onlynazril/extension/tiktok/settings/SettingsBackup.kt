@@ -226,8 +226,7 @@ object SettingsBackup {
         root.put("keep_refresh_rate", RefreshRateSettings.isKeepRefreshRateEnabled(context))
         root.put("pause_image_search_disabled", PauseImageSearchSettings.isDisabled(context))
         root.put("feed_search_hidden", FeedSearchSettings.isHidden(context))
-        root.put("seamless_search_enabled", FeedSearchSettings.isSeamlessEnabled(context))
-        root.put("quick_video_opening_enabled", FeedSearchSettings.isQuickVideoOpeningEnabled(context))
+        root.put("search_animation_enabled", FeedSearchSettings.isSearchAnimationEnabled(context))
         root.put("profile_avatar_left", FeedSearchSettings.isProfileAvatarLeftEnabled(context))
         root.put("tweaks_hold_tab", HoldTweaksSettings.target(context))
         root.put("copy_handle_on_hold", HandleSettings.isCopyOnHoldEnabled(context))
@@ -441,17 +440,18 @@ object SettingsBackup {
             if (root.has("feed_search_hidden")) {
                 FeedSearchSettings.setHidden(context, root.optBoolean("feed_search_hidden"))
             }
-            if (root.has("seamless_search_enabled")) {
-                FeedSearchSettings.setSeamlessEnabled(
+            if (root.has("search_animation_enabled")) {
+                FeedSearchSettings.setSearchAnimationEnabled(
                     context,
-                    root.optBoolean("seamless_search_enabled"),
+                    root.optBoolean("search_animation_enabled"),
                 )
-            }
-            if (root.has("quick_video_opening_enabled")) {
-                FeedSearchSettings.setQuickVideoOpeningEnabled(
-                    context,
-                    root.optBoolean("quick_video_opening_enabled"),
-                )
+            } else if (root.has("seamless_search_enabled") || root.has("quick_video_opening_enabled")) {
+                // Legacy split switches: combined stays on only if both were on.
+                val seamless = !root.has("seamless_search_enabled") ||
+                    root.optBoolean("seamless_search_enabled")
+                val quickOpen = !root.has("quick_video_opening_enabled") ||
+                    root.optBoolean("quick_video_opening_enabled")
+                FeedSearchSettings.setSearchAnimationEnabled(context, seamless && quickOpen)
             }
             if (root.has("profile_avatar_left")) {
                 FeedSearchSettings.setProfileAvatarLeftEnabled(

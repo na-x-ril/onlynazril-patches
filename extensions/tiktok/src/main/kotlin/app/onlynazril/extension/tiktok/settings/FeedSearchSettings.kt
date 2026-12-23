@@ -9,15 +9,13 @@ import android.content.SharedPreferences
 object FeedSearchSettings {
     private const val PREFS = "tiktokHandle_prefs"
     private const val KEY_HIDDEN = "feed_search_hidden"
-    private const val KEY_SEAMLESS = "seamless_search_enabled"
-    private const val KEY_QUICK_OPEN = "quick_video_opening_enabled"
+    private const val KEY_SEARCH_ANIMATION = "search_animation_enabled"
+    private const val KEY_SEAMLESS_LEGACY = "seamless_search_enabled"
+    private const val KEY_QUICK_OPEN_LEGACY = "quick_video_opening_enabled"
     private const val KEY_AVATAR_LEFT = "profile_avatar_left"
 
     @Volatile
-    private var seamlessCache: Boolean? = null
-
-    @Volatile
-    private var quickOpenCache: Boolean? = null
+    private var searchAnimationCache: Boolean? = null
 
     @Volatile
     private var avatarLeftCache: Boolean? = null
@@ -37,64 +35,48 @@ object FeedSearchSettings {
         prefs(ctx).edit().putBoolean(KEY_HIDDEN, value).apply()
     }
 
-    /** Whether the seamless search transition flag is forced on. On by default. */
+    /** Whether the improved search animation flags are forced on. On by default. */
     @JvmStatic
-    fun isSeamlessEnabled(ctx: Context?): Boolean {
+    fun isSearchAnimationEnabled(ctx: Context?): Boolean {
         if (ctx == null) return true
-        return prefs(ctx).getBoolean(KEY_SEAMLESS, true)
+        return searchAnimationEnabledIn(ctx)
     }
 
     /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
     @JvmStatic
-    fun isSeamlessEnabled(): Boolean {
-        val cached = seamlessCache
+    fun isSearchAnimationEnabled(): Boolean {
+        val cached = searchAnimationCache
         if (cached != null) return cached
         val ctx = HandleSettings.appContext() ?: return true
-        val loaded = prefs(ctx).getBoolean(KEY_SEAMLESS, true)
-        seamlessCache = loaded
+        val loaded = searchAnimationEnabledIn(ctx)
+        searchAnimationCache = loaded
         return loaded
     }
 
     @JvmStatic
-    fun setSeamlessEnabled(ctx: Context?, value: Boolean) {
+    fun setSearchAnimationEnabled(ctx: Context?, value: Boolean) {
         if (ctx == null) return
-        seamlessCache = value
-        prefs(ctx).edit().putBoolean(KEY_SEAMLESS, value).apply()
+        searchAnimationCache = value
+        prefs(ctx).edit()
+            .putBoolean(KEY_SEARCH_ANIMATION, value)
+            .remove(KEY_SEAMLESS_LEGACY)
+            .remove(KEY_QUICK_OPEN_LEGACY)
+            .apply()
     }
 
     @JvmStatic
-    fun invalidateSeamless() {
-        seamlessCache = null
+    fun invalidateSearchAnimation() {
+        searchAnimationCache = null
     }
 
-    /** Whether the shorter video-opening transition flag is forced on. On by default. */
-    @JvmStatic
-    fun isQuickVideoOpeningEnabled(ctx: Context?): Boolean {
-        if (ctx == null) return true
-        return prefs(ctx).getBoolean(KEY_QUICK_OPEN, true)
-    }
-
-    /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
-    @JvmStatic
-    fun isQuickVideoOpeningEnabled(): Boolean {
-        val cached = quickOpenCache
-        if (cached != null) return cached
-        val ctx = HandleSettings.appContext() ?: return true
-        val loaded = prefs(ctx).getBoolean(KEY_QUICK_OPEN, true)
-        quickOpenCache = loaded
-        return loaded
-    }
-
-    @JvmStatic
-    fun setQuickVideoOpeningEnabled(ctx: Context?, value: Boolean) {
-        if (ctx == null) return
-        quickOpenCache = value
-        prefs(ctx).edit().putBoolean(KEY_QUICK_OPEN, value).apply()
-    }
-
-    @JvmStatic
-    fun invalidateQuickVideoOpening() {
-        quickOpenCache = null
+    // Legacy split switches: the combined switch stays on only if both were on.
+    private fun searchAnimationEnabledIn(ctx: Context): Boolean {
+        val prefs = prefs(ctx)
+        if (prefs.contains(KEY_SEARCH_ANIMATION)) {
+            return prefs.getBoolean(KEY_SEARCH_ANIMATION, true)
+        }
+        return prefs.getBoolean(KEY_SEAMLESS_LEGACY, true) &&
+            prefs.getBoolean(KEY_QUICK_OPEN_LEGACY, true)
     }
 
     /** Whether the profile header is forced to place the avatar and info block on the left. On by default. */

@@ -143,8 +143,8 @@ private fun record(type: String, key: String?, value: Any?): String? {
         }
     }
     val forced = when {
-        SEAMLESS_SEARCH_KEY.equals(key) && FeedSearchSettings.isSeamlessEnabled() -> "1"
-        DETAIL_TRANSITION_KEY.equals(key) && FeedSearchSettings.isQuickVideoOpeningEnabled() -> "1"
+        SEAMLESS_SEARCH_KEY.equals(key) && FeedSearchSettings.isSearchAnimationEnabled() -> "1"
+        DETAIL_TRANSITION_KEY.equals(key) && FeedSearchSettings.isSearchAnimationEnabled() -> "1"
         AVATAR_LEFT_KEY.equals(key) && FeedSearchSettings.isProfileAvatarLeftEnabled() -> "false"
         else -> null
     }
