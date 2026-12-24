@@ -2,9 +2,14 @@
 
 package app.onlynazril.extension.tiktok.feedfilter
 
+import android.os.Handler
+import android.os.Looper
+
 import java.lang.Boolean as JavaBoolean
 import java.lang.Long as JavaLong
 import java.lang.String as JavaString
+import java.lang.Void as JavaVoid
+import java.lang.reflect.Method
 import java.util.ArrayList
 import java.util.List as JavaList
 
@@ -26,7 +31,8 @@ import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
  * No list is wrapped and nothing is removed after it has entered a list. Removing there shifts the
  * positions the pager holds, and refusing the last item empties the feed, which the app renders as
  * its own error view; both were tried and both are recorded in the docs. The page's own filter is
- * the only place a drop happens, and an empty page is a state the app already handles.
+ * the only place a drop happens; when it empties a page, the pager keeps its loading state and
+ * asks for another page so the error view does not stay on screen.
  *
  * The list is walked with an Iterator and items are removed through it. Rebuilding the list would
  * leave the caller holding the old one, and removeIf needs Android 7 while the app reaches lower.
@@ -42,13 +48,28 @@ object FeedFilter {
     private const val MAX_IDLE = 6
     private const val MAX_REASONS = 6
 
+    /** How many consecutive emptied pages may ask the pager for another page. */
+    private const val MAX_EMPTY_RETRIES = 3
+
+    /** The load-more query type the pager model expects for the next page. */
+    private const val QUERY_TYPE_LOAD_MORE = 4
+
     private var actions = 0
     private var idle = 0
     private var refusedItems = 0
     private var firstPage = false
+    private var emptyRetries = 0
+    private var lastRequestParams: Any? = null
+    private var feedComponent: Any? = null
+    private var pendingRetryModel: Any? = null
+    private var scheduledRetryModel: Any? = null
 
+    /**
+     * Filters one page and answers true when the page was emptied and a retry request was started
+     * in its place. The pager then skips publishing the empty page so the loading state stays up.
+     */
     @JvmStatic
-    fun filterPage(page: Any?) {
+    fun filterPage(page: Any?, model: Any?): Boolean {
         if (!firstPage) {
             firstPage = true
             Debug.mark("first feed page")
@@ -57,12 +78,154 @@ object FeedFilter {
         val before = if (items == null) 0 else items.size
         FeedFilterStats.page()
         filter(page, "page", false, false)
-        if (items == null || before == 0 || items.size != 0) return
+        if (items == null || before == 0) return false
+        if (items.size != 0) {
+            emptyRetries = 0
+            return false
+        }
         FeedFilterStats.record("page emptied by the filter (was " + before + ")", 0)
         FeedFilterStats.emptied(before)
         Debug.print(
             "feedfilter: page emptied, all " + before + " items were filtered" + Debug.by(6),
         )
+        if (model == null || emptyRetries >= MAX_EMPTY_RETRIES) {
+            if (emptyRetries >= MAX_EMPTY_RETRIES) {
+                Debug.print(
+                    "feedfilter: page empty retry limit reached after " + emptyRetries +
+                        " retries",
+                )
+                // Start a fresh budget once the app's own error view is shown, so a later
+                // manual or automatic retry gets the same chance to recover.
+                emptyRetries = 0
+            }
+            return false
+        }
+        pendingRetryModel = model
+        if (scheduledRetryModel !== model) {
+            scheduledRetryModel = model
+            scheduleNextPage(model, before)
+        }
+        return true
+    }
+
+    /** True when the pager model must skip its success callbacks to keep the loading state up. */
+    @JvmStatic
+    fun shouldSkipNotify(model: Any?): Boolean {
+        if (model == null || model !== pendingRetryModel) return false
+        pendingRetryModel = null
+        return true
+    }
+
+    /**
+     * Remembers the request arguments the pager model last sent. The same params are reused for
+     * a load-more request when a page filters down to nothing and the app would show its error view.
+     */
+    @JvmStatic
+    fun captureRequest(args: Array<Any?>?) {
+        if (args == null || args.size < 2) return
+        val params = args[1]
+        if (params != null) lastRequestParams = params
+    }
+
+    /** Keeps the home feed component whose own retry path the error view's tap runs. */
+    @JvmStatic
+    fun captureFeedComponent(component: Any?) {
+        if (component != null) feedComponent = component
+    }
+
+    private fun scheduleNextPage(model: Any, filtered: Int) {
+        emptyRetries++
+        val attempt = emptyRetries
+        Handler(Looper.getMainLooper()).post(object : Runnable {
+            override fun run() {
+                requestNextPage(model, filtered, attempt)
+            }
+        })
+    }
+
+    private fun requestNextPage(model: Any, filtered: Int, attempt: Int) {
+        if (scheduledRetryModel === model) scheduledRetryModel = null
+        val component = feedComponent
+        if (component != null) {
+            val retry = findFeedRetryMethod(component.javaClass)
+            if (retry != null) {
+                try {
+                    retry.isAccessible = true
+                    retry.invoke(component)
+                    Debug.print(
+                        "feedfilter: requested feed retry after empty filter (attempt " +
+                            attempt + ", was " + filtered + " items)" + Debug.by(4),
+                    )
+                    return
+                } catch (t: Throwable) {
+                    Debug.print("feedfilter: feed retry failed: " + t)
+                }
+            }
+        }
+        val params = lastRequestParams
+        if (params == null) {
+            Debug.print("feedfilter: next page skipped, no request params captured")
+            return
+        }
+        try {
+            Reflect.field(model.javaClass, "mListQueryType")?.setInt(model, QUERY_TYPE_LOAD_MORE)
+            val method = findVarargsMethod(model.javaClass, "loadMoreList")
+            if (method == null) {
+                Debug.print("feedfilter: next page skipped, loadMoreList was not found")
+                return
+            }
+            method.isAccessible = true
+            val args = arrayOfNulls<Any?>(2)
+            args[0] = Integer.valueOf(QUERY_TYPE_LOAD_MORE)
+            args[1] = params
+            method.invoke(model, args)
+            Debug.print(
+                "feedfilter: requested next page after empty filter (attempt " + attempt +
+                    ", was " + filtered + " items)" + Debug.by(4),
+            )
+        } catch (t: Throwable) {
+            Debug.print("feedfilter: next page request failed: " + t)
+            Debug.mark("feedfilter: next page request failed")
+        }
+    }
+
+    /**
+     * The component's own no-argument void retry method, excluding Android lifecycle callbacks.
+     * Its name is obfuscated per build, so it is selected by shape instead.
+     */
+    private fun findFeedRetryMethod(type: Class<*>): Method? {
+        val methods = type.declaredMethods
+        var match: Method? = null
+        var index = 0
+        while (index < methods.size) {
+            val method = methods[index]
+            index++
+            if (method.isSynthetic) continue
+            if (method.parameterTypes.size != 0) continue
+            if (!method.returnType.equals(JavaVoid.TYPE)) continue
+            val name = method.name
+            if (name.equals("onCreate") || name.equals("onDestroy") ||
+                name.equals("onViewCreated") || name.equals("onParentSet")
+            ) {
+                continue
+            }
+            if (match != null) return null
+            match = method
+        }
+        return match
+    }
+
+    private fun findVarargsMethod(type: Class<*>, name: String): Method? {
+        val methods = type.methods
+        var index = 0
+        while (index < methods.size) {
+            val method = methods[index]
+            index++
+            if (!method.name.equals(name)) continue
+            val parameters = method.parameterTypes
+            if (parameters.size == 1 && parameters[0].isArray) return method
+        }
+        return null
     }
 
     @JvmStatic

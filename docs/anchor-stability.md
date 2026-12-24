@@ -263,7 +263,7 @@ account is in the rollout.
 
 See [feed-filter.md](feed-filter.md) for the full behaviour.
 
-Five hooks, scoped by what each list is allowed to remove.
+Nine hooks, scoped by what each list is allowed to remove.
 
 1. **The home presenter's page entry**, the `(FeedItemList) -> void` method on the class that carries
    the pager model's methods (`getItems`, `getListCount`, `insertItemList`, `setItems`). The full
@@ -285,6 +285,16 @@ Five hooks, scoped by what each list is allowed to remove.
    before it. The adapter is found structurally (a panel field with `setData`, `getCount`,
    `getItem`), then its item model (an `ArrayList` field plus a no-arg `List` getter). Only ads are
    refused; the full filter never runs on a live list.
+7. **The home pager's `sendRequest(Object[])`**, matched on the pager model's superclass chain: the
+   request arguments are remembered as a fallback next-page request when the home feed component is
+   unavailable.
+8. **The home feed component's `onCreate`**, on the real-named `RecommendFeedComponent`: its
+   instance is kept so an emptied page can invoke the component's own no-argument retry method, the
+   same one the error view's tap calls. The retry method name is obfuscated per build, so the
+   extension selects it by shape (a non-lifecycle void zero-argument method).
+9. **The pager model's `handleMsg(Message)`** on its superclass chain, at the `handleData` call:
+   while an empty page's retry is pending, the success notification is skipped so the loading state
+   stays up and the error view is not shown before the replacement page arrives.
 
 No full filter touches a list the pager counts. Editing one shifts the positions it holds, and
 refusing the last item empties the feed, which the app draws as its own error view. Both failures

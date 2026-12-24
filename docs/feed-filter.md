@@ -83,9 +83,15 @@ right place because it is before any list: nothing has to be refused, held or dr
 A page filtered down to nothing is left empty, with no item put back. An earlier build kept one item
 so the app would not draw its first-load error view, and that exception covered the range filters
 too: a video the feed was meant to hide came back on screen, on every page that filtered to nothing
-rather than only at launch. The empty page is the app's own state to replace, and the page hook
-records `page emptied by the filter (was N)` whenever it happens, so an empty feed is visible in the
-Tweaks line and not only on screen.
+rather than only at launch. The page hook records `page emptied by the filter (was N)` whenever it
+happens. The pager then skips publishing that empty page and its success callbacks, so the loading
+state stays up instead of flashing the error view. The hook runs the home feed component's own
+retry method (the same path the error view's tap calls) up to three consecutive empty pages. If
+the component is unavailable it falls back to the home pager's next-page request using the params
+captured from `sendRequest(Object[])`. Concurrent empty pages share one pending retry. If all
+three retries also filter to nothing, the page is published normally, the log records
+`page empty retry limit reached`, and the retry budget resets so a later manual or automatic retry
+can recover too.
 
 Two attempts were made to remove the page instead of the item, and neither is in the build:
 
@@ -130,6 +136,8 @@ feedfilter: storage refused ad@mastercard
 feedfilter: generic-set ... ads=1 dropped=[ad@shopee_id]
 feedfilter: store ... likes[2000..MAX]=1 dropped=[likes=343@user]
 feedfilter: insert source=survey_card items=1 kept=0 dropped=survey
+feedfilter: page emptied, all 2 items were filtered by=…
+feedfilter: requested feed retry after empty filter (attempt 1, was 2 items) by=…
 ```
 
 `09gf` / `09gj` are obfuscated and change per build; the line shape does not.
