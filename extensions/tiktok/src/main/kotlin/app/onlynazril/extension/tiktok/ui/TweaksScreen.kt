@@ -138,8 +138,18 @@ private fun zoomPositionIndex(value: Int): Int {
 /** A search never needs more rows than the screen holds; the cap keeps a bad query cheap. */
 private const val MAX_SEARCH_ROWS = 80
 
+/** Search rows added before yielding a frame, so a broad query does not stall the transition. */
+private const val SEARCH_CHUNK = 10
+
 /** One render per pause in typing, not one per keystroke. */
 private const val SEARCH_DEBOUNCE_MS = 200L
+
+/** Higher score first; earlier original order breaks ties. */
+private fun compareRanked(leftScore: Int, leftOrder: Int, rightScore: Int, rightOrder: Int): Int {
+    if (leftScore != rightScore) return if (leftScore > rightScore) -1 else 1
+    if (leftOrder != rightOrder) return if (leftOrder < rightOrder) -1 else 1
+    return 0
+}
 
 /** How far the outgoing page trails the incoming one. */
 private const val PARALLAX_FACTOR = 0.25f
@@ -199,6 +209,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private var transitioning = false
     private var searching = false
     private var pendingSearch: Runnable? = null
+    /** Bumped on every search render and page change, so a queued row fill stops. */
+    private var searchGeneration = 0
 
     init {
         setBackgroundColor(Tokens.BACKGROUND)
@@ -239,6 +251,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagResults = null
         flagResetRow = null
         searching = false
+        searchGeneration++
         cancelPendingSearch()
         val page = page(topBar("Tweaks", true, true))
         page.content.addView(pageIntro("Choose a group. Every change is saved as you make it."))
@@ -278,6 +291,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagResults = null
         flagResetRow = null
         searching = false
+        searchGeneration++
         cancelPendingSearch()
         val page = page(topBar(category.title, false, false))
         page.content.addView(pageIntro(category.summary))
@@ -472,19 +486,46 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun renderHitsUnsafe(results: LinearLayout, hits: List<RowHit>, query: String) {
+        val generation = ++searchGeneration
         results.removeAllViews()
-        val needle = lowerAsciiText(trimText(query))
+        val needle = FuzzySearch.normalizeQuery(query)
         if (needle.length == 0) {
             results.addView(searchNote("Type a name, or a word from a description."))
             return
         }
-        var shown = 0
+        val ranked = ArrayList<ScoredRowHit>()
         var index = 0
         while (index < hits.size) {
             val hit = hits.get(index)
+            val score = hit.score(needle)
+            if (score >= 0) ranked.add(ScoredRowHit(hit, score, index))
             index++
-            if (shown >= MAX_SEARCH_ROWS) break
-            if (!hit.matches(needle)) continue
+        }
+        Collections.sort(ranked, object : Comparator<ScoredRowHit> {
+            override fun compare(left: ScoredRowHit, right: ScoredRowHit): Int {
+                return compareRanked(left.score, left.order, right.score, right.order)
+            }
+        })
+        if (ranked.isEmpty()) {
+            results.addView(searchNote("No setting matches \"" + trimText(query) + "\"."))
+            return
+        }
+        val limit = Math.min(ranked.size, MAX_SEARCH_ROWS)
+        fillSearchHits(results, ranked, generation, 0, limit)
+    }
+
+    private fun fillSearchHits(
+        results: LinearLayout,
+        ranked: List<ScoredRowHit>,
+        generation: Int,
+        from: Int,
+        end: Int,
+    ) {
+        if (generation != searchGeneration) return
+        val next = Math.min(from + SEARCH_CHUNK, end)
+        var index = from
+        while (index < next) {
+            val hit = ranked.get(index).hit
             hit.row.setOnLongClickListener(object : View.OnLongClickListener {
                 override fun onLongClick(view: View?): Boolean {
                     showCategory(hit.category, hit.title)
@@ -497,10 +538,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             if (parent is ViewGroup) parent.removeView(hit.row)
             results.addView(hit.row)
             results.addView(divider(context))
-            shown++
+            index++
         }
-        if (shown == 0) {
-            results.addView(searchNote("No setting matches \"" + trimText(query) + "\"."))
+        if (next < end) {
+            results.postOnAnimation(object : Runnable {
+                override fun run() {
+                    fillSearchHits(results, ranked, generation, next, end)
+                }
+            })
         }
     }
 
@@ -526,12 +571,19 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val summary: String?,
         val row: RowView,
     ) {
-        fun matches(needle: String): Boolean {
-            val lowerTitle = lowerAsciiText(title)
-            val lowerSummary = if (summary == null) "" else lowerAsciiText(summary)
-            return containsText(lowerTitle, needle) || containsText(lowerSummary, needle)
+        private val lowerTitle = lowerAsciiText(title)
+        private val lowerSummary = if (summary == null) null else lowerAsciiText(summary)
+
+        fun score(needle: String): Int {
+            return FuzzySearch.scoreNormalized(needle, lowerTitle, lowerSummary)
         }
     }
+
+    private class ScoredRowHit(
+        val hit: RowHit,
+        val score: Int,
+        val order: Int,
+    )
 
     /**
      * Slides the old page out and the new one in with a 1/4 parallax; the whole page moves. The
@@ -2489,7 +2541,23 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val type: String,
         val appValue: String,
         val override: String?,
+        val summary: String,
+    ) {
+        val lowerKey: String = lowerAsciiText(key)
+        val lowerSummary: String = lowerAsciiText(summary)
+    }
+
+    private class ScoredFlagEntry(
+        val entry: FlagEntry,
+        val score: Int,
+        val order: Int,
     )
+
+    private fun flagSummary(type: String, appValue: String, override: String?): String {
+        return FlagDialog.typeName(type) + " \u00b7 default " +
+            appValue +
+            (if (override != null) " \u00b7 override " + override else "")
+    }
 
     /** Overridden flags first, then by key, so the ones in force are the ones on screen. */
     private fun flagEntries(): List<FlagEntry> {
@@ -2501,8 +2569,15 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         for (item in seen.entries) {
             val parts = splitFlag(item.value)
             if (parts == null) continue
+            val override = overrides.get(item.key)
             entries.add(
-                FlagEntry(item.key, parts[0], parts[1], overrides.get(item.key)),
+                FlagEntry(
+                    item.key,
+                    parts[0],
+                    parts[1],
+                    override,
+                    flagSummary(parts[0], parts[1], override),
+                ),
             )
         }
         Collections.sort(entries, object : Comparator<FlagEntry> {
@@ -2549,17 +2624,40 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             )
             return
         }
-        val needle = lowerAsciiText(trimText(query))
+        val needle = FuzzySearch.normalizeQuery(query)
         val matches = ArrayList<FlagEntry>()
-        var index = 0
-        while (index < entries.size) {
-            val entry = entries.get(index)
-            index++
-            if (!flagTypeMatches(entry.type)) continue
-            if (needle.length > 0 && !containsText(lowerAsciiText(entry.key), needle)) {
-                continue
+        if (needle.length == 0) {
+            var index = 0
+            while (index < entries.size) {
+                val entry = entries.get(index)
+                index++
+                if (flagTypeMatches(entry.type)) matches.add(entry)
             }
-            matches.add(entry)
+        } else {
+            val ranked = ArrayList<ScoredFlagEntry>()
+            var index = 0
+            while (index < entries.size) {
+                val entry = entries.get(index)
+                if (flagTypeMatches(entry.type)) {
+                    val score = FuzzySearch.scoreNormalized(
+                        needle,
+                        entry.lowerKey,
+                        entry.lowerSummary,
+                    )
+                    if (score >= 0) ranked.add(ScoredFlagEntry(entry, score, index))
+                }
+                index++
+            }
+            Collections.sort(ranked, object : Comparator<ScoredFlagEntry> {
+                override fun compare(left: ScoredFlagEntry, right: ScoredFlagEntry): Int {
+                    return compareRanked(left.score, left.order, right.score, right.order)
+                }
+            })
+            index = 0
+            while (index < ranked.size) {
+                matches.add(ranked.get(index).entry)
+                index++
+            }
         }
         flagMatches = matches
         if (matches.isEmpty()) {
@@ -2663,13 +2761,10 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
     private fun flagRow(entry: FlagEntry, refresh: Runnable): View {
         val overridable = !"o".equals(entry.type)
-        val summary = FlagDialog.typeName(entry.type) + " \u00b7 default " +
-            entry.appValue +
-            (if (entry.override != null) " \u00b7 override " + entry.override else "")
         val row = RowView(
             context,
             entry.key,
-            summary,
+            entry.summary,
             if (overridable) chevron() else null,
         )
         row.capTitleWidth(0.62f)

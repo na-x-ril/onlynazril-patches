@@ -29,4 +29,6 @@ dependencies {
     // enum classes that reference Kotlin stdlib helpers the host may have stripped.
     compileOnly(libs.annotation)
     compileOnly(libs.kotlin.stdlib)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.stdlib)
 }
