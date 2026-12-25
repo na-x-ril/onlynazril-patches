@@ -20,6 +20,10 @@ Two filter sets run, because the lists are not all the feed:
 The generic model being ads-only is the fix for "my own posts are missing from my profile". The
 feed's own hooks still apply the view/like and LIVE filters.
 
+While **Remove ads** is on, the patch also forces three AB flags: `enable_normal_splash_ad` and
+`enable_normal_splash_ad_ab` to `false`, and `profile_ad_experiment` to `0`. Splash and profile ad
+entry points are guarded separately by the same switch.
+
 ## Survey, LIVE and drama
 
 Each is a separate switch in Tweaks, off by default. They are independent: turning one on does not

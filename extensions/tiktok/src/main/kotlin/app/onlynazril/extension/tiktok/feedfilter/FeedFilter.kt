@@ -47,6 +47,9 @@ object FeedFilter {
     private const val MAX_ACTIONS = 100
     private const val MAX_IDLE = 6
     private const val MAX_REASONS = 6
+    private const val ENABLE_NORMAL_SPLASH_AD = "enable_normal_splash_ad"
+    private const val ENABLE_NORMAL_SPLASH_AD_AB = "enable_normal_splash_ad_ab"
+    private const val PROFILE_AD_EXPERIMENT = "profile_ad_experiment"
 
     /** How many consecutive emptied pages may ask the pager for another page. */
     private const val MAX_EMPTY_RETRIES = 3
@@ -552,6 +555,24 @@ object FeedFilter {
             index--
         }
         return removed
+    }
+
+    /** Forces the splash ad flags off while Remove ads is on. */
+    @JvmStatic
+    fun adsBoolean(key: String?, appValue: Boolean): Boolean {
+        if (key == null || !FeedFilterSettings.isAdsEnabled()) return appValue
+        if (ENABLE_NORMAL_SPLASH_AD.equals(key) || ENABLE_NORMAL_SPLASH_AD_AB.equals(key)) {
+            return false
+        }
+        return appValue
+    }
+
+    /** Forces profile_ad_experiment to 0 while Remove ads is on. */
+    @JvmStatic
+    fun adsInt(key: String?, appValue: Int): Int {
+        if (key == null || !FeedFilterSettings.isAdsEnabled()) return appValue
+        if (PROFILE_AD_EXPERIMENT.equals(key)) return 0
+        return appValue
     }
 
     @JvmStatic

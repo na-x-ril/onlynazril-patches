@@ -13,6 +13,9 @@ import app.morphe.util.findMutableMethodOf
 import app.morphe.util.implementationOrPatchException
 import app.morphe.util.superclassChain
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
+import app.onlynazril.patches.tiktok.featureflags.Hook
+import app.onlynazril.patches.tiktok.featureflags.hookBooleanAndIntGetters
+import app.onlynazril.patches.tiktok.featureflags.hookSettingsManagerBoolean
 import app.onlynazril.patches.tiktok.shared.parameterLabel
 import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -57,6 +60,16 @@ val tiktokFeedFilterPatch = bytecodePatch(
     extendWith("extensions/tiktok.mpe")
 
     execute {
+        hookBooleanAndIntGetters(
+            "Feed filter",
+            Hook("adsBoolean", "(Ljava/lang/String;Z)Z", FEED_FILTER_CLASS),
+            Hook("adsInt", "(Ljava/lang/String;I)I", FEED_FILTER_CLASS),
+        )
+        hookSettingsManagerBoolean(
+            "Feed filter",
+            Hook("adsBoolean", "(Ljava/lang/String;Z)Z", FEED_FILTER_CLASS),
+        )
+
         // The page's entry to the presenter: the one point every page passes before it is copied
         // into a list, and the only place the full filter runs. The fetch return is not used: its
         // hook never fired on 47.9.3 (zero lines in every session).
