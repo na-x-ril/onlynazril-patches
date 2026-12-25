@@ -4,7 +4,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.shared.callThroughLocals
 import app.morphe.patches.tiktok.shared.guardAtEntry
+import app.morphe.patches.tiktok.shared.objectIn
 import app.morphe.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.parameterLabel
@@ -17,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PATCH = "Remove contacts access popup"
 private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/contacts/ContactsGuard;"
@@ -64,6 +67,7 @@ val tiktokRemoveContactsPopupPatch = bytecodePatch(
 
         var permissionHooks = 0
         var authHooks = 0
+        var contactDialogHooks = 0
         // No BPEA entry hook: answering its permission request with a synthetic result
         // crashes TikTok, because downstream BPEA/TTM telemetry receives a null string.
         var redirectedCalls = 0
@@ -72,6 +76,13 @@ val tiktokRemoveContactsPopupPatch = bytecodePatch(
             for (method in classDef.methods) {
                 val implementation = method.implementation ?: continue
                 if (!extensionClass) {
+                    val dialogTarget = contactAuthDialogTarget(classDef.type, method)
+                    if (dialogTarget != null) {
+                        val dialogMutable = mutableClassDefBy(classDef.type)
+                            .findMutableMethodOf(method)
+                        dialogMutable.guardContactAuthDialog(dialogTarget)
+                        contactDialogHooks++
+                    }
                     var redirectMutable: MutableMethod? = null
                     val instructions = implementation.instructions.toList()
                     var instructionIndex = 0
@@ -143,7 +154,84 @@ val tiktokRemoveContactsPopupPatch = bytecodePatch(
         if (redirectedCalls == 0) {
             throw PatchException("$PATCH: platform contacts permission calls were not found.")
         }
+        if (contactDialogHooks == 0) {
+            throw PatchException("$PATCH: contact auth dialog was not found.")
+        }
     }
+}
+
+private const val ACCESS_CONTACTS_DIALOG = "access_contact_dialog"
+private const val FIND_CONTACTS_DIALOG = "find_contacts_dialog"
+
+private data class ContactAuthDialogTarget(
+    val callbackType: String,
+    val cancelCall: String,
+)
+
+/**
+ * Finds the callback that shows `access_contact_dialog` / `find_contacts_dialog`.
+ *
+ * Its class renames between builds (`LX/17Dk` on 48.3.3, `LX/1BWc` on 48.3.2, `LX/1Lz7` on
+ * 48.2.4), while its method has a `void` return, a callback parameter, and both dialog keys. The
+ * dialog is skipped by cancelling the callback through the method that method already calls twice
+ * for its cancel paths; the other no-argument void callback method is called once for the inline
+ * proceed path.
+ */
+private fun contactAuthDialogTarget(classType: String, method: Method): ContactAuthDialogTarget? {
+    if (method.returnType != "V") return null
+    if (method.parameterTypes.size < 2) return null
+    val callbackType = method.parameterTypes[0].toString()
+    if (!callbackType.startsWith("L")) return null
+    val implementation = method.implementation ?: return null
+    var hasAccessDialog = false
+    var hasFindDialog = false
+    val callbackCalls = mutableMapOf<String, Int>()
+    for (instruction in implementation.instructions) {
+        if (instruction !is ReferenceInstruction) continue
+        when (val reference = instruction.reference) {
+            is StringReference -> {
+                if (reference.string == ACCESS_CONTACTS_DIALOG) hasAccessDialog = true
+                if (reference.string == FIND_CONTACTS_DIALOG) hasFindDialog = true
+            }
+            is MethodReference -> {
+                if (reference.definingClass == callbackType &&
+                    reference.parameterTypes.isEmpty() &&
+                    reference.returnType == "V"
+                ) {
+                    callbackCalls[reference.name] = (callbackCalls[reference.name] ?: 0) + 1
+                }
+            }
+        }
+    }
+    if (!hasAccessDialog || !hasFindDialog) return null
+    val cancelCall = callbackCalls.entries
+        .filter { it.value > 1 }
+        .maxByOrNull { it.value }
+        ?.key
+        ?: throw PatchException(
+            "$PATCH: $classType->${method.name} has no repeated callback cancel call.",
+        )
+    return ContactAuthDialogTarget(callbackType, cancelCall)
+}
+
+private fun MutableMethod.guardContactAuthDialog(target: ContactAuthDialogTarget) {
+    val callback = parameterLabel(0)
+    val cancel = callThroughLocals(
+        PATCH,
+        "invoke-virtual",
+        "${target.callbackType}->${target.cancelCall}()V",
+        objectIn(callback),
+    )
+    guardAtEntry(
+        PATCH,
+        "invoke-static {}, $BRIDGE->shouldSkipContactDialog()Z",
+        """
+            if-eqz $callback, :morphe_contacts_dialog_no_callback
+            $cancel
+            :morphe_contacts_dialog_no_callback
+            return-void
+        """.trimIndent(),
+    )
 }
 
 private fun permissionCallTarget(instruction: Instruction): String? {

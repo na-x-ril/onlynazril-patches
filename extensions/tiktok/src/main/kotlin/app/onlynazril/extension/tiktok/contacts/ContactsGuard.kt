@@ -18,6 +18,9 @@ object ContactsGuard {
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
     private const val WRITE_CONTACTS = "android.permission.WRITE_CONTACTS"
     private const val CONTACTS_DIALOG = "follow_your_friends_dialog"
+    private const val ONBOARDING_CONTACTS_DIALOG = "424_contact"
+    private const val ACCESS_CONTACTS_DIALOG = "access_contact_dialog"
+    private const val FIND_CONTACTS_DIALOG = "find_contacts_dialog"
     private const val CONTACT_PLATFORM = "CONTACT"
     private const val FACEBOOK_PLATFORM = "FACEBOOK"
     private const val EMAIL_PLATFORM = "EMAIL"
@@ -26,8 +29,24 @@ object ContactsGuard {
 
     @JvmStatic
     fun shouldSkipDialog(key: String?): Boolean {
-        if (!ContactsSettings.isEnabled() || !CONTACTS_DIALOG.equals(key)) return false
+        if (!ContactsSettings.isEnabled()) return false
+        if (!CONTACTS_DIALOG.equals(key) &&
+            !ONBOARDING_CONTACTS_DIALOG.equals(key) &&
+            !ACCESS_CONTACTS_DIALOG.equals(key) &&
+            !FIND_CONTACTS_DIALOG.equals(key)
+        ) {
+            return false
+        }
         Debug.print("contacts: skipped dialog " + key)
+        return true
+    }
+
+    @JvmStatic
+    fun shouldSkipContactDialog(): Boolean {
+        if (!ContactsSettings.isEnabled()) return false
+        Debug.print(
+            "contacts: skipped dialog " + ACCESS_CONTACTS_DIALOG + "/" + FIND_CONTACTS_DIALOG,
+        )
         return true
     }
 
