@@ -223,18 +223,19 @@ fun clearSeen(ctx: Context?) {
 private fun writeSeenAsync(ctx: Context?) {
     if (ctx == null || !seenDirty) return
     seenDirty = false
-    val prefs = prefs(ctx)
-    // The copy and the serialisation both happen off the caller's thread: a list of thousands
-    // of keys is not something a frame should wait for.
+    // Both the copy and the serialisation happen off the caller's thread. The lock is held only
+    // for the short map copy, never while JSON is built, so opening the picker never waits for a
+    // large background write to finish.
     WRITER.execute(Runnable {
-        val json: String?
+        val snapshot: Map<String, String>
         LOCK.lock()
         try {
-            json = json(SEEN)
+            snapshot = LinkedHashMap(SEEN)
         } finally {
             LOCK.unlock()
         }
-        if (json != null) prefs.edit().putString(KEY_SEEN, json).apply()
+        val json = json(snapshot)
+        if (json != null) prefs(ctx).edit().putString(KEY_SEEN, json).apply()
     })
 }
 

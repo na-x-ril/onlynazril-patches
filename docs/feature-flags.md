@@ -89,7 +89,14 @@ cleared through Reset. The dialog shows the full key, wrapped onto as many lines
 the app's own value under it.
 
 The list is filled after the page transition finishes, not during it, and the rows are built a few
-per frame, so neither the parallax nor the scroll drops frames.
+per frame, so neither the parallax nor the scroll drops frames. Entry summaries and lowered search
+text are built only when a row or an active search needs them. A type chip filters the cached
+entries in place; it does not rebuild or re-sort the whole flag list.
+
+Flag queries are debounced for 200 ms, then normalized, scored and sorted on one daemon worker
+thread (`tiktokhandle-flag-search`). The UI thread only swaps in the finished matches and builds
+rows a few per frame. A newer query bumps the generation, so an older result is dropped instead of
+replacing the list. The settings search still runs on the UI thread because its row set is small.
 
 ## What takes effect when
 

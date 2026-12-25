@@ -37,6 +37,9 @@ import java.util.Collections
 import java.util.Comparator
 import java.util.Locale
 import java.util.Map
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.CountryName
@@ -174,6 +177,19 @@ private const val FLAG_CHUNK = 10
 /** Rows one pull of the infinite list adds; the rest follow as the page is scrolled. */
 private const val FLAG_PAGE = 40
 
+/** Matches and sorts flag queries away from the UI thread; results return through the main handler. */
+private val FLAG_WORKER: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+    val thread = Thread(runnable, "tiktokhandle-flag-search")
+    thread.isDaemon = true
+    thread
+}
+
+private fun flagSummary(type: String, appValue: String, override: String?): String {
+    return FlagDialog.typeName(type) + " \u00b7 default " +
+        appValue +
+        (if (override != null) " \u00b7 override " + override else "")
+}
+
 /**
  * Tweaks screen: a root category list and one full page per category.
  * <p>
@@ -192,6 +208,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     /** Bumped on every render and page change, so a fill queued for an older list stops. */
     private var flagGeneration = 0
     private var flagEntriesCache: List<FlagEntry>? = null
+    private var flagSearchTask: Future<*>? = null
     private var flagMatches: List<FlagEntry>? = null
     private var flagResults: LinearLayout? = null
     private var flagQuery = ""
@@ -2350,10 +2367,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagsPage = true
         searching = false
         flushSeenFlags(context)
-        // The entry list is built here, before the transition: sorting thousands of keys is a few
-        // milliseconds, and doing it now keeps it out of the frames the animation is using.
+        // The list is built after the transition starts, so opening the page never waits for it.
         flagEntriesCache = null
-        flagEntries()
 
         val bar = topBar("Feature flags", false, false)
         // The arrow goes back to the group that opened this page, not to the category list.
@@ -2394,16 +2409,18 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             Tokens.dp(context, Tokens.SPACE_1),
         )
         page.content.addView(field, fieldParams)
-        page.content.addView(
-            flagChips(object : Runnable {
-                override fun run() {
-                    refreshFlags()
-                }
-            }),
-        )
 
         val results = LinearLayout(context)
         results.setOrientation(LinearLayout.VERTICAL)
+        page.content.addView(
+            flagChips(object : Runnable {
+                override fun run() {
+                    // A type chip only filters the cached entries; rebuilding them made each
+                    // chip tap repeat the full sort and summary work.
+                    renderFlags(results, field.getText().toString())
+                }
+            }),
+        )
         page.content.addView(results)
 
         val render = object : Runnable {
@@ -2541,10 +2558,37 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val type: String,
         val appValue: String,
         val override: String?,
-        val summary: String,
     ) {
-        val lowerKey: String = lowerAsciiText(key)
-        val lowerSummary: String = lowerAsciiText(summary)
+        @Volatile private var summaryText: String? = null
+        @Volatile private var loweredKey: String? = null
+        @Volatile private var loweredSummary: String? = null
+
+        fun summary(): String {
+            var value = summaryText
+            if (value == null) {
+                value = flagSummary(type, appValue, override)
+                summaryText = value
+            }
+            return value
+        }
+
+        fun lowerKey(): String {
+            var value = loweredKey
+            if (value == null) {
+                value = lowerAsciiText(key)
+                loweredKey = value
+            }
+            return value
+        }
+
+        fun lowerSummary(): String {
+            var value = loweredSummary
+            if (value == null) {
+                value = lowerAsciiText(summary())
+                loweredSummary = value
+            }
+            return value
+        }
     }
 
     private class ScoredFlagEntry(
@@ -2552,12 +2596,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val score: Int,
         val order: Int,
     )
-
-    private fun flagSummary(type: String, appValue: String, override: String?): String {
-        return FlagDialog.typeName(type) + " \u00b7 default " +
-            appValue +
-            (if (override != null) " \u00b7 override " + override else "")
-    }
 
     /** Overridden flags first, then by key, so the ones in force are the ones on screen. */
     private fun flagEntries(): List<FlagEntry> {
@@ -2570,15 +2608,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             val parts = splitFlag(item.value)
             if (parts == null) continue
             val override = overrides.get(item.key)
-            entries.add(
-                FlagEntry(
-                    item.key,
-                    parts[0],
-                    parts[1],
-                    override,
-                    flagSummary(parts[0], parts[1], override),
-                ),
-            )
+            entries.add(FlagEntry(item.key, parts[0], parts[1], override))
         }
         Collections.sort(entries, object : Comparator<FlagEntry> {
             override fun compare(left: FlagEntry, right: FlagEntry): Int {
@@ -2602,6 +2632,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
     private fun renderFlagsUnsafe(results: LinearLayout, query: String) {
         val generation = ++flagGeneration
+        val previous = flagSearchTask
+        flagSearchTask = null
+        if (previous != null) previous.cancel(false)
         val resetRow = flagResetRow
         if (resetRow != null) {
             resetRow.setVisibility(
@@ -2624,6 +2657,32 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             )
             return
         }
+        if (query.length > 0) results.addView(searchNote("Searching..."))
+        val wantedType = flagType
+        flagSearchTask = FLAG_WORKER.submit(object : Runnable {
+            override fun run() {
+                var matches: List<FlagEntry> = ArrayList<FlagEntry>()
+                try {
+                    matches = computeFlagMatches(entries, query, wantedType)
+                } catch (t: Throwable) {
+                    Debug.print("flags: search failed: " + t)
+                }
+                val found = matches
+                searchHandler.post(object : Runnable {
+                    override fun run() {
+                        finishFlagRender(generation, results, query, found)
+                    }
+                })
+            }
+        })
+    }
+
+    /** Scores and sorts on the worker thread; the UI thread only applies the finished list. */
+    private fun computeFlagMatches(
+        entries: List<FlagEntry>,
+        query: String,
+        wantedType: String,
+    ): List<FlagEntry> {
         val needle = FuzzySearch.normalizeQuery(query)
         val matches = ArrayList<FlagEntry>()
         if (needle.length == 0) {
@@ -2631,35 +2690,51 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             while (index < entries.size) {
                 val entry = entries.get(index)
                 index++
-                if (flagTypeMatches(entry.type)) matches.add(entry)
+                if (flagTypeMatches(wantedType, entry.type)) matches.add(entry)
             }
-        } else {
-            val ranked = ArrayList<ScoredFlagEntry>()
-            var index = 0
-            while (index < entries.size) {
-                val entry = entries.get(index)
-                if (flagTypeMatches(entry.type)) {
-                    val score = FuzzySearch.scoreNormalized(
-                        needle,
-                        entry.lowerKey,
-                        entry.lowerSummary,
-                    )
-                    if (score >= 0) ranked.add(ScoredFlagEntry(entry, score, index))
-                }
-                index++
-            }
-            Collections.sort(ranked, object : Comparator<ScoredFlagEntry> {
-                override fun compare(left: ScoredFlagEntry, right: ScoredFlagEntry): Int {
-                    return compareRanked(left.score, left.order, right.score, right.order)
-                }
-            })
-            index = 0
-            while (index < ranked.size) {
-                matches.add(ranked.get(index).entry)
-                index++
-            }
+            return matches
         }
+        val ranked = ArrayList<ScoredFlagEntry>()
+        var index = 0
+        while (index < entries.size) {
+            val entry = entries.get(index)
+            if (flagTypeMatches(wantedType, entry.type)) {
+                val score = FuzzySearch.scoreNormalized(
+                    needle,
+                    entry.lowerKey(),
+                    entry.lowerSummary(),
+                )
+                if (score >= 0) ranked.add(ScoredFlagEntry(entry, score, index))
+            }
+            index++
+        }
+        Collections.sort(ranked, object : Comparator<ScoredFlagEntry> {
+            override fun compare(left: ScoredFlagEntry, right: ScoredFlagEntry): Int {
+                return compareRanked(left.score, left.order, right.score, right.order)
+            }
+        })
+        index = 0
+        while (index < ranked.size) {
+            matches.add(ranked.get(index).entry)
+            index++
+        }
+        return matches
+    }
+
+    private fun finishFlagRender(
+        generation: Int,
+        results: LinearLayout,
+        query: String,
+        matches: List<FlagEntry>,
+    ) {
+        if (generation != flagGeneration || results !== flagResults) return
+        flagSearchTask = null
         flagMatches = matches
+        flagShown = 0
+        flagLoading = false
+        flagFooter = null
+        results.removeAllViews()
+        val needle = FuzzySearch.normalizeQuery(query)
         if (matches.isEmpty()) {
             results.addView(
                 searchNote(
@@ -2675,9 +2750,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         loadFlagPage(generation)
     }
 
-    private fun flagTypeMatches(type: String): Boolean {
-        if (flagType.length == 0) return true
-        return flagType.equals(type)
+    private fun flagTypeMatches(wanted: String, actual: String): Boolean {
+        if (wanted.length == 0) return true
+        return wanted.equals(actual)
     }
 
     /** Adds the next pull of rows, a few per frame. */
@@ -2764,7 +2839,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val row = RowView(
             context,
             entry.key,
-            entry.summary,
+            entry.summary(),
             if (overridable) chevron() else null,
         )
         row.capTitleWidth(0.62f)
