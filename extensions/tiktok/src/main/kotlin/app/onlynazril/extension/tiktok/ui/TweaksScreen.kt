@@ -1539,6 +1539,24 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
+                "Unlock comment media",
+                "Forces TikTok's comment photo, live photo, multi-photo and sticker flags. "
+                    + "Photo uploads use higher quality. Off by default; takes effect after a restart.",
+                toggle(
+                    context,
+                    FeedSearchSettings.isCommentMediaEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedSearchSettings.setCommentMediaEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
                 "Improve search animation",
                 "Open videos from search results with a smoother, or quicker transition.",
                 toggle(

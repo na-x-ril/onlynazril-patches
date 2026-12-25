@@ -21,6 +21,12 @@ object FeedSearchBridge {
     private const val FEED_JATO_QUEUE_BUFFER_OPT = "feed_jato_queue_buffer_opt"
     private const val EXP_LITE_MODE_CONFIG = "exp_lite_mode_config"
     private const val LITE_MODE_VALUE = 511
+    private const val COMMENT_STICKER_SIMILAR = "comment_sticker_similar"
+    private const val COMMENT_PHOTO_PUBLISH = "comment_photo_publish"
+    private const val COMMENT_MULTI_PHOTO_GROUP = "comment_multi_photo_group"
+    private const val COMMENT_ENABLE_LIVE_PHOTO = "comment_enable_live_photo"
+    private const val COMMENT_IMAGE_UPLOAD_THRESHOLD = "comment_image_upload_threshold"
+    private const val COMMENT_PHOTO_COMPRESS_RATE = "comment_photo_compress_rate"
     private const val SEAMLESS_LENGTH = 36
     private const val DETAIL_LENGTH = 26
 
@@ -44,10 +50,16 @@ object FeedSearchBridge {
         val liveSplash = LIVE_SPLASH.equals(key)
         val splashAd = NORMAL_SPLASH_AD.equals(key) || NORMAL_SPLASH_AD_AB.equals(key)
         val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL.equals(key)
-        if (!seamless && !avatarLeft && !liveSplash && !splashAd && !splashFirstShow) return appValue
+        val commentStickerSimilar = COMMENT_STICKER_SIMILAR.equals(key)
+        if (!seamless && !avatarLeft && !liveSplash && !splashAd && !splashFirstShow &&
+            !commentStickerSimilar
+        ) {
+            return appValue
+        }
         try {
             if (seamless && FeedSearchSettings.isSearchAnimationEnabled()) return true
             if (avatarLeft && FeedSearchSettings.isProfileAvatarLeftEnabled()) return false
+            if (commentStickerSimilar && FeedSearchSettings.isCommentMediaEnabled()) return true
             if ((liveSplash || splashAd || splashFirstShow) &&
                 FeedSearchSettings.isAppStartupEnabled()
             ) {
@@ -81,7 +93,17 @@ object FeedSearchBridge {
         val jatoBuffer = FEED_JATO_QUEUE_BUFFER_OPT.equals(key)
         val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL.equals(key)
         val liteMode = EXP_LITE_MODE_CONFIG.equals(key)
-        if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode) return appValue
+        val commentPhotoPublish = COMMENT_PHOTO_PUBLISH.equals(key)
+        val commentMultiPhoto = COMMENT_MULTI_PHOTO_GROUP.equals(key)
+        val commentLivePhoto = COMMENT_ENABLE_LIVE_PHOTO.equals(key)
+        val commentUploadThreshold = COMMENT_IMAGE_UPLOAD_THRESHOLD.equals(key)
+        val commentCompressRate = COMMENT_PHOTO_COMPRESS_RATE.equals(key)
+        if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode &&
+            !commentPhotoPublish && !commentMultiPhoto && !commentLivePhoto &&
+            !commentUploadThreshold && !commentCompressRate
+        ) {
+            return appValue
+        }
         try {
             if (seamless && FeedSearchSettings.isSearchAnimationEnabled()) return 1
             if (quick && FeedSearchSettings.isSearchAnimationEnabled()) return 1
@@ -90,6 +112,13 @@ object FeedSearchBridge {
                 if (splashFirstShow) return 0
             }
             if (liteMode && FeedSearchSettings.isLiteModeEnabled()) return LITE_MODE_VALUE
+            if (FeedSearchSettings.isCommentMediaEnabled()) {
+                if (commentPhotoPublish) return 5
+                if (commentMultiPhoto) return 2
+                if (commentLivePhoto) return 1
+                if (commentUploadThreshold) return 10
+                if (commentCompressRate) return 95
+            }
             val override = flagOverride(key) ?: return appValue
             return JavaInteger.parseInt(trimAscii(override))
         } catch (_: Throwable) {

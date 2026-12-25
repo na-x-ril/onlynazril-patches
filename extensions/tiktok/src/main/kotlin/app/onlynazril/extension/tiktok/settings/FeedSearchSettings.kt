@@ -15,6 +15,7 @@ object FeedSearchSettings {
     private const val KEY_AVATAR_LEFT = "profile_avatar_left"
     private const val KEY_APP_STARTUP = "improve_app_startup_enabled"
     private const val KEY_LITE_MODE = "lite_mode_startup_enabled"
+    private const val KEY_COMMENT_MEDIA = "comment_media_enabled"
 
     @Volatile
     private var searchAnimationCache: Boolean? = null
@@ -27,6 +28,9 @@ object FeedSearchSettings {
 
     @Volatile
     private var liteModeCache: Boolean? = null
+
+    @Volatile
+    private var commentMediaCache: Boolean? = null
 
     @JvmStatic
     fun isHidden(ctx: Context?): Boolean {
@@ -175,6 +179,36 @@ object FeedSearchSettings {
     @JvmStatic
     fun invalidateLiteMode() {
         liteModeCache = null
+    }
+
+    /** Whether TikTok's comment photo, live photo, multi-photo and sticker flags are forced. */
+    @JvmStatic
+    fun isCommentMediaEnabled(ctx: Context?): Boolean {
+        if (ctx == null) return false
+        return prefs(ctx).getBoolean(KEY_COMMENT_MEDIA, false)
+    }
+
+    /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
+    @JvmStatic
+    fun isCommentMediaEnabled(): Boolean {
+        val cached = commentMediaCache
+        if (cached != null) return cached
+        val ctx = HandleSettings.appContext() ?: return false
+        val loaded = prefs(ctx).getBoolean(KEY_COMMENT_MEDIA, false)
+        commentMediaCache = loaded
+        return loaded
+    }
+
+    @JvmStatic
+    fun setCommentMediaEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        commentMediaCache = value
+        prefs(ctx).edit().putBoolean(KEY_COMMENT_MEDIA, value).apply()
+    }
+
+    @JvmStatic
+    fun invalidateCommentMedia() {
+        commentMediaCache = null
     }
 
     private fun prefs(ctx: Context): SharedPreferences =

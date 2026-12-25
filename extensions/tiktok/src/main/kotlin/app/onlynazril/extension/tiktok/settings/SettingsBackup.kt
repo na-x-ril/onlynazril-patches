@@ -230,6 +230,7 @@ object SettingsBackup {
         root.put("profile_avatar_left", FeedSearchSettings.isProfileAvatarLeftEnabled(context))
         root.put("improve_app_startup_enabled", FeedSearchSettings.isAppStartupEnabled(context))
         root.put("lite_mode_startup_enabled", FeedSearchSettings.isLiteModeEnabled(context))
+        root.put("comment_media_enabled", FeedSearchSettings.isCommentMediaEnabled(context))
         root.put("tweaks_hold_tab", HoldTweaksSettings.target(context))
         root.put("copy_handle_on_hold", HandleSettings.isCopyOnHoldEnabled(context))
 
@@ -471,6 +472,12 @@ object SettingsBackup {
                 FeedSearchSettings.setLiteModeEnabled(
                     context,
                     root.optBoolean("lite_mode_startup_enabled"),
+                )
+            }
+            if (root.has("comment_media_enabled")) {
+                FeedSearchSettings.setCommentMediaEnabled(
+                    context,
+                    root.optBoolean("comment_media_enabled"),
                 )
             }
             if (root.has("tweaks_hold_tab")) {

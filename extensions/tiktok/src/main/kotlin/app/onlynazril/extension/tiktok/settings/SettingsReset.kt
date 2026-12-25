@@ -28,6 +28,7 @@ object SettingsReset {
         FeedSearchSettings.invalidateProfileAvatarLeft()
         FeedSearchSettings.invalidateAppStartup()
         FeedSearchSettings.invalidateLiteMode()
+        FeedSearchSettings.invalidateCommentMedia()
 
         val prefs: SharedPreferences = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val asked = prefs.contains(KEY_INSTALL)
