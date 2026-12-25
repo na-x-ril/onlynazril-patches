@@ -16,6 +16,7 @@ object FeedSearchSettings {
     private const val KEY_APP_STARTUP = "improve_app_startup_enabled"
     private const val KEY_LITE_MODE = "lite_mode_startup_enabled"
     private const val KEY_COMMENT_MEDIA = "comment_media_enabled"
+    private const val KEY_SPEED_3X = "speed_3x_enabled"
 
     @Volatile
     private var searchAnimationCache: Boolean? = null
@@ -31,6 +32,9 @@ object FeedSearchSettings {
 
     @Volatile
     private var commentMediaCache: Boolean? = null
+
+    @Volatile
+    private var speed3xCache: Boolean? = null
 
     @JvmStatic
     fun isHidden(ctx: Context?): Boolean {
@@ -209,6 +213,36 @@ object FeedSearchSettings {
     @JvmStatic
     fun invalidateCommentMedia() {
         commentMediaCache = null
+    }
+
+    /** Whether TikTok's 3x speed and long-press speed-up flags are forced. */
+    @JvmStatic
+    fun isSpeed3xEnabled(ctx: Context?): Boolean {
+        if (ctx == null) return false
+        return prefs(ctx).getBoolean(KEY_SPEED_3X, false)
+    }
+
+    /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
+    @JvmStatic
+    fun isSpeed3xEnabled(): Boolean {
+        val cached = speed3xCache
+        if (cached != null) return cached
+        val ctx = HandleSettings.appContext() ?: return false
+        val loaded = prefs(ctx).getBoolean(KEY_SPEED_3X, false)
+        speed3xCache = loaded
+        return loaded
+    }
+
+    @JvmStatic
+    fun setSpeed3xEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        speed3xCache = value
+        prefs(ctx).edit().putBoolean(KEY_SPEED_3X, value).apply()
+    }
+
+    @JvmStatic
+    fun invalidateSpeed3x() {
+        speed3xCache = null
     }
 
     private fun prefs(ctx: Context): SharedPreferences =

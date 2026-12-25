@@ -1557,6 +1557,24 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
+                "3x playback speed",
+                "Forces TikTok's 3x speed and long-press speed-up flags. Off by default; "
+                    + "takes effect after a restart.",
+                toggle(
+                    context,
+                    FeedSearchSettings.isSpeed3xEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedSearchSettings.setSpeed3xEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
                 "Improve search animation",
                 "Open videos from search results with a smoother, or quicker transition.",
                 toggle(

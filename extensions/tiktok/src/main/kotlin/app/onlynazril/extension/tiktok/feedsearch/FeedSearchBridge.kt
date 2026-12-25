@@ -27,6 +27,9 @@ object FeedSearchBridge {
     private const val COMMENT_ENABLE_LIVE_PHOTO = "comment_enable_live_photo"
     private const val COMMENT_IMAGE_UPLOAD_THRESHOLD = "comment_image_upload_threshold"
     private const val COMMENT_PHOTO_COMPRESS_RATE = "comment_photo_compress_rate"
+    private const val FEED_SUPPORT_3X_SPEED = "feed_support_3x_speed"
+    private const val LONG_PRESS_SPEED_UP_ENABLE = "long_press_speed_up_enable"
+    private const val LONG_PRESS_SPEED_UP_LOCK = "long_press_speed_up_lock"
     private const val SEAMLESS_LENGTH = 36
     private const val DETAIL_LENGTH = 26
 
@@ -51,8 +54,10 @@ object FeedSearchBridge {
         val splashAd = NORMAL_SPLASH_AD.equals(key) || NORMAL_SPLASH_AD_AB.equals(key)
         val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL.equals(key)
         val commentStickerSimilar = COMMENT_STICKER_SIMILAR.equals(key)
+        val speed3x = FEED_SUPPORT_3X_SPEED.equals(key) ||
+            LONG_PRESS_SPEED_UP_ENABLE.equals(key)
         if (!seamless && !avatarLeft && !liveSplash && !splashAd && !splashFirstShow &&
-            !commentStickerSimilar
+            !commentStickerSimilar && !speed3x
         ) {
             return appValue
         }
@@ -60,6 +65,7 @@ object FeedSearchBridge {
             if (seamless && FeedSearchSettings.isSearchAnimationEnabled()) return true
             if (avatarLeft && FeedSearchSettings.isProfileAvatarLeftEnabled()) return false
             if (commentStickerSimilar && FeedSearchSettings.isCommentMediaEnabled()) return true
+            if (speed3x && FeedSearchSettings.isSpeed3xEnabled()) return true
             if ((liveSplash || splashAd || splashFirstShow) &&
                 FeedSearchSettings.isAppStartupEnabled()
             ) {
@@ -98,9 +104,10 @@ object FeedSearchBridge {
         val commentLivePhoto = COMMENT_ENABLE_LIVE_PHOTO.equals(key)
         val commentUploadThreshold = COMMENT_IMAGE_UPLOAD_THRESHOLD.equals(key)
         val commentCompressRate = COMMENT_PHOTO_COMPRESS_RATE.equals(key)
+        val speedUpLock = LONG_PRESS_SPEED_UP_LOCK.equals(key)
         if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode &&
             !commentPhotoPublish && !commentMultiPhoto && !commentLivePhoto &&
-            !commentUploadThreshold && !commentCompressRate
+            !commentUploadThreshold && !commentCompressRate && !speedUpLock
         ) {
             return appValue
         }
@@ -119,6 +126,7 @@ object FeedSearchBridge {
                 if (commentUploadThreshold) return 10
                 if (commentCompressRate) return 95
             }
+            if (speedUpLock && FeedSearchSettings.isSpeed3xEnabled()) return 120
             val override = flagOverride(key) ?: return appValue
             return JavaInteger.parseInt(trimAscii(override))
         } catch (_: Throwable) {

@@ -231,6 +231,7 @@ object SettingsBackup {
         root.put("improve_app_startup_enabled", FeedSearchSettings.isAppStartupEnabled(context))
         root.put("lite_mode_startup_enabled", FeedSearchSettings.isLiteModeEnabled(context))
         root.put("comment_media_enabled", FeedSearchSettings.isCommentMediaEnabled(context))
+        root.put("speed_3x_enabled", FeedSearchSettings.isSpeed3xEnabled(context))
         root.put("tweaks_hold_tab", HoldTweaksSettings.target(context))
         root.put("copy_handle_on_hold", HandleSettings.isCopyOnHoldEnabled(context))
 
@@ -478,6 +479,12 @@ object SettingsBackup {
                 FeedSearchSettings.setCommentMediaEnabled(
                     context,
                     root.optBoolean("comment_media_enabled"),
+                )
+            }
+            if (root.has("speed_3x_enabled")) {
+                FeedSearchSettings.setSpeed3xEnabled(
+                    context,
+                    root.optBoolean("speed_3x_enabled"),
                 )
             }
             if (root.has("tweaks_hold_tab")) {
