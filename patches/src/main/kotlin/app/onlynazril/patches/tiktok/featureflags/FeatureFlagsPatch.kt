@@ -5,7 +5,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.findMutableMethodOf
@@ -185,6 +187,50 @@ internal fun findAbClasses(patch: String): List<ClassDef> {
     }
     if (found.isEmpty()) throw PatchException("$patch: TikTok's AB class was not found.")
     return found
+}
+
+/** Every boolean and int getter shape of an AB class, including the extra shapes. */
+internal fun hookBooleanAndIntGetters(
+    patch: String,
+    booleanHook: Hook,
+    intHook: Hook,
+) {
+    for (ab in findAbClasses(patch)) {
+        val mutable = mutableClassDefBy(ab.type)
+        for (method in ab.methods) {
+            val hook = when (method.returnType) {
+                "Z" -> booleanHook
+                "I" -> intHook
+                else -> continue
+            }
+            val shape = AB_SHAPES.firstOrNull { method.matches(it) }
+                ?: EXTRA_SHAPES.firstOrNull { method.matches(it) }
+                ?: extraShapeOf(method)
+                ?: continue
+            hookReturns(mutable.findMutableMethodOf(method), method, shape, hook, patch)
+        }
+    }
+}
+
+private const val SETTINGS_MANAGER = "Lcom/bytedance/ies/abmock/SettingsManager;"
+private val SETTINGS_BOOLEAN = Shape("Z", listOf("Ljava/lang/String;", "Z"), 0)
+
+/** Hooks SettingsManager's `(String, boolean) -> boolean` reader with [hook]. */
+internal fun hookSettingsManagerBoolean(patch: String, hook: Hook) {
+    val settings = classDefByOrNull(SETTINGS_MANAGER)
+        ?: throw PatchException("$patch: SettingsManager was not found.")
+    val getter = settings.methods.singleOrNull { method ->
+        method.returnType == "Z" &&
+            method.parameterTypes == listOf("Ljava/lang/String;", "Z") &&
+            method.implementation != null
+    } ?: throw PatchException("$patch: SettingsManager's boolean reader was not found.")
+    hookReturns(
+        mutableClassDefBy(settings.type).findMutableMethodOf(getter),
+        getter,
+        SETTINGS_BOOLEAN,
+        hook,
+        patch,
+    )
 }
 
 internal fun hookReturns(

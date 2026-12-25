@@ -13,12 +13,20 @@ object FeedSearchSettings {
     private const val KEY_SEAMLESS_LEGACY = "seamless_search_enabled"
     private const val KEY_QUICK_OPEN_LEGACY = "quick_video_opening_enabled"
     private const val KEY_AVATAR_LEFT = "profile_avatar_left"
+    private const val KEY_APP_STARTUP = "improve_app_startup_enabled"
+    private const val KEY_LITE_MODE = "lite_mode_startup_enabled"
 
     @Volatile
     private var searchAnimationCache: Boolean? = null
 
     @Volatile
     private var avatarLeftCache: Boolean? = null
+
+    @Volatile
+    private var appStartupCache: Boolean? = null
+
+    @Volatile
+    private var liteModeCache: Boolean? = null
 
     @JvmStatic
     fun isHidden(ctx: Context?): Boolean {
@@ -107,6 +115,66 @@ object FeedSearchSettings {
     @JvmStatic
     fun invalidateProfileAvatarLeft() {
         avatarLeftCache = null
+    }
+
+    /** Whether the startup and splash flags are forced for a faster launch. On by default. */
+    @JvmStatic
+    fun isAppStartupEnabled(ctx: Context?): Boolean {
+        if (ctx == null) return true
+        return prefs(ctx).getBoolean(KEY_APP_STARTUP, true)
+    }
+
+    /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
+    @JvmStatic
+    fun isAppStartupEnabled(): Boolean {
+        val cached = appStartupCache
+        if (cached != null) return cached
+        val ctx = HandleSettings.appContext() ?: return true
+        val loaded = prefs(ctx).getBoolean(KEY_APP_STARTUP, true)
+        appStartupCache = loaded
+        return loaded
+    }
+
+    @JvmStatic
+    fun setAppStartupEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        appStartupCache = value
+        prefs(ctx).edit().putBoolean(KEY_APP_STARTUP, value).apply()
+    }
+
+    @JvmStatic
+    fun invalidateAppStartup() {
+        appStartupCache = null
+    }
+
+    /** Whether exp_lite_mode_config is forced to 511. Off by default. */
+    @JvmStatic
+    fun isLiteModeEnabled(ctx: Context?): Boolean {
+        if (ctx == null) return false
+        return prefs(ctx).getBoolean(KEY_LITE_MODE, false)
+    }
+
+    /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
+    @JvmStatic
+    fun isLiteModeEnabled(): Boolean {
+        val cached = liteModeCache
+        if (cached != null) return cached
+        val ctx = HandleSettings.appContext() ?: return false
+        val loaded = prefs(ctx).getBoolean(KEY_LITE_MODE, false)
+        liteModeCache = loaded
+        return loaded
+    }
+
+    @JvmStatic
+    fun setLiteModeEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        liteModeCache = value
+        prefs(ctx).edit().putBoolean(KEY_LITE_MODE, value).apply()
+    }
+
+    @JvmStatic
+    fun invalidateLiteMode() {
+        liteModeCache = null
     }
 
     private fun prefs(ctx: Context): SharedPreferences =

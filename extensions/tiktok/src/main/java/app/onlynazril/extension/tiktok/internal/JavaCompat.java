@@ -2,6 +2,8 @@ package app.onlynazril.extension.tiktok.internal;
 
 import java.util.List;
 
+import app.onlynazril.extension.tiktok.settings.FeedSearchSettings;
+
 /** Java-only helpers so the extension never links Kotlin stdlib helpers. */
 public final class JavaCompat {
     private JavaCompat() {}
@@ -34,5 +36,13 @@ public final class JavaCompat {
     @SuppressWarnings("unchecked")
     public static void removeAt(Object list, int index) {
         if (list instanceof List) ((List<Object>) list).remove(index);
+    }
+
+    public static Boolean forceLiveSplash(Boolean appValue) {
+        return FeedSearchSettings.isAppStartupEnabled() ? Boolean.FALSE : appValue;
+    }
+
+    public static Integer forceSplashFirstShow(Integer appValue) {
+        return FeedSearchSettings.isAppStartupEnabled() ? Integer.valueOf(0) : appValue;
     }
 }

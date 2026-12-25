@@ -1502,6 +1502,43 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
+                "Improve app startup",
+                "Forces the startup and splash flags: skips the live splash and splash ads, "
+                    + "and enables the feed queue buffer optimization. Takes effect after a restart.",
+                toggle(
+                    context,
+                    FeedSearchSettings.isAppStartupEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedSearchSettings.setAppStartupEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
+                "Lite mode startup boost",
+                "Forces exp_lite_mode_config=511, enabling every TikTok lite mode downgrade. "
+                    + "May speed cold start and background tasks, but can hide or simplify app "
+                    + "features. Off by default; takes effect after a restart.",
+                toggle(
+                    context,
+                    FeedSearchSettings.isLiteModeEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedSearchSettings.setLiteModeEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
                 "Improve search animation",
                 "Open videos from search results with a smoother, or quicker transition.",
                 toggle(
