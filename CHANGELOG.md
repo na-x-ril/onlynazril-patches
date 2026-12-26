@@ -1,3 +1,12 @@
+## [1.9.0-dev.5](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **release:** require uppercase GH- issue prefix ([7f9e432](https://github.com/na-x-ril/onlynazril-patches/commit/7f9e432ac9eef30009942787c8f4659f15d0d5eb))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
 ## [1.9.0-dev.4](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.3...v1.9.0-dev.4) (2026-12-26)
 
 ### 🐛 Bug Fixes
