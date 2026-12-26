@@ -82,15 +82,15 @@ object FeedSearchBridge {
         val seamless = key.length == SEAMLESS_LENGTH && SEAMLESS_SEARCH.equals(key)
         val profileLeftTrue = PROFILE_LEFT_SECOND_LINE.equals(key) ||
             PROFILE_LEFT_ADVANCE_STYLE.equals(key) ||
-            PROFILE_LEFT_AVATAR_AT_RIGHT.equals(key) ||
             PROFILE_LEFT_AVATAR_OPT.equals(key) ||
             PROFILE_LEFT_BIO_STYLE.equals(key) ||
             PROFILE_LEFT_CTA_STYLE.equals(key) ||
-            PROFILE_LEFT_RELATION_FONT.equals(key) ||
+            PROFILE_LEFT_RELATION_FONT.equals(key)
+        val profileLeftFalse = PROFILE_LEFT_AVATAR_AT_RIGHT.equals(key) ||
             PROFILE_LEFT_LARGE_FONT.equals(key) ||
             PROFILE_LEFT_NICKNAME.equals(key) ||
+            PROFILE_LEFT_NICKNAME_V2.equals(key) ||
             PROFILE_LEFT_NICKNAME_WORDBREAK.equals(key)
-        val profileLeftFalse = PROFILE_LEFT_NICKNAME_V2.equals(key)
         val liveSplash = LIVE_SPLASH.equals(key)
         val splashAd = NORMAL_SPLASH_AD.equals(key) || NORMAL_SPLASH_AD_AB.equals(key)
         val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL.equals(key)
