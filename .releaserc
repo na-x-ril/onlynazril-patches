@@ -22,7 +22,8 @@
         "@semantic-release/release-notes-generator", {
         "preset": "conventionalcommits",
         "parserOpts": {
-            "issuePrefixes": ["GH-"]
+            "issuePrefixes": ["GH-"],
+            "issuePrefixesCaseSensitive": true
         },
         "presetConfig": {
             "types": [

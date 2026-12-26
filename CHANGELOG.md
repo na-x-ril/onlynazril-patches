@@ -12,7 +12,7 @@
 * **TikTok - More tweaks:** add 3x playback speed setting ([67a7a42](https://github.com/na-x-ril/onlynazril-patches/commit/67a7a42f597142e02ccd54b4c8aa405f3f2eacf4))
 * **TikTok - More tweaks:** add background and PiP playback setting ([88c9fd6](https://github.com/na-x-ril/onlynazril-patches/commit/88c9fd60f2ec1ccc562ddaaa095b093a5351d0b2))
 * **TikTok - More tweaks:** add comment media setting ([4eb7a11](https://github.com/na-x-ril/onlynazril-patches/commit/4eb7a116579a502bf5516b378f38c790643188ea))
-* **TikTok - More tweaks:** add HD creator upload setting ([a856fe7](https://github.com/na-x-ril/onlynazril-patches/commit/a856fe7937172c20d606c11a557fe248973c21d0)), closes [high-quality](https://github.com/na-x-ril/hi/issues/quality)
+* **TikTok - More tweaks:** add HD creator upload setting ([a856fe7](https://github.com/na-x-ril/onlynazril-patches/commit/a856fe7937172c20d606c11a557fe248973c21d0))
 * **TikTok - More tweaks:** add startup flag controls ([5a2d2fd](https://github.com/na-x-ril/onlynazril-patches/commit/5a2d2fd92e4690785e7d546ea7b69dd65717239f))
 * **TikTok - More tweaks:** force full profile left alignment flags ([51e54f8](https://github.com/na-x-ril/onlynazril-patches/commit/51e54f8753a55032288752e9680b742492afdf56))
 * **TikTok:** fuzzy search tweaks and feature flags ([c9afde8](https://github.com/na-x-ril/onlynazril-patches/commit/c9afde89403d0d275521c827e875335ab1400ec4))
