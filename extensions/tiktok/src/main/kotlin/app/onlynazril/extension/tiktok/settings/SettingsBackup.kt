@@ -233,6 +233,7 @@ object SettingsBackup {
         root.put("comment_media_enabled", FeedSearchSettings.isCommentMediaEnabled(context))
         root.put("speed_3x_enabled", FeedSearchSettings.isSpeed3xEnabled(context))
         root.put("background_play_enabled", FeedSearchSettings.isBackgroundPlayEnabled(context))
+        root.put("creator_hd_enabled", FeedSearchSettings.isCreatorHdEnabled(context))
         root.put("tweaks_hold_tab", HoldTweaksSettings.target(context))
         root.put("copy_handle_on_hold", HandleSettings.isCopyOnHoldEnabled(context))
 
@@ -492,6 +493,12 @@ object SettingsBackup {
                 FeedSearchSettings.setBackgroundPlayEnabled(
                     context,
                     root.optBoolean("background_play_enabled"),
+                )
+            }
+            if (root.has("creator_hd_enabled")) {
+                FeedSearchSettings.setCreatorHdEnabled(
+                    context,
+                    root.optBoolean("creator_hd_enabled"),
                 )
             }
             if (root.has("tweaks_hold_tab")) {

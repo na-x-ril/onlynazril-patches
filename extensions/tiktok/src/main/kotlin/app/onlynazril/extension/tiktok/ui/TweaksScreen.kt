@@ -1594,6 +1594,25 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
+                "HD and 4K creator upload",
+                "Forces HD/4K import and recording, high-quality video, long video, auto captions "
+                    + "and direct source upload flags. Larger files and uploads may be heavier. "
+                    + "Off by default; takes effect after a restart.",
+                toggle(
+                    context,
+                    FeedSearchSettings.isCreatorHdEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedSearchSettings.setCreatorHdEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
                 "Improve search animation",
                 "Open videos from search results with a smoother, or quicker transition.",
                 toggle(

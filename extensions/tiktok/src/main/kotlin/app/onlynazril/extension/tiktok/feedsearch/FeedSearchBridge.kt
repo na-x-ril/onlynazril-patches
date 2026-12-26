@@ -51,6 +51,16 @@ object FeedSearchBridge {
     private const val BACKGROUND_PLAY_ENABLE = "background_play_enable"
     private const val ENABLE_PIP_FEED = "enable_pip_feed"
     private const val ENABLE_PIP_FEED_PAD = "enable_pip_feed_pad"
+    private const val AVTOOLS_HD_IMPORT = "avtools_enable_hd_import_resolution"
+    private const val AVTOOLS_HD_RECORD = "avtools_enable_hd_record_resolution"
+    private const val ENABLE_4K_IMPORT = "enable_4k_import_benchmark"
+    private const val ENABLE_HIGH_QUALITY_VIDEO = "enable_high_quality_video"
+    private const val DEFAULT_OPEN_HD_SWITCH = "enable_default_open_hd_video_switch"
+    private const val ALLOW_LONG_VIDEO = "allow_long_video"
+    private const val STUDIO_AUTO_CAPTIONS = "studio_enable_auto_captions"
+    private const val STUDIO_UPLOAD_SOURCE_DIRECT = "studio_enable_upload_source_file_directly"
+    private const val HIGH_QUALITY_VIDEO_INDEX = "high_quality_compile_video_size_index"
+    private const val CT_AI_CAPTION = "ct_ai_caption"
     private const val SEAMLESS_LENGTH = 36
     private const val DETAIL_LENGTH = 26
 
@@ -87,8 +97,16 @@ object FeedSearchBridge {
         val commentStickerSimilar = COMMENT_STICKER_SIMILAR.equals(key)
         val speed3x = FEED_SUPPORT_3X_SPEED.equals(key) ||
             LONG_PRESS_SPEED_UP_ENABLE.equals(key)
+        val creatorHd = AVTOOLS_HD_IMPORT.equals(key) ||
+            AVTOOLS_HD_RECORD.equals(key) ||
+            ENABLE_4K_IMPORT.equals(key) ||
+            ENABLE_HIGH_QUALITY_VIDEO.equals(key) ||
+            DEFAULT_OPEN_HD_SWITCH.equals(key) ||
+            ALLOW_LONG_VIDEO.equals(key) ||
+            STUDIO_AUTO_CAPTIONS.equals(key) ||
+            STUDIO_UPLOAD_SOURCE_DIRECT.equals(key)
         if (!seamless && !profileLeftTrue && !profileLeftFalse && !liveSplash && !splashAd &&
-            !splashFirstShow && !commentStickerSimilar && !speed3x
+            !splashFirstShow && !commentStickerSimilar && !speed3x && !creatorHd
         ) {
             return appValue
         }
@@ -100,6 +118,7 @@ object FeedSearchBridge {
             }
             if (commentStickerSimilar && FeedSearchSettings.isCommentMediaEnabled()) return true
             if (speed3x && FeedSearchSettings.isSpeed3xEnabled()) return true
+            if (creatorHd && FeedSearchSettings.isCreatorHdEnabled()) return true
             if ((liveSplash || splashAd || splashFirstShow) &&
                 FeedSearchSettings.isAppStartupEnabled()
             ) {
@@ -149,12 +168,15 @@ object FeedSearchBridge {
         val profileLeftRecommend = PROFILE_LEFT_RECOMMEND.equals(key)
         val profileLeftSmallAvatar = PROFILE_LEFT_SMALL_AVATAR.equals(key)
         val bioStyleSymbols = BIO_STYLE_SYMBOLS.equals(key)
+        val highQualityIndex = HIGH_QUALITY_VIDEO_INDEX.equals(key)
+        val aiCaption = CT_AI_CAPTION.equals(key)
         if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode &&
             !commentPhotoPublish && !commentMultiPhoto && !commentLivePhoto &&
             !commentUploadThreshold && !commentCompressRate && !speedUpLock &&
             !backgroundPlay && !pipFeed && !pipFeedPad && !profileLeft &&
             !profileLeftAbGroup && !profileLeftMerge && !profileLeftPronouns &&
-            !profileLeftRecommend && !profileLeftSmallAvatar && !bioStyleSymbols
+            !profileLeftRecommend && !profileLeftSmallAvatar && !bioStyleSymbols &&
+            !highQualityIndex && !aiCaption
         ) {
             return appValue
         }
@@ -187,6 +209,10 @@ object FeedSearchBridge {
                 if (profileLeftRecommend) return 1
                 if (profileLeftSmallAvatar) return 0
                 if (bioStyleSymbols) return 1
+            }
+            if (FeedSearchSettings.isCreatorHdEnabled()) {
+                if (highQualityIndex) return 7
+                if (aiCaption) return 1
             }
             val override = flagOverride(key) ?: return appValue
             return JavaInteger.parseInt(trimAscii(override))

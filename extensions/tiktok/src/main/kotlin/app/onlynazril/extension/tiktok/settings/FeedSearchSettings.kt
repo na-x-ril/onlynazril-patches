@@ -18,6 +18,7 @@ object FeedSearchSettings {
     private const val KEY_COMMENT_MEDIA = "comment_media_enabled"
     private const val KEY_SPEED_3X = "speed_3x_enabled"
     private const val KEY_BACKGROUND_PLAY = "background_play_enabled"
+    private const val KEY_CREATOR_HD = "creator_hd_enabled"
 
     @Volatile
     private var searchAnimationCache: Boolean? = null
@@ -39,6 +40,9 @@ object FeedSearchSettings {
 
     @Volatile
     private var backgroundPlayCache: Boolean? = null
+
+    @Volatile
+    private var creatorHdCache: Boolean? = null
 
     @JvmStatic
     fun isHidden(ctx: Context?): Boolean {
@@ -277,6 +281,36 @@ object FeedSearchSettings {
     @JvmStatic
     fun invalidateBackgroundPlay() {
         backgroundPlayCache = null
+    }
+
+    /** Whether HD/4K import, recording and high-quality creator upload flags are forced. */
+    @JvmStatic
+    fun isCreatorHdEnabled(ctx: Context?): Boolean {
+        if (ctx == null) return false
+        return prefs(ctx).getBoolean(KEY_CREATOR_HD, false)
+    }
+
+    /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
+    @JvmStatic
+    fun isCreatorHdEnabled(): Boolean {
+        val cached = creatorHdCache
+        if (cached != null) return cached
+        val ctx = HandleSettings.appContext() ?: return false
+        val loaded = prefs(ctx).getBoolean(KEY_CREATOR_HD, false)
+        creatorHdCache = loaded
+        return loaded
+    }
+
+    @JvmStatic
+    fun setCreatorHdEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        creatorHdCache = value
+        prefs(ctx).edit().putBoolean(KEY_CREATOR_HD, value).apply()
+    }
+
+    @JvmStatic
+    fun invalidateCreatorHd() {
+        creatorHdCache = null
     }
 
     private fun prefs(ctx: Context): SharedPreferences =
