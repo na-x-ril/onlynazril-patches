@@ -216,7 +216,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private var flagType = ""
     private var flagShown = 0
     private var flagLoading = false
-    private var flagFooter: TextView? = null
+    private var flagCount: TextView? = null
     /** Shown only while an override exists, so it follows the list it clears. */
     private var flagResetRow: View? = null
     private var currentView: View? = null
@@ -266,6 +266,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagsPage = false
         flagGeneration++
         flagResults = null
+        flagCount = null
         flagResetRow = null
         searching = false
         searchGeneration++
@@ -306,6 +307,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagsPage = false
         flagGeneration++
         flagResults = null
+        flagCount = null
         flagResetRow = null
         searching = false
         searchGeneration++
@@ -1287,8 +1289,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val zoomPositionRow = RowView(
             context,
             "Vertical position",
-            "Where the fitted video or photo sits inside the player. Top is the default; " +
-                "TikTok default leaves placement to TikTok.",
+            "Where the fitted video or photo sits inside the player, clear of the status and " +
+                "navigation bars. Top is the default; TikTok default leaves placement to TikTok.",
             ChoiceAction.create(
                 context,
                 "Vertical position",
@@ -1567,24 +1569,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                     object : ToggleView.OnCheckedChangeListener {
                         override fun onCheckedChanged(checked: Boolean) {
                             FeedSearchSettings.setSpeed3xEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Background and PiP playback",
-                "Forces background audio and picture-in-picture feed flags. Off by default; "
-                    + "takes effect after a restart.",
-                toggle(
-                    context,
-                    FeedSearchSettings.isBackgroundPlayEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setBackgroundPlayEnabled(context, checked)
                         }
                     },
                 ),
@@ -2521,6 +2505,18 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         )
         page.content.addView(field, fieldParams)
 
+        val count = searchNote("")
+        count.setTextSize(Tokens.ROW_SUMMARY_SP)
+        count.setPadding(
+            Tokens.dp(context, Tokens.SPACE_4),
+            Tokens.dp(context, Tokens.SPACE_1),
+            Tokens.dp(context, Tokens.SPACE_4),
+            0,
+        )
+        count.setVisibility(View.GONE)
+        flagCount = count
+        page.content.addView(count)
+
         val results = LinearLayout(context)
         results.setOrientation(LinearLayout.VERTICAL)
         page.content.addView(
@@ -2756,7 +2752,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagQuery = query
         flagShown = 0
         flagLoading = false
-        flagFooter = null
+        flagMatches = null
+        updateFlagCount()
         results.removeAllViews()
         val entries = flagEntries()
         if (entries.isEmpty()) {
@@ -2766,6 +2763,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                     "No flag recorded yet. Use TikTok for a while, then open this page again.",
                 ),
             )
+            updateFlagCount()
             return
         }
         if (query.length > 0) results.addView(searchNote("Searching..."))
@@ -2843,7 +2841,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagMatches = matches
         flagShown = 0
         flagLoading = false
-        flagFooter = null
         results.removeAllViews()
         val needle = FuzzySearch.normalizeQuery(query)
         if (matches.isEmpty()) {
@@ -2856,6 +2853,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                     },
                 ),
             )
+            updateFlagCount()
             return
         }
         loadFlagPage(generation)
@@ -2874,13 +2872,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         if (matches == null) return
         val to = Math.min(from + FLAG_PAGE, matches.size)
         if (from >= to) {
-            updateFlagFooter()
+            updateFlagCount()
             return
-        }
-        val footer = flagFooter
-        if (footer != null) {
-            val parent = footer.parent
-            if (parent is ViewGroup) parent.removeView(footer)
         }
         flagLoading = true
         fillFlags(generation, from, to)
@@ -2921,18 +2914,17 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         } else {
             flagShown = end
             flagLoading = false
-            updateFlagFooter()
+            updateFlagCount()
         }
     }
 
-    private fun updateFlagFooter() {
-        val results = flagResults
+    private fun updateFlagCount() {
+        val count = flagCount ?: return
         val matches = flagMatches
-        if (results == null || matches == null) return
-        val existing = flagFooter
-        if (existing != null) {
-            val parent = existing.parent
-            if (parent is ViewGroup) parent.removeView(existing)
+        if (matches == null) {
+            count.setText("")
+            count.setVisibility(View.GONE)
+            return
         }
         val text: String
         if (flagShown < matches.size) {
@@ -2940,9 +2932,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         } else {
             text = matches.size.toString() + " flag" + (if (matches.size == 1) "" else "s") + "."
         }
-        val footer = searchNote(text)
-        flagFooter = footer
-        results.addView(footer)
+        count.setText(text)
+        count.setVisibility(View.VISIBLE)
     }
 
     private fun flagRow(entry: FlagEntry, refresh: Runnable): View {

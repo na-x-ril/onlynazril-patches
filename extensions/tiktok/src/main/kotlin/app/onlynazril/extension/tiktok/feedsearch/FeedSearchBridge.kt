@@ -48,9 +48,6 @@ object FeedSearchBridge {
     private const val FEED_SUPPORT_3X_SPEED = "feed_support_3x_speed"
     private const val LONG_PRESS_SPEED_UP_ENABLE = "long_press_speed_up_enable"
     private const val LONG_PRESS_SPEED_UP_LOCK = "long_press_speed_up_lock"
-    private const val BACKGROUND_PLAY_ENABLE = "background_play_enable"
-    private const val ENABLE_PIP_FEED = "enable_pip_feed"
-    private const val ENABLE_PIP_FEED_PAD = "enable_pip_feed_pad"
     private const val AVTOOLS_HD_IMPORT = "avtools_enable_hd_import_resolution"
     private const val AVTOOLS_HD_RECORD = "avtools_enable_hd_record_resolution"
     private const val ENABLE_4K_IMPORT = "enable_4k_import_benchmark"
@@ -158,9 +155,6 @@ object FeedSearchBridge {
         val commentUploadThreshold = COMMENT_IMAGE_UPLOAD_THRESHOLD.equals(key)
         val commentCompressRate = COMMENT_PHOTO_COMPRESS_RATE.equals(key)
         val speedUpLock = LONG_PRESS_SPEED_UP_LOCK.equals(key)
-        val backgroundPlay = BACKGROUND_PLAY_ENABLE.equals(key)
-        val pipFeed = ENABLE_PIP_FEED.equals(key)
-        val pipFeedPad = ENABLE_PIP_FEED_PAD.equals(key)
         val profileLeft = PROFILE_LEFT.equals(key)
         val profileLeftAbGroup = PROFILE_LEFT_AB_GROUP.equals(key)
         val profileLeftMerge = PROFILE_LEFT_AVATAR_MERGE.equals(key)
@@ -173,8 +167,7 @@ object FeedSearchBridge {
         if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode &&
             !commentPhotoPublish && !commentMultiPhoto && !commentLivePhoto &&
             !commentUploadThreshold && !commentCompressRate && !speedUpLock &&
-            !backgroundPlay && !pipFeed && !pipFeedPad && !profileLeft &&
-            !profileLeftAbGroup && !profileLeftMerge && !profileLeftPronouns &&
+            !profileLeft && !profileLeftAbGroup && !profileLeftMerge && !profileLeftPronouns &&
             !profileLeftRecommend && !profileLeftSmallAvatar && !bioStyleSymbols &&
             !highQualityIndex && !aiCaption
         ) {
@@ -196,11 +189,6 @@ object FeedSearchBridge {
                 if (commentCompressRate) return 95
             }
             if (speedUpLock && FeedSearchSettings.isSpeed3xEnabled()) return 120
-            if (FeedSearchSettings.isBackgroundPlayEnabled()) {
-                if (backgroundPlay) return 2
-                if (pipFeed) return 1
-                if (pipFeedPad) return 1
-            }
             if (FeedSearchSettings.isProfileAvatarLeftEnabled()) {
                 if (profileLeft) return 1
                 if (profileLeftAbGroup) return 11

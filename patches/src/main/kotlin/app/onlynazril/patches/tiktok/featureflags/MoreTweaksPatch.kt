@@ -33,7 +33,7 @@ val tiktokMoreTweaksPatch = bytecodePatch(
     name = PATCH,
     description = "Adds extra tweaks backed by TikTok's feature flags: avatar alignment on the " +
         "left, a shorter video-opening transition, the smoother search transition, faster " +
-        "startup/splash, comment media, 3x playback, background playback, creator HD upload "
+        "startup/splash, comment media, 3x playback, creator HD upload "
         + "and an optional Lite mode startup boost.",
     default = true,
 ) {

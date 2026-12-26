@@ -1,5 +1,12 @@
 group = "app.onlynazril"
 
+kotlin {
+    compilerOptions {
+        // Morphe 2.9 still carries the older patch and bytecode helpers used across this module.
+        freeCompilerArgs.add("-Xwarning-level=DEPRECATION:disabled")
+    }
+}
+
 patches {
     about {
         name = "onlynazril Patches"

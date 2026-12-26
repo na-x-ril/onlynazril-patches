@@ -161,7 +161,7 @@ val tiktokFeedFilterPatch = bytecodePatch(
         // what hides the loader and shows the error view, so while a retry is being scheduled the
         // success notification is skipped and the loading state stays up until the next page.
         var notifyHooks = 0
-        superclassChain(pagerType!!).mapNotNull { classDefByOrNull(it) }
+        superclassChain(pagerType).mapNotNull { classDefByOrNull(it) }
             .flatMap { it.methods.asSequence() }
             .filter { method ->
                 method.name == "handleMsg" &&
