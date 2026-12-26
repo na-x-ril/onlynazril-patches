@@ -1,4 +1,4 @@
-# 👋🧩 onlynazril Patches
+# 👋🧩 Onlynazril Patches
 
 > Development resumed for the Morphe runtime. The last stable release is still
 > v1.8.0 under Releases. Reseam development continues in
@@ -83,7 +83,7 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 
 ## 📜 License
 
-onlynazril Patches are licensed under the [GNU General Public License v3.0](LICENSE).
+Onlynazril Patches are licensed under the [GNU General Public License v3.0](LICENSE).
 
 Files under `patches/src/main/kotlin/app/morphe/` are derived from other GPLv3 projects and keep
 their own headers; the additional terms are in [NOTICE](NOTICE).

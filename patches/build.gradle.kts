@@ -9,7 +9,7 @@ kotlin {
 
 patches {
     about {
-        name = "onlynazril Patches"
+        name = "Onlynazril Patches"
         description = "Personal patch collection for apps I use: labels on names, and the details apps leave out."
         source = "https://github.com/na-x-ril/onlynazril-patches"
         author = "na-x-ril"
