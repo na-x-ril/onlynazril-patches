@@ -1486,7 +1486,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             RowView(
                 context,
                 "Avatar on the left",
-                "Forces the profile header to place the picture and the info block on the left.",
+                "Forces the full profile left-alignment flag set so the picture and info block "
+                    + "stay on the left.",
                 toggle(
                     context,
                     FeedSearchSettings.isProfileAvatarLeftEnabled(context),

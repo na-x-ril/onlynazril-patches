@@ -23,7 +23,7 @@ private const val SPLASH_FIRST_SHOW_KEY = "is_enable_splash_first_show_retrieval
 /**
  * Extra tweaks that work by changing TikTok's own feature flags.
  *
- * Currently this forces avatar alignment on the left, the search transition flags, the startup
+ * Currently this forces the full profile-left layout flags, the search transition flags, the startup
  * and splash flags, and optionally TikTok's lite mode config. Every boolean and int getter shape
  * of the AB class is hooked, plus the SettingsManager boolean reader and the two IESSettingsProxy
  * object getters used by live splash and splash first-show retrieval.

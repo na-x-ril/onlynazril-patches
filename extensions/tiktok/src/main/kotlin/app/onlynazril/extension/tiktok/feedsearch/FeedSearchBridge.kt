@@ -13,7 +13,25 @@ import app.onlynazril.extension.tiktok.settings.overrideFor as flagOverride
 object FeedSearchBridge {
     private const val SEAMLESS_SEARCH = "search_detail_seamless_transition_v1"
     private const val DETAIL_TRANSITION = "detail_saf_transition_anim"
-    private const val AVATAR_LEFT = "profile_left_align_avatar_at_right_opt"
+    private const val PROFILE_LEFT = "profile_left_align"
+    private const val PROFILE_LEFT_AB_GROUP = "profile_left_align_ab_group"
+    private const val PROFILE_LEFT_AVATAR_MERGE = "profile_left_align_avatar_and_info_merge"
+    private const val PROFILE_LEFT_PRONOUNS = "profile_left_align_pronouns"
+    private const val PROFILE_LEFT_RECOMMEND = "profile_left_align_recommend_card"
+    private const val PROFILE_LEFT_SMALL_AVATAR = "profile_left_align_small_avatar"
+    private const val BIO_STYLE_SYMBOLS = "bio_style_symbols"
+    private const val PROFILE_LEFT_SECOND_LINE = "enable_profile_left_align_second_line_two_lines_show"
+    private const val PROFILE_LEFT_ADVANCE_STYLE = "profile_left_align_advance_feature_style_opt"
+    private const val PROFILE_LEFT_AVATAR_AT_RIGHT = "profile_left_align_avatar_at_right_opt"
+    private const val PROFILE_LEFT_AVATAR_OPT = "profile_left_align_avatar_opt"
+    private const val PROFILE_LEFT_BIO_STYLE = "profile_left_align_bio_style_opt"
+    private const val PROFILE_LEFT_CTA_STYLE = "profile_left_align_cta_style_opt"
+    private const val PROFILE_LEFT_RELATION_FONT = "profile_left_align_relation_info_font_size_opt"
+    private const val PROFILE_LEFT_LARGE_FONT = "profile_left_align_right_avatar_large_font_opt"
+    private const val PROFILE_LEFT_NICKNAME = "profile_left_align_right_avatar_nickname_opt"
+    private const val PROFILE_LEFT_NICKNAME_V2 = "profile_left_align_right_avatar_nickname_opt_v2"
+    private const val PROFILE_LEFT_NICKNAME_WORDBREAK =
+        "profile_left_align_right_avatar_nickname_wordbreak_opt"
     private const val LIVE_SPLASH = "enable_live_splash"
     private const val NORMAL_SPLASH_AD = "enable_normal_splash_ad"
     private const val NORMAL_SPLASH_AD_AB = "enable_normal_splash_ad_ab"
@@ -52,21 +70,34 @@ object FeedSearchBridge {
     fun moreTweaksBoolean(key: String?, appValue: Boolean): Boolean {
         if (key == null) return appValue
         val seamless = key.length == SEAMLESS_LENGTH && SEAMLESS_SEARCH.equals(key)
-        val avatarLeft = AVATAR_LEFT.equals(key)
+        val profileLeftTrue = PROFILE_LEFT_SECOND_LINE.equals(key) ||
+            PROFILE_LEFT_ADVANCE_STYLE.equals(key) ||
+            PROFILE_LEFT_AVATAR_AT_RIGHT.equals(key) ||
+            PROFILE_LEFT_AVATAR_OPT.equals(key) ||
+            PROFILE_LEFT_BIO_STYLE.equals(key) ||
+            PROFILE_LEFT_CTA_STYLE.equals(key) ||
+            PROFILE_LEFT_RELATION_FONT.equals(key) ||
+            PROFILE_LEFT_LARGE_FONT.equals(key) ||
+            PROFILE_LEFT_NICKNAME.equals(key) ||
+            PROFILE_LEFT_NICKNAME_WORDBREAK.equals(key)
+        val profileLeftFalse = PROFILE_LEFT_NICKNAME_V2.equals(key)
         val liveSplash = LIVE_SPLASH.equals(key)
         val splashAd = NORMAL_SPLASH_AD.equals(key) || NORMAL_SPLASH_AD_AB.equals(key)
         val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL.equals(key)
         val commentStickerSimilar = COMMENT_STICKER_SIMILAR.equals(key)
         val speed3x = FEED_SUPPORT_3X_SPEED.equals(key) ||
             LONG_PRESS_SPEED_UP_ENABLE.equals(key)
-        if (!seamless && !avatarLeft && !liveSplash && !splashAd && !splashFirstShow &&
-            !commentStickerSimilar && !speed3x
+        if (!seamless && !profileLeftTrue && !profileLeftFalse && !liveSplash && !splashAd &&
+            !splashFirstShow && !commentStickerSimilar && !speed3x
         ) {
             return appValue
         }
         try {
             if (seamless && FeedSearchSettings.isSearchAnimationEnabled()) return true
-            if (avatarLeft && FeedSearchSettings.isProfileAvatarLeftEnabled()) return false
+            if (FeedSearchSettings.isProfileAvatarLeftEnabled()) {
+                if (profileLeftTrue) return true
+                if (profileLeftFalse) return false
+            }
             if (commentStickerSimilar && FeedSearchSettings.isCommentMediaEnabled()) return true
             if (speed3x && FeedSearchSettings.isSpeed3xEnabled()) return true
             if ((liveSplash || splashAd || splashFirstShow) &&
@@ -111,10 +142,19 @@ object FeedSearchBridge {
         val backgroundPlay = BACKGROUND_PLAY_ENABLE.equals(key)
         val pipFeed = ENABLE_PIP_FEED.equals(key)
         val pipFeedPad = ENABLE_PIP_FEED_PAD.equals(key)
+        val profileLeft = PROFILE_LEFT.equals(key)
+        val profileLeftAbGroup = PROFILE_LEFT_AB_GROUP.equals(key)
+        val profileLeftMerge = PROFILE_LEFT_AVATAR_MERGE.equals(key)
+        val profileLeftPronouns = PROFILE_LEFT_PRONOUNS.equals(key)
+        val profileLeftRecommend = PROFILE_LEFT_RECOMMEND.equals(key)
+        val profileLeftSmallAvatar = PROFILE_LEFT_SMALL_AVATAR.equals(key)
+        val bioStyleSymbols = BIO_STYLE_SYMBOLS.equals(key)
         if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode &&
             !commentPhotoPublish && !commentMultiPhoto && !commentLivePhoto &&
             !commentUploadThreshold && !commentCompressRate && !speedUpLock &&
-            !backgroundPlay && !pipFeed && !pipFeedPad
+            !backgroundPlay && !pipFeed && !pipFeedPad && !profileLeft &&
+            !profileLeftAbGroup && !profileLeftMerge && !profileLeftPronouns &&
+            !profileLeftRecommend && !profileLeftSmallAvatar && !bioStyleSymbols
         ) {
             return appValue
         }
@@ -138,6 +178,15 @@ object FeedSearchBridge {
                 if (backgroundPlay) return 2
                 if (pipFeed) return 1
                 if (pipFeedPad) return 1
+            }
+            if (FeedSearchSettings.isProfileAvatarLeftEnabled()) {
+                if (profileLeft) return 1
+                if (profileLeftAbGroup) return 11
+                if (profileLeftMerge) return 1
+                if (profileLeftPronouns) return 1
+                if (profileLeftRecommend) return 1
+                if (profileLeftSmallAvatar) return 0
+                if (bioStyleSymbols) return 1
             }
             val override = flagOverride(key) ?: return appValue
             return JavaInteger.parseInt(trimAscii(override))
