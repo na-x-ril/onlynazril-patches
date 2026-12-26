@@ -126,18 +126,24 @@ val tiktokHandlePatch = bytecodePatch(
     extendWith("extensions/tiktok.mpe")
 
     execute {
-        // Every comment bind marks the surface, including both onBindItemView overloads. A missed
-        // marker makes every comment name fall back to the stack walk and drops frames on scroll.
-        val commentBinds = CommentCellBindFingerprint.matchAll()
-        if (commentBinds.isEmpty()) {
-            throw PatchException("Handle: no comment bind method was found.")
-        }
-        for (match in commentBinds) {
-            val bind = match.method
-            bind.addInstructions(0, "invoke-static {}, $BIND_BRIDGE->enterComments()V")
-            for (index in bind.returnIndexesDescending("Handle", Opcode.RETURN_VOID)) {
-                bind.injectBeforeReturn(index, "invoke-static {}, $BIND_BRIDGE->leaveComments()V")
+        // Every comment bind marks the surface, including both onBindItemView overloads and the
+        // secondary comment cells. A missed marker makes every comment name fall back to the
+        // stack walk and drops frames on scroll.
+        val commentBindFingerprints = listOf(CommentCellBindFingerprint) + OtherCommentBindFingerprints
+        var commentBindCount = 0
+        for (fingerprint in commentBindFingerprints) {
+            val matches = fingerprint.matchAll()
+            for (match in matches) {
+                commentBindCount++
+                val bind = match.method
+                bind.addInstructions(0, "invoke-static {}, $BIND_BRIDGE->enterComments()V")
+                for (index in bind.returnIndexesDescending("Handle", Opcode.RETURN_VOID)) {
+                    bind.injectBeforeReturn(index, "invoke-static {}, $BIND_BRIDGE->leaveComments()V")
+                }
             }
+        }
+        if (commentBindCount == 0) {
+            throw PatchException("Handle: no comment bind method was found.")
         }
 
         // Comments and the DM tag are detected from the class on the stack, not from a hook on
@@ -167,6 +173,18 @@ val tiktokHandlePatch = bytecodePatch(
         AuthorInfoItemFingerprint.method.injectVoidBeforeReturns(
             "invoke-static {}, $BIND_BRIDGE->leaveFeed()V",
         )
+        // The item renderer is only one of the header's entry points. The nickname renderers read
+        // User.getNickname() themselves, so they carry the same marker to avoid a stack walk for
+        // every name read on feed bind.
+        val feedNameMethods = AuthorInfoNameFingerprint.matchAll()
+        if (feedNameMethods.isEmpty()) {
+            throw PatchException("Handle: no feed nickname renderer was found.")
+        }
+        for (match in feedNameMethods) {
+            val renderer = match.method
+            renderer.addInstructions(0, "invoke-static {}, $BIND_BRIDGE->enterFeed()V")
+            renderer.injectVoidBeforeReturns("invoke-static {}, $BIND_BRIDGE->leaveFeed()V")
+        }
 
         // A comment's time goes on the comment's own time view, the way the feed's goes on the
         // post time: that view is already dimmer than the name and sits clear of it, so the region

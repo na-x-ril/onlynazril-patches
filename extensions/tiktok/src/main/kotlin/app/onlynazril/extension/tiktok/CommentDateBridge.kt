@@ -28,6 +28,14 @@ object CommentDateBridge {
                 report("comments surface off")
                 return
             }
+            val showTime = HandleSettings.timeOn(Surfaces.COMMENTS)
+            val showRegion = HandleSettings.regionOn(Surfaces.COMMENTS)
+            val copyEnabled = timeView != null && HandleSettings.isCopyOnHoldEnabled(timeView.context)
+            if (!showTime && !showRegion && !copyEnabled && !HandleSettings.isEnabled()) {
+                strip(timeView)
+                report("time, region, handle and copy switches off")
+                return
+            }
             var nickname: String? = null
             var handle: String? = null
             var author: Any? = null
@@ -51,11 +59,9 @@ object CommentDateBridge {
                     Reflect.string(comment, "getReplyToReplyCommentId", "replyToReplyId"),
                 )
             }
-            if (comment != null && timeView != null) {
+            if (comment != null && timeView != null && copyEnabled) {
                 HandleCopy.watchNear(timeView, nickname, handle)
             }
-            val showTime = HandleSettings.timeOn(Surfaces.COMMENTS)
-            val showRegion = HandleSettings.regionOn(Surfaces.COMMENTS)
             if (!showTime && !showRegion) {
                 strip(timeView)
                 report("time and region switches off")

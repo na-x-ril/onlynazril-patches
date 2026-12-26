@@ -35,6 +35,8 @@ object HandleCopy {
     private const val NORMALIZE_TAG = 0x7f0f9992
     private const val ROW_NAME_TAG = 0x7f0f9991
     private const val ROOT_TAG = 0x7f0f9996
+    private const val CELL_NAME_TAG = 0x7f0f9990
+    private const val RETRY_TAG = 0x7f0f998f
     private const val HELD_ALPHA = 0.55f
     private const val MAX_FRAMES = 12
 
@@ -52,7 +54,7 @@ object HandleCopy {
         val action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
             suppressCellGesture = false
-            var name = findTagged(root)
+            var name = taggedName(root)
             if (name == null || !name.isShown) name = visibleName()
             if (name != null && name.isShown) {
                 val pad = JavaMath.round(24f * name.resources.displayMetrics.density)
@@ -74,7 +76,7 @@ object HandleCopy {
                 }
             }
         } else if (suppressCellGesture && action == MotionEvent.ACTION_MOVE) {
-            val name = findTagged(root)
+            val name = taggedName(root)
             val slop = if (name == null) {
                 0f
             } else {
@@ -91,6 +93,34 @@ object HandleCopy {
             suppressCellGesture = false
         }
         return blocked
+    }
+
+    private fun taggedName(root: View?): View? {
+        if (root == null) return null
+        val cached = root.getTag(CELL_NAME_TAG)
+        if (cached is WeakReference<*>) {
+            val value = cached.get()
+            if (value is View && value.getTag(LISTENER_TAG) != null && isInside(value, root)) {
+                return value
+            }
+            root.setTag(CELL_NAME_TAG, null)
+        }
+        val found = findTagged(root)
+        if (found != null) root.setTag(CELL_NAME_TAG, WeakReference(found))
+        return found
+    }
+
+    private fun isInside(view: View, root: View): Boolean {
+        var current: View = view
+        var depth = 0
+        while (depth < 64) {
+            if (current === root) return true
+            val parent = current.parent
+            if (parent !is View) return false
+            current = parent
+            depth++
+        }
+        return false
     }
 
     private fun findTagged(view: View?): View? {
@@ -166,21 +196,37 @@ object HandleCopy {
     }
 
     private fun retry(root: View, expectedName: String?, handle: String?) {
+        val pending = root.getTag(RETRY_TAG)
+        if (pending is RetryListener) {
+            pending.update(expectedName, handle)
+            return
+        }
         val observer = root.viewTreeObserver
         if (!observer.isAlive) return
-        observer.addOnPreDrawListener(RetryListener(root, expectedName, handle))
+        val listener = RetryListener(root, expectedName, handle)
+        root.setTag(RETRY_TAG, listener)
+        observer.addOnPreDrawListener(listener)
     }
 
     private class RetryListener(
         private val root: View,
-        private val expectedName: String?,
-        private val handle: String?,
+        initialName: String?,
+        initialHandle: String?,
     ) : ViewTreeObserver.OnPreDrawListener {
+        private var expectedName: String? = initialName
+        private var handle: String? = initialHandle
         private var frames = 0
+
+        fun update(expectedName: String?, handle: String?) {
+            this.expectedName = expectedName
+            this.handle = handle
+            frames = 0
+        }
 
         override fun onPreDraw(): Boolean {
             frames++
             if (HandleCopy.attach(root, expectedName, handle) || frames >= MAX_FRAMES) {
+                if (root.getTag(RETRY_TAG) === this) root.setTag(RETRY_TAG, null)
                 val observer = root.viewTreeObserver
                 if (observer.isAlive) observer.removeOnPreDrawListener(this)
             }

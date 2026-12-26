@@ -26,6 +26,7 @@ object HandleDelegate {
     fun getDisplayName(user: Any?): String? {
         try {
             if (user == null) return null
+            if (!HandleSettings.isEnabled() && !HandleSettings.isRegionEnabled()) return null
 
             val surface = surface() ?: return null
 
@@ -87,6 +88,7 @@ object HandleDelegate {
             // Most comment getter calls are on rows with no reply name; return before the
             // fallback stack walk and settings lookups.
             if (trimAscii(raw).length == 0) return null
+            if (!HandleSettings.isEnabled()) return null
             val surface = surface() ?: return null
             if (!HandleSettings.handleOn(surface)) return null
             val uid = Reflect.string(comment, "getReplyToUserId", "replyToUserId")

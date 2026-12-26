@@ -84,13 +84,12 @@ object AuthorInfoBridge {
                 reportNoView(assem)
                 return
             }
+            if (!HandleSettings.surfaceEnabled(Surfaces.FEED)) return
             val author = Reflect.property(aweme, "getAuthor", "author")
             val handle = RegionSource.handleOf(author)
-            if (HandleSettings.surfaceEnabled(Surfaces.FEED)) {
-                val nickname = if (handle == null) rawNickname(author) else null
-                val root = time.getTag(ROOT_TAG) as? View ?: time
-                HandleCopy.watch(root, nickname, handle)
-            }
+            val nickname = if (handle == null) rawNickname(author) else null
+            val root = time.getTag(ROOT_TAG) as? View ?: time
+            HandleCopy.watch(root, nickname, handle)
             apply(time, aweme, author, handle)
         } catch (t: Throwable) {
             if (Debug.verbose()) Log.w(TAG, "post-time write failed", t)
@@ -110,17 +109,22 @@ object AuthorInfoBridge {
             }
             val showTime = HandleSettings.timeOn(Surfaces.FEED)
             val showRegion = HandleSettings.regionOn(Surfaces.FEED)
-            val createTime = createTimeOf(aweme)
+            if (!showTime && !showRegion) {
+                hide(timeView)
+                reportHide(false, false)
+                return
+            }
             val current = currentText(timeView)
             val context = timeView.context
-            val compact = HandleSettings.isCompactEnabled(context)
+            var createTime = 0L
             val base = if (showTime) {
+                createTime = createTimeOf(aweme)
                 StampText.timeText(
                     timeView,
                     current,
                     createTime,
                     true,
-                    compact,
+                    HandleSettings.isCompactEnabled(context),
                     HandleSettings.datePattern(context),
                     HandleSettings.isClockEnabled(context),
                 )

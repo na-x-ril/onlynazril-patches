@@ -77,6 +77,26 @@ internal val AuthorInfoItemFingerprint = Fingerprint(
 )
 
 /**
+ * The header's nickname renderers: every void method in the author-info component that reads
+ * `User.getNickname()` and writes a `TextView`.
+ *
+ * The item renderer above calls one of these, and the reused bind entry point calls another. Both
+ * must carry the feed marker too: the item renderer's marker returns before the nickname pass, so
+ * without these anchors the name getter still falls back to a stack capture on every call.
+ */
+internal val AuthorInfoNameFingerprint = Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
+    returnType = "V",
+    custom = { method, _ ->
+        val references = method.implementation?.instructions?.mapNotNull {
+            it.getReference<MethodReference>()
+        } ?: emptyList()
+        references.any { it.definingClass == USER_MODEL && it.name == "getNickname" } &&
+            references.any { it.definingClass == TEXT_VIEW && it.name == "setText" }
+    },
+)
+
+/**
  * The comment list's per-item bind: the method that fills a comment's time.
  *
  * The cell is `BaseCommentCell`, reached as `CommentSecondaryItemCell#onBindItemView ->
@@ -170,8 +190,34 @@ internal val CommentCellBindFingerprint = Fingerprint(
     custom = { method, _ -> method.implementation != null },
 )
 
+/**
+ * Comment bind entry points outside the main list. They render the same nickname and reply
+ * getters, so they carry the comment marker for the same reason as `BaseCommentCell`.
+ */
+internal val OtherCommentBindFingerprints: List<Fingerprint> = listOf(
+    Fingerprint(
+        definingClass = "Lcom/ss/android/ugc/aweme/lemon/comment/powercell/Lemon8BaseCommentCell;",
+        name = "onBindItemView",
+        returnType = "V",
+        custom = { method, _ -> method.implementation != null },
+    ),
+    Fingerprint(
+        definingClass = "Lcom/ss/android/ugc/now/interaction/assem/CommentCell;",
+        name = "onBindItemView",
+        returnType = "V",
+        custom = { method, _ -> method.implementation != null },
+    ),
+    Fingerprint(
+        definingClass = "Lcom/ss/android/ugc/now/interaction/assem/BubbleCommentCell;",
+        name = "onBindItemView",
+        returnType = "V",
+        custom = { method, _ -> method.implementation != null },
+    ),
+)
+
 private const val MENTION_SPAN = "Lcom/ss/android/ugc/aweme/comment/widgets/MentionSpan;"
 
+private const val USER_MODEL = "Lcom/ss/android/ugc/aweme/profile/model/User;"
 private const val COMMENT_MODEL = "Lcom/ss/android/ugc/aweme/comment/model/Comment;"
 private const val POLL_CELL =
     "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/PollCell;"
