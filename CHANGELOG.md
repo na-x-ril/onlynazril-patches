@@ -1,3 +1,92 @@
+## [1.9.0-dev.5](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **release:** require uppercase GH- issue prefix ([7f9e432](https://github.com/na-x-ril/onlynazril-patches/commit/7f9e432ac9eef30009942787c8f4659f15d0d5eb))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
+## [1.9.0-dev.4](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.3...v1.9.0-dev.4) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Contacts:** block extra contact dialogs ([7fd59a5](https://github.com/na-x-ril/onlynazril-patches/commit/7fd59a57b567f4a3342512942a58d8011eaa1578))
+* **TikTok - Feed filter:** hold loading through empty-page retry ([c1b8149](https://github.com/na-x-ril/onlynazril-patches/commit/c1b8149f2aa7a4f1c3d2757fe90c72cec0afa6fa))
+* **TikTok - More tweaks:** Avatar on the left shows the right-side profile layout ([0b19505](https://github.com/na-x-ril/onlynazril-patches/commit/0b195057cfd70efddcfd2a508afb55d6be110c72))
+
+### ✨ New Features
+
+* **TikTok - Feed filter:** force splash and profile ad flags ([291af5d](https://github.com/na-x-ril/onlynazril-patches/commit/291af5d349558f4ceea45dad4be0bc94e9a59c1a))
+* **TikTok - More tweaks:** add 3x playback speed setting ([67a7a42](https://github.com/na-x-ril/onlynazril-patches/commit/67a7a42f597142e02ccd54b4c8aa405f3f2eacf4))
+* **TikTok - More tweaks:** add background and PiP playback setting ([88c9fd6](https://github.com/na-x-ril/onlynazril-patches/commit/88c9fd60f2ec1ccc562ddaaa095b093a5351d0b2))
+* **TikTok - More tweaks:** add comment media setting ([4eb7a11](https://github.com/na-x-ril/onlynazril-patches/commit/4eb7a116579a502bf5516b378f38c790643188ea))
+* **TikTok - More tweaks:** add HD creator upload setting ([a856fe7](https://github.com/na-x-ril/onlynazril-patches/commit/a856fe7937172c20d606c11a557fe248973c21d0))
+* **TikTok - More tweaks:** add startup flag controls ([5a2d2fd](https://github.com/na-x-ril/onlynazril-patches/commit/5a2d2fd92e4690785e7d546ea7b69dd65717239f))
+* **TikTok - More tweaks:** force full profile left alignment flags ([51e54f8](https://github.com/na-x-ril/onlynazril-patches/commit/51e54f8753a55032288752e9680b742492afdf56))
+* **TikTok:** fuzzy search tweaks and feature flags ([c9afde8](https://github.com/na-x-ril/onlynazril-patches/commit/c9afde89403d0d275521c827e875335ab1400ec4))
+* **TikTok:** target 48.3.2 and 48.3.3 ([1d03c62](https://github.com/na-x-ril/onlynazril-patches/commit/1d03c6204ffb8bd33224ae771f22722f09e1a055))
+* **TikTok:** tweak flags page and remove background playback ([9909e39](https://github.com/na-x-ril/onlynazril-patches/commit/9909e39e78bec3b03a1a5e0f21b9b7f199344c9a))
+
+### 🔧 Improvements
+
+* **TikTok - Handle:** reduce stack walks and cache handle copy targets ([905a440](https://github.com/na-x-ril/onlynazril-patches/commit/905a440866cfb490c5e636fe181a906753299875))
+* **TikTok - Tweaks:** speed up feature flag filtering and search ([8f57a76](https://github.com/na-x-ril/onlynazril-patches/commit/8f57a76fba0943f7ac88970ff9f753d225ab11d7))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
+## [1.9.0-dev.3](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feed filter:** filter Following cache loads and response writes ([5caf979](https://github.com/na-x-ril/onlynazril-patches/commit/5caf9793e6a35bcd4e1ac09e939f83a2f03db315))
+* **TikTok - Zoom out:** align search transition and adaption frames ([fb5e3c0](https://github.com/na-x-ril/onlynazril-patches/commit/fb5e3c01a92190e721de832c25c5a45d6e2e96c6))
+* **TikTok:** stop TTM and Following feed crashes ([d6d4912](https://github.com/na-x-ril/onlynazril-patches/commit/d6d4912441668239a7e1f9919542a4a7bc49ba6a))
+
+### ✨ New Features
+
+* **TikTok - More tweaks:** combine quick opening and seamless search into one toggle ([7b63c3a](https://github.com/na-x-ril/onlynazril-patches/commit/7b63c3ad31a309d536c48cb147ad060ad345a0fd))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
+## [1.9.0-dev.2](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Handle:** align copy toast with plain handle ([39111f7](https://github.com/na-x-ril/onlynazril-patches/commit/39111f798ecc6bd62e66fa45724d1dbfc272556d))
+* **TikTok - Handle:** prevent dotted handles splitting onto hidden line ([9fd1c16](https://github.com/na-x-ril/onlynazril-patches/commit/9fd1c166c6df655ab2f670d5fe00bcfef3bf1f36))
+* **TikTok UI:** clip dialog ripples to rounded buttons ([f0ff341](https://github.com/na-x-ril/onlynazril-patches/commit/f0ff3418c6766f7c15b998523e6def86a2d05424))
+* **TikTok:** block prompts, filter local cache and polish UI ([80a1c30](https://github.com/na-x-ril/onlynazril-patches/commit/80a1c30090da6a617fe3056361224c06c004d026))
+
+### ✨ New Features
+
+* **TikTok - Zoom out:** add adjustable scale and vertical placement ([8c36dd8](https://github.com/na-x-ril/onlynazril-patches/commit/8c36dd83b84e44208db9f56a6985106be29a9a21))
+* **TikTok - Zoom out:** fit whole video frame on screen ([60c9041](https://github.com/na-x-ril/onlynazril-patches/commit/60c904150284b66eb1fab0222b57b03a315511b7))
+* **TikTok - Zoom out:** support photo posts and fix position mapping ([75324eb](https://github.com/na-x-ril/onlynazril-patches/commit/75324ebfa0ce73a7c7b44231151e188d8494ea58))
+* **TikTok:** port selected naxril tweaks and feed extras ([581d7ae](https://github.com/na-x-ril/onlynazril-patches/commit/581d7ae796d4f8da8caa35aff7a9a2460f4400e3))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
+## [1.9.0-dev.1](https://github.com/na-x-ril/onlynazril-patches/compare/v1.8.0...v1.9.0-dev.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feed filter:** filter all TikTok search ad paths ([85ba1fe](https://github.com/na-x-ril/onlynazril-patches/commit/85ba1fece7ecae17f853b9e06f4d22c07c17aeeb))
+* **TikTok - Handle:** migrate and optimize handle, comment and reply paths ([f0621fe](https://github.com/na-x-ril/onlynazril-patches/commit/f0621febe4cce3433321b2d082a1ed27e4af84a8))
+
+### ✨ New Features
+
+* **TikTok - Feed filter:** filter TikTok Shop posts ([2ffcbcd](https://github.com/na-x-ril/onlynazril-patches/commit/2ffcbcdd41d59d03004137aac42da52d734978c2))
+* **TikTok - Feed filter:** migrate to Kotlin and hide search ads ([fbc4870](https://github.com/na-x-ril/onlynazril-patches/commit/fbc4870344a2ee53fdae40ab54b24e298430f2be))
+* **TikTok:** add Google/Facebook login fix and skip passkey ([5b6c8aa](https://github.com/na-x-ril/onlynazril-patches/commit/5b6c8aa00bcdbf9a9c89aab0a401ea4b19d6f148))
+* **TikTok:** add More tweaks search flags and settings wiring ([e0662c9](https://github.com/na-x-ril/onlynazril-patches/commit/e0662c996d64f302fcc98f126237a8bc96fc5139))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
 ## [1.8.0](https://github.com/na-x-ril/onlynazril-patches/compare/v1.7.0...v1.8.0) (2026-12-08)
 
 ### 🐛 Bug Fixes

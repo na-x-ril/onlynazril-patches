@@ -1,8 +1,15 @@
 group = "app.onlynazril"
 
+kotlin {
+    compilerOptions {
+        // Morphe 2.9 still carries the older patch and bytecode helpers used across this module.
+        freeCompilerArgs.add("-Xwarning-level=DEPRECATION:disabled")
+    }
+}
+
 patches {
     about {
-        name = "onlynazril Patches"
+        name = "Onlynazril Patches"
         description = "Personal patch collection for apps I use: labels on names, and the details apps leave out."
         source = "https://github.com/na-x-ril/onlynazril-patches"
         author = "na-x-ril"
@@ -24,6 +31,8 @@ dependencies {
 }
 
 tasks {
+    val patchesFile = jar.flatMap { it.archiveFile }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
@@ -31,6 +40,9 @@ tasks {
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf(patchesFile.get().asFile.absolutePath)
+        })
     }
 
     // Used by gradle-semantic-release-plugin.

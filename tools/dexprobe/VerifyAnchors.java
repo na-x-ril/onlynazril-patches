@@ -50,6 +50,10 @@ public class VerifyAnchors {
     private static final String POLL_INFO = "com.ss.android.ugc.aweme.comment.model.PollInfo";
     private static final String VIDEO_CELL_ROOT =
             "com.ss.android.ugc.aweme.feed.VideoViewCellRootView";
+    private static final String VIDEO_ADAPTION_RESULT =
+            "com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult";
+    private static final String THRESHOLD_RESULT_OPERATOR =
+            "com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.ThresholdAdaptionResultOperator";
     private static final String VIDEO_ITEM_PARAMS =
             "com.ss.android.ugc.aweme.feed.model.VideoItemParams";
     private static final String FEED_ITEM_LIST =
@@ -167,6 +171,9 @@ public class VerifyAnchors {
             // The feed cell root's touch dispatch, which owns the long-press speed-up gesture.
             requireMethod(bridge, VIDEO_CELL_ROOT, "dispatchTouchEvent", "boolean", 1);
 
+            // Zoom out: the adaptation threshold decision and result builder.
+            requireZoomOut(bridge);
+
             // Host activity
             requireMethod(bridge, AD_PERSONALIZATION, "onCreate", "void", 1);
             requireMethod(bridge, AD_PERSONALIZATION, "onBackPressed", "void", 0);
@@ -206,6 +213,54 @@ public class VerifyAnchors {
             // to show a risk-control puzzle, each guarded at its top.
             requireCaptcha(bridge);
 
+    }
+
+    /**
+     * The zoom-out patch's anchors, matched exactly as the patch finds them: the one static
+     * threshold decision `(float, float, int, int, int, int) -> ThresholdAdaptionResultOperator`,
+     * and the one static result builder
+     * `(int, int, int, int, operator) -> VideoAdaptionResult`. The holder class and the result
+     * builder's operator interface are obfuscated, so only the shapes are checked.
+     */
+    private static void requireZoomOut(DexKitBridge bridge) {
+        MethodDataList thresholds = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .returnType(THRESHOLD_RESULT_OPERATOR)
+                        .paramTypes("float", "float", "int", "int", "int", "int")));
+        int thresholdMatches = 0;
+        String thresholdFound = null;
+        for (MethodData m : thresholds) {
+            if ((m.getModifiers() & 0x8) == 0) continue;
+            thresholdMatches++;
+            thresholdFound = m.getDeclaredClassName() + "#" + m.getName();
+        }
+        if (thresholdMatches == 1) {
+            pass("zoom out threshold decision " + thresholdFound);
+        } else {
+            fail("zoom out threshold decision: expected one static shape, matched "
+                    + thresholdMatches);
+        }
+
+        MethodDataList results = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create().returnType(VIDEO_ADAPTION_RESULT)));
+        int resultMatches = 0;
+        String resultFound = null;
+        for (MethodData m : results) {
+            if ((m.getModifiers() & 0x8) == 0) continue;
+            java.util.List<String> params = m.getParamTypeNames();
+            if (params.size() != 5) continue;
+            if (!"int".equals(params.get(0)) || !"int".equals(params.get(1))
+                    || !"int".equals(params.get(2)) || !"int".equals(params.get(3))) continue;
+            if (params.get(4).isEmpty()) continue;
+            resultMatches++;
+            resultFound = m.getDeclaredClassName() + "#" + m.getName();
+        }
+        if (resultMatches == 1) {
+            pass("zoom out adaption result builder " + resultFound);
+        } else {
+            fail("zoom out adaption result builder: expected one static shape, matched "
+                    + resultMatches);
+        }
     }
 
     /**

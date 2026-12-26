@@ -1,10 +1,10 @@
 # Feed filter
 
 The `Feed filter` patch removes ads, promotional-music posts, survey cards, LIVE items, drama
-videos, and videos outside a view/like range from the feed. It is a bytecode patch plus the
+videos, TikTok Shop posts, and videos outside a view/like range from the feed. It is a bytecode patch plus the
 `extensions/tiktok/feedfilter` code.
 
-Version scope: 47.9.1, 47.9.2, 47.9.3, 48.0.1 and 48.0.2.
+Version scope: 48.2.4.
 
 ## What is filtered where
 
@@ -12,13 +12,17 @@ Two filter sets run, because the lists are not all the feed:
 
 | Surface | Filter | Why |
 |---|---|---|
-| Feed API return | ads + LIVE + drama + views + likes | the main feed |
-| Feed pager storage | ads + LIVE + drama + views + likes | the list the feed renders from |
+| Feed API return | ads + LIVE + drama + Shop + views + likes | the main feed |
+| Feed pager storage | ads + LIVE + drama + Shop + views + likes | the list the feed renders from |
 | `FeedItemList#setItems` / `#clone` | ads only | shared with profile, search and repost lists; a count, LIVE or drama filter there would hide the profile owner's own posts |
-| Feed panel insert callback | ads, survey cards, LIVE cards, drama cards | the batch's source names the card; the item filter handles ads, LIVE and drama videos |
+| Feed panel insert callback | ads, survey cards, LIVE cards, drama cards, Shop posts | the batch's source names the card; the item filter handles ads, LIVE, drama and Shop videos |
 
 The generic model being ads-only is the fix for "my own posts are missing from my profile". The
 feed's own hooks still apply the view/like and LIVE filters.
+
+While **Remove ads** is on, the patch also forces three AB flags: `enable_normal_splash_ad` and
+`enable_normal_splash_ad_ab` to `false`, and `profile_ad_experiment` to `0`. Splash and profile ad
+entry points are guarded separately by the same switch.
 
 ## Survey, LIVE and drama
 
@@ -83,9 +87,15 @@ right place because it is before any list: nothing has to be refused, held or dr
 A page filtered down to nothing is left empty, with no item put back. An earlier build kept one item
 so the app would not draw its first-load error view, and that exception covered the range filters
 too: a video the feed was meant to hide came back on screen, on every page that filtered to nothing
-rather than only at launch. The empty page is the app's own state to replace, and the page hook
-records `page emptied by the filter (was N)` whenever it happens, so an empty feed is visible in the
-Tweaks line and not only on screen.
+rather than only at launch. The page hook records `page emptied by the filter (was N)` whenever it
+happens. The pager then skips publishing that empty page and its success callbacks, so the loading
+state stays up instead of flashing the error view. The hook runs the home feed component's own
+retry method (the same path the error view's tap calls) up to three consecutive empty pages. If
+the component is unavailable it falls back to the home pager's next-page request using the params
+captured from `sendRequest(Object[])`. Concurrent empty pages share one pending retry. If all
+three retries also filter to nothing, the page is published normally, the log records
+`page empty retry limit reached`, and the retry budget resets so a later manual or automatic retry
+can recover too.
 
 Two attempts were made to remove the page instead of the item, and neither is in the build:
 
@@ -130,6 +140,8 @@ feedfilter: storage refused ad@mastercard
 feedfilter: generic-set ... ads=1 dropped=[ad@shopee_id]
 feedfilter: store ... likes[2000..MAX]=1 dropped=[likes=343@user]
 feedfilter: insert source=survey_card items=1 kept=0 dropped=survey
+feedfilter: page emptied, all 2 items were filtered by=…
+feedfilter: requested feed retry after empty filter (attempt 1, was 2 items) by=…
 ```
 
 `09gf` / `09gj` are obfuscated and change per build; the line shape does not.

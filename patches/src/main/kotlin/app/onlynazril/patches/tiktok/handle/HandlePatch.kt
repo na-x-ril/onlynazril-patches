@@ -14,11 +14,13 @@ import app.morphe.util.p0Register
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.ApplicationOnCreateFingerprint
 import app.onlynazril.patches.tiktok.shared.FeedCellTouchDispatchFingerprint
+import app.onlynazril.patches.tiktok.shared.injectBeforeReturn
 import app.onlynazril.patches.tiktok.shared.parameterLabel
 import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
 
@@ -72,6 +74,16 @@ private fun MutableMethod.injectWithThisAndFirst(body: String) {
  * one video's region and age into another's header. At a return nothing reads those registers
  * again, so borrowing them is safe.
  */
+private fun MutableMethod.injectVoidBeforeReturns(body: String) {
+    val returns = returnIndexesDescending("Handle", Opcode.RETURN_VOID)
+    if (returns.isEmpty()) {
+        throw PatchException("Handle: ${definingClass}->${name} has no return-void to hook.")
+    }
+    for (index in returns) {
+        injectBeforeReturn(index, body)
+    }
+}
+
 private fun MutableMethod.injectBeforeReturns(body: String) {
     requireLocals("Handle", 1)
     val returns = returnIndexesDescending("Handle", Opcode.RETURN_VOID)
@@ -80,7 +92,7 @@ private fun MutableMethod.injectBeforeReturns(body: String) {
     }
     // Highest index first: inserting shifts everything after it.
     for (index in returns) {
-        addInstructions(
+        injectBeforeReturn(
             index,
             """
                 move-object/from16 v0, p0
@@ -114,31 +126,25 @@ val tiktokHandlePatch = bytecodePatch(
     extendWith("extensions/tiktok.mpe")
 
     execute {
-        // Feed bridge: hands the binder's own VideoItemParams over, so the region is read from the
-        // item being rendered instead of from a ThreadLocal another thread may have set.
-        val item = VideoAuthorInfoVMBinderFingerprint.method.parameterLabel(1)
-        VideoAuthorInfoVMBinderFingerprint.method.addInstructions(
-            0,
-            "invoke-static {$item}, $BIND_BRIDGE->onBind(Ljava/lang/Object;)V",
-        )
-
-        // Comment binds mark the surface themselves. The renderer used to walk the stack for every
-        // name to tell a comment from the feed, and that walk was the comment list's scroll cost.
-        CommentCellBindFingerprint.methodOrNull?.let { bind ->
-            bind.addInstructions(0, "invoke-static {}, $BIND_BRIDGE->enterComments()V")
-            for (index in bind.returnIndexesDescending("Handle", Opcode.RETURN_VOID)) {
-                bind.addInstructions(index, "invoke-static {}, $BIND_BRIDGE->leaveComments()V")
+        // Every comment bind marks the surface, including both onBindItemView overloads and the
+        // secondary comment cells. A missed marker makes every comment name fall back to the
+        // stack walk and drops frames on scroll.
+        val commentBindFingerprints = listOf(CommentCellBindFingerprint) + OtherCommentBindFingerprints
+        var commentBindCount = 0
+        for (fingerprint in commentBindFingerprints) {
+            val matches = fingerprint.matchAll()
+            for (match in matches) {
+                commentBindCount++
+                val bind = match.method
+                bind.addInstructions(0, "invoke-static {}, $BIND_BRIDGE->enterComments()V")
+                for (index in bind.returnIndexesDescending("Handle", Opcode.RETURN_VOID)) {
+                    bind.injectBeforeReturn(index, "invoke-static {}, $BIND_BRIDGE->leaveComments()V")
+                }
             }
         }
-
-        // Capture Aweme region for CC — DexKit verified 47.0.3 Aweme.getRegion real-named, 2 regs
-        AwemeGetRegionFingerprint.method.addInstructions(
-            0,
-            """
-                move-object/from16 v0, p0
-                invoke-static {v0}, $BIND_BRIDGE->captureAwemeRegionFromAweme(Ljava/lang/Object;)V
-            """.trimIndent(),
-        )
+        if (commentBindCount == 0) {
+            throw PatchException("Handle: no comment bind method was found.")
+        }
 
         // Comments and the DM tag are detected from the class on the stack, not from a hook on
         // the method that renders the name: that method is obfuscated and is not the one the
@@ -154,11 +160,31 @@ val tiktokHandlePatch = bytecodePatch(
         )
         // The per-item renderer hands over the item it is rendering, and the write happens at its
         // returns: after TikTok has set the header's text, still inside the call, so a recycled
-        // view cannot be rebound underneath it.
+        // view cannot be rebound underneath it. The feed marker brackets that render, so the name
+        // getter does not rely on the timed marker or walk the stack on every header.
+        AuthorInfoItemFingerprint.method.addInstructions(
+            0,
+            "invoke-static {}, $BIND_BRIDGE->enterFeed()V",
+        )
         AuthorInfoItemFingerprint.method.injectBeforeReturns(
             "invoke-static {v0, v1}, $AUTHOR_INFO_BRIDGE" +
                 "->onHeaderItem(Ljava/lang/Object;Ljava/lang/Object;)V",
         )
+        AuthorInfoItemFingerprint.method.injectVoidBeforeReturns(
+            "invoke-static {}, $BIND_BRIDGE->leaveFeed()V",
+        )
+        // The item renderer is only one of the header's entry points. The nickname renderers read
+        // User.getNickname() themselves, so they carry the same marker to avoid a stack walk for
+        // every name read on feed bind.
+        val feedNameMethods = AuthorInfoNameFingerprint.matchAll()
+        if (feedNameMethods.isEmpty()) {
+            throw PatchException("Handle: no feed nickname renderer was found.")
+        }
+        for (match in feedNameMethods) {
+            val renderer = match.method
+            renderer.addInstructions(0, "invoke-static {}, $BIND_BRIDGE->enterFeed()V")
+            renderer.injectVoidBeforeReturns("invoke-static {}, $BIND_BRIDGE->leaveFeed()V")
+        }
 
         // A comment's time goes on the comment's own time view, the way the feed's goes on the
         // post time: that view is already dimmer than the name and sits clear of it, so the region
@@ -199,6 +225,30 @@ val tiktokHandlePatch = bytecodePatch(
             // code's shape. The
             // getter is the call whose move-result filled the register, read backwards from the
             // getCreateTime call; `this` still holds the cell at the write, so p0 can call it.
+            //
+            // 48.3.3 widens this method's registers and copies `this` from p0 into a working
+            // register at entry, then calls the getter on that copy. A copy of p0 that nothing
+            // overwrote before the getter call is still this cell, so it counts as the same
+            // receiver: read backwards, the first write to the receiver register must be that
+            // `move-object` from p0.
+            fun copiesThis(register: Int, beforeIndex: Int): Boolean {
+                for (index in beforeIndex - 1 downTo 0) {
+                    val instruction = instructions[index]
+                    if (instruction is TwoRegisterInstruction &&
+                        instruction.registerA == register
+                    ) {
+                        val opcode = instruction.opcode
+                        return (opcode == Opcode.MOVE_OBJECT ||
+                            opcode == Opcode.MOVE_OBJECT_FROM16 ||
+                            opcode == Opcode.MOVE_OBJECT_16) &&
+                            instruction.registerB == p0Register
+                    }
+                    val written = (instruction as? OneRegisterInstruction)?.registerA
+                    if (instruction.opcode.setsRegister() && written == register) return false
+                }
+                return false
+            }
+
             fun commentGetterFor(commentRegister: Int, readIndex: Int): MethodReference? {
                 for (index in readIndex - 1 downTo 0) {
                     val instruction = instructions[index]
@@ -213,7 +263,10 @@ val tiktokHandlePatch = bytecodePatch(
                             ?: return null
                         // The call at the write site runs on p0, so only a getter that was
                         // called on this same cell is safe to repeat there.
-                        return getter.takeIf { invoke.argumentRegister(0) == p0Register }
+                        val receiver = invoke.argumentRegister(0) ?: return null
+                        return getter.takeIf {
+                            receiver == p0Register || copiesThis(receiver, index - 1)
+                        }
                     }
                     if (instruction.opcode.setsRegister() && written == commentRegister) return null
                 }
@@ -356,5 +409,33 @@ val tiktokHandlePatch = bytecodePatch(
                 nop
             """.trimIndent(),
         )
+
+        // Reply lines are drawn from Comment.replyToNickName, not through User.getNickname().
+        // Hand the getter's own result to the bridge so it can skip blank names without another
+        // field read or a surface lookup.
+        CommentReplyToNickNameFingerprint.method.apply {
+            val returns = implementationOrPatchException("Handle").instructions
+                .withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                .map { it.index to (it.value as OneRegisterInstruction).registerA }
+                .sortedByDescending { it.first }
+            if (returns.isEmpty()) {
+                throw PatchException("Handle: ${definingClass}->${name} returns no string to hook.")
+            }
+            for ((index, register) in returns) {
+                if (register > 15) {
+                    throw PatchException(
+                        "Handle: the reply getter returns in v$register, too high for a four-bit invoke.",
+                    )
+                }
+                injectBeforeReturn(
+                    index,
+                    """
+                        invoke-static {p0, v$register}, $HANDLE_DELEGATE->replyName(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                        move-result-object v$register
+                    """.trimIndent(),
+                )
+            }
+        }
     }
 }

@@ -27,25 +27,12 @@ internal val UserGetNicknameFingerprint = Fingerprint(
 )
 
 /**
- * The feed bind: `paramSync2StateAccept(state, VideoItemParams)` on the base view model.
- *
- * `VideoAuthorInfoVM` inherits from `FeedBaseViewModel`, so the base carries the real bind entry and
- * hooking it covers every feed assem. The state type renames with every build (`X.08Ee` on 47.7.1,
- * `X.04rr` on 47.9.1), so it is matched as any reference type; the real-named `VideoItemParams`
- * parameter is what pins the overload.
+ * The reply target's name. TikTok writes a reply line from this getter, bypassing
+ * `User.getNickname()`, so the reply name has to be stamped here too.
  */
-internal val VideoAuthorInfoVMBinderFingerprint = Fingerprint(
-    definingClass = "Lcom/ss/android/ugc/aweme/feed/assem/base/FeedBaseViewModel;",
-    name = "paramSync2StateAccept",
-    returnType = "L",
-    parameters = listOf("L", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"),
-    custom = { method, _ -> method.implementation != null },
-)
-
-/** The video's country code. */
-internal val AwemeGetRegionFingerprint = Fingerprint(
-    definingClass = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
-    name = "getRegion",
+internal val CommentReplyToNickNameFingerprint = Fingerprint(
+    definingClass = COMMENT_MODEL,
+    name = "getReplyToNickName",
     returnType = "Ljava/lang/String;",
     parameters = emptyList(),
 )
@@ -87,6 +74,26 @@ internal val AuthorInfoItemFingerprint = Fingerprint(
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
     ),
+)
+
+/**
+ * The header's nickname renderers: every void method in the author-info component that reads
+ * `User.getNickname()` and writes a `TextView`.
+ *
+ * The item renderer above calls one of these, and the reused bind entry point calls another. Both
+ * must carry the feed marker too: the item renderer's marker returns before the nickname pass, so
+ * without these anchors the name getter still falls back to a stack capture on every call.
+ */
+internal val AuthorInfoNameFingerprint = Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
+    returnType = "V",
+    custom = { method, _ ->
+        val references = method.implementation?.instructions?.mapNotNull {
+            it.getReference<MethodReference>()
+        } ?: emptyList()
+        references.any { it.definingClass == USER_MODEL && it.name == "getNickname" } &&
+            references.any { it.definingClass == TEXT_VIEW && it.name == "setText" }
+    },
 )
 
 /**
@@ -183,8 +190,34 @@ internal val CommentCellBindFingerprint = Fingerprint(
     custom = { method, _ -> method.implementation != null },
 )
 
+/**
+ * Comment bind entry points outside the main list. They render the same nickname and reply
+ * getters, so they carry the comment marker for the same reason as `BaseCommentCell`.
+ */
+internal val OtherCommentBindFingerprints: List<Fingerprint> = listOf(
+    Fingerprint(
+        definingClass = "Lcom/ss/android/ugc/aweme/lemon/comment/powercell/Lemon8BaseCommentCell;",
+        name = "onBindItemView",
+        returnType = "V",
+        custom = { method, _ -> method.implementation != null },
+    ),
+    Fingerprint(
+        definingClass = "Lcom/ss/android/ugc/now/interaction/assem/CommentCell;",
+        name = "onBindItemView",
+        returnType = "V",
+        custom = { method, _ -> method.implementation != null },
+    ),
+    Fingerprint(
+        definingClass = "Lcom/ss/android/ugc/now/interaction/assem/BubbleCommentCell;",
+        name = "onBindItemView",
+        returnType = "V",
+        custom = { method, _ -> method.implementation != null },
+    ),
+)
+
 private const val MENTION_SPAN = "Lcom/ss/android/ugc/aweme/comment/widgets/MentionSpan;"
 
+private const val USER_MODEL = "Lcom/ss/android/ugc/aweme/profile/model/User;"
 private const val COMMENT_MODEL = "Lcom/ss/android/ugc/aweme/comment/model/Comment;"
 private const val POLL_CELL =
     "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/PollCell;"

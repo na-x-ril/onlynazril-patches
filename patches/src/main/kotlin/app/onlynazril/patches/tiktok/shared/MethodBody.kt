@@ -1,5 +1,7 @@
 package app.onlynazril.patches.tiktok.shared
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.getFreeRegisterProvider
@@ -22,6 +24,28 @@ internal fun MutableMethod.returnIndexesDescending(patch: String, opcode: Opcode
         .filter { it.value.opcode == opcode }
         .map { it.index }
         .sortedDescending()
+
+/**
+ * Inserts [body] before the return at [index], moving every label that targeted the return onto
+ * the first inserted instruction.
+ *
+ * Inserting at the return index alone leaves the label attached to the original return, so a
+ * branch that jumped to it would skip the new code. Moving the labels keeps every exit path
+ * inside the hook, which is what makes a balanced enter/leave pair survive early returns.
+ */
+internal fun MutableMethod.injectBeforeReturn(index: Int, body: String) {
+    val original = getInstruction(index)
+    val labels = original.location.labels.toList()
+    addInstructions(index, body)
+    if (labels.isEmpty()) return
+    val inserted = getInstruction(index)
+    val from = original.location.labels
+    val to = inserted.location.labels
+    for (label in labels) {
+        from.remove(label)
+        to.add(label)
+    }
+}
 
 /**
  * [count] registers that hold nothing at [index], lowest first, with [exclude] treated as busy.

@@ -1,5 +1,5 @@
 {
-  description = "onlynazril Patches: Kotlin + Gradle patch bundle for Android apps";
+  description = "Onlynazril Patches: Kotlin + Gradle patch bundle for Android apps";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -42,14 +42,14 @@
             env.JAVA_HOME = jdk.home;
 
             shellHook = ''
-              echo "onlynazril Patches dev shell"
+              echo "Onlynazril Patches dev shell"
               echo "  java:   $(java -version 2>&1 | head -n1)"
               echo "  node:   $(node --version)  npm: $(npm --version)"
               echo "  python: $(python3 --version)"
               echo
               echo "Build:  ./gradlew buildAndroid"
               echo "Bundle: patches/build/libs/patches-*.mpp"
-              echo "Registry auth: set GITHUB_TOKEN, or gpr.user/gpr.key in ~/.gradle/gradle.properties."
+              echo "No registry token needed: the Morphe plugin comes from Gradle Plugin Portal."
             '';
           };
         }

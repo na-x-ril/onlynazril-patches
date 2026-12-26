@@ -1,14 +1,21 @@
 package app.onlynazril.patches.tiktok.featureflags
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.freeRegistersUpTo
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -23,17 +30,17 @@ private const val CLASS = "Ljava/lang/Class;"
  * One getter of TikTok's AB class. The parameters and the key's position are what identify it; the
  * class name and the method names change every build.
  */
-private data class Shape(val returnType: String, val params: List<String>, val keyIndex: Int)
+internal data class Shape(val returnType: String, val params: List<String>, val keyIndex: Int)
 
-private val BOOLEAN = Shape("Z", listOf("I", STRING, "Z", "Z"), 1)
-private val INT = Shape("I", listOf("I", "I", STRING, "Z"), 2)
+internal val BOOLEAN = Shape("Z", listOf("I", STRING, "Z", "Z"), 1)
+internal val INT = Shape("I", listOf("I", "I", STRING, "Z"), 2)
 private val LONG = Shape("J", listOf("I", "J", STRING, "Z"), 2)
 private val FLOAT = Shape("F", listOf("I", STRING, "Z", "F"), 1)
 private val DOUBLE = Shape("D", listOf("D", "I", STRING, "Z"), 2)
 private val STRING_GETTER = Shape(STRING, listOf("I", STRING, STRING, "Z"), 1)
 
 /** All six typed getters together name the AB class; the raw getter is not needed for the hook. */
-private val AB_SHAPES = listOf(BOOLEAN, INT, LONG, FLOAT, DOUBLE, STRING_GETTER)
+internal val AB_SHAPES = listOf(BOOLEAN, INT, LONG, FLOAT, DOUBLE, STRING_GETTER)
 
 /**
  * The helper that answers one return type, and how its result lands back in the method.
@@ -41,10 +48,14 @@ private val AB_SHAPES = listOf(BOOLEAN, INT, LONG, FLOAT, DOUBLE, STRING_GETTER)
  * A long or a double comes back in a register pair and needs `move-result-wide`; an object needs
  * `move-result-object`. Both are read off the descriptor rather than written down per call site.
  */
-private class Hook(val method: String, private val descriptor: String) {
+internal class Hook(
+    val method: String,
+    private val descriptor: String,
+    private val owner: String = FEATURE_FLAGS,
+) {
     val wide: Boolean get() = descriptor.endsWith("J") || descriptor.endsWith("D")
     val objectResult: Boolean get() = descriptor.endsWith(";")
-    val target: String get() = "$FEATURE_FLAGS->$method$descriptor"
+    val target: String get() = "$owner->$method$descriptor"
     val result: String
         get() = when {
             wide -> "move-result-wide"
@@ -95,6 +106,8 @@ private fun extraShapeOf(method: Method): Shape? {
 }
 
 private val RETURNS = setOf(Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT)
+
+private var hookLabel = 0
 
 /**
  * Overrides TikTok's AB feature flags from the Tweaks screen and records every flag the app reads.
@@ -158,26 +171,95 @@ val tiktokFeatureFlagsPatch = bytecodePatch(
     }
 }
 
-private fun Method.matches(shape: Shape): Boolean =
+internal fun Method.matches(shape: Shape): Boolean =
     !AccessFlags.STATIC.isSet(accessFlags) &&
         returnType == shape.returnType &&
         parameterTypes.map(CharSequence::toString) == shape.params
 
-private fun hookReturns(mutable: MutableMethod, method: Method, shape: Shape, hook: Hook) {
+internal fun findAbClasses(patch: String): List<ClassDef> {
+    val found = ArrayList<ClassDef>()
+    classDefForEach { classDef ->
+        val present = classDef.methods
+            .filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+            .flatMap { method -> AB_SHAPES.filter { method.matches(it) } }
+            .toSet()
+        if (present.containsAll(AB_SHAPES)) found.add(classDef)
+    }
+    if (found.isEmpty()) throw PatchException("$patch: TikTok's AB class was not found.")
+    return found
+}
+
+/** Every boolean and int getter shape of an AB class, including the extra shapes. */
+internal fun hookBooleanAndIntGetters(
+    patch: String,
+    booleanHook: Hook,
+    intHook: Hook,
+) {
+    for (ab in findAbClasses(patch)) {
+        val mutable = mutableClassDefBy(ab.type)
+        for (method in ab.methods) {
+            val hook = when (method.returnType) {
+                "Z" -> booleanHook
+                "I" -> intHook
+                else -> continue
+            }
+            val shape = AB_SHAPES.firstOrNull { method.matches(it) }
+                ?: EXTRA_SHAPES.firstOrNull { method.matches(it) }
+                ?: extraShapeOf(method)
+                ?: continue
+            hookReturns(mutable.findMutableMethodOf(method), method, shape, hook, patch)
+        }
+    }
+}
+
+private const val SETTINGS_MANAGER = "Lcom/bytedance/ies/abmock/SettingsManager;"
+private val SETTINGS_BOOLEAN = Shape("Z", listOf("Ljava/lang/String;", "Z"), 0)
+
+/** Hooks SettingsManager's `(String, boolean) -> boolean` reader with [hook]. */
+internal fun hookSettingsManagerBoolean(patch: String, hook: Hook) {
+    val settings = classDefByOrNull(SETTINGS_MANAGER)
+        ?: throw PatchException("$patch: SettingsManager was not found.")
+    val getter = settings.methods.singleOrNull { method ->
+        method.returnType == "Z" &&
+            method.parameterTypes == listOf("Ljava/lang/String;", "Z") &&
+            method.implementation != null
+    } ?: throw PatchException("$patch: SettingsManager's boolean reader was not found.")
+    hookReturns(
+        mutableClassDefBy(settings.type).findMutableMethodOf(getter),
+        getter,
+        SETTINGS_BOOLEAN,
+        hook,
+        patch,
+    )
+}
+
+internal fun hookReturns(
+    mutable: MutableMethod,
+    method: Method,
+    shape: Shape,
+    hook: Hook,
+    patch: String = PATCH,
+) {
     val implementation = method.implementation
-        ?: throw PatchException("$PATCH: ${method.name} has no body.")
+        ?: throw PatchException("$patch: ${method.name} has no body.")
     val key = keyRegister(method, shape)
     val returns = implementation.instructions
         .withIndex()
         .filter { (_, instruction) -> instruction.opcode in RETURNS }
         .toList()
     if (returns.isEmpty()) {
-        throw PatchException("$PATCH: ${method.name} has no return.")
+        throw PatchException("$patch: ${method.name} has no return.")
     }
     // From the end, so an earlier index stays valid.
     returns.asReversed().forEach { (index, instruction) ->
         val value = (instruction as OneRegisterInstruction).registerA
-        mutable.addInstructions(index, mutable.replaceValue(index, key, value, hook))
+        val label = "morphe_flags_${hookLabel++}"
+        val body = mutable.replaceValue(index, key, value, hook, patch)
+        mutable.addInstructionsWithLabels(
+            index,
+            "if-eqz v$key, :$label\n$body",
+            ExternalLabel(label, mutable.getInstruction(index)),
+        )
     }
 }
 
@@ -190,7 +272,13 @@ private fun hookReturns(mutable: MutableMethod, method: Method, shape: Shape, ho
  * from the free-register search rather than from a number, and a wide value is placed on an
  * even-aligned pair because dex requires one.
  */
-private fun MutableMethod.replaceValue(index: Int, key: Int, value: Int, hook: Hook): String {
+private fun MutableMethod.replaceValue(
+    index: Int,
+    key: Int,
+    value: Int,
+    hook: Hook,
+    patch: String,
+): String {
     val width = if (hook.wide) 2 else 1
     if (key <= 15 && value + width - 1 <= 15) {
         // A wide value occupies two registers, and a four-bit invoke has to name both of them:
@@ -201,17 +289,17 @@ private fun MutableMethod.replaceValue(index: Int, key: Int, value: Int, hook: H
     }
 
     val busy = (listOf(key) + (0 until width).map { value + it }).toIntArray()
-    val spare = freeRegistersUpTo(PATCH, index, 8, *busy)
+    val spare = freeRegistersUpTo(patch, index, 8, *busy)
     if (hook.wide) {
         val pair = spare.firstOrNull { candidate ->
             candidate % 2 == 0 && (candidate + 1) in spare
         } ?: throw PatchException(
-            "$PATCH: ${name} has no free even-aligned register pair for ${hook.method}.",
+            "$patch: ${name} has no free even-aligned register pair for ${hook.method}.",
         )
         val keyScratch = spare.firstOrNull { it <= 15 && it != pair && it != pair + 1 }
-            ?: throw PatchException("$PATCH: ${name} has no free low register for ${hook.method}.")
+            ?: throw PatchException("$patch: ${name} has no free low register for ${hook.method}.")
         return """
-            move/from16 v$keyScratch, v$key
+            move-object/from16 v$keyScratch, v$key
             move-wide/from16 v$pair, v$value
             invoke-static {v$keyScratch, v$pair, v${pair + 1}}, ${hook.target}
             ${hook.result} v$pair
@@ -221,12 +309,12 @@ private fun MutableMethod.replaceValue(index: Int, key: Int, value: Int, hook: H
 
     // v0 carries the key into the four-bit invoke, so it cannot also hold the saved value.
     val scratch = spare.firstOrNull { it in 1..15 && it != key }
-        ?: throw PatchException("$PATCH: ${name} has no free low register for ${hook.method}.")
+        ?: throw PatchException("$patch: ${name} has no free low register for ${hook.method}.")
     // A reference is moved with the opcode that tells the runtime it is one.
     val move = if (hook.objectResult) "move-object/from16" else "move/from16"
     return """
         $move v$scratch, v$value
-        move/from16 v0, v$key
+        move-object/from16 v0, v$key
         invoke-static {v0, v$scratch}, ${hook.target}
         ${hook.result} v$scratch
         $move v$value, v$scratch

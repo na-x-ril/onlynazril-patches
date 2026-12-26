@@ -3,10 +3,15 @@ package app.onlynazril.patches.tiktok.feedfilter
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val FEED_FILTER_CLASS =
     "Lapp/onlynazril/extension/tiktok/feedfilter/FeedFilter;"
 internal const val FEED_ITEM_LIST = "Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;"
+internal const val FOLLOW_FEED_LIST =
+    "Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;"
+internal const val FOLLOW_PRESENTER_DATA_FIELD = "mData"
 
 /**
  * Every list that becomes a page's items , the generic model, shared by the profile, search and
@@ -28,6 +33,40 @@ internal val FeedItemListSetItemsFingerprint = Fingerprint(
             opcode = Opcode.IPUT_OBJECT,
         ),
     ),
+)
+
+/**
+ * The search results page entry. `setRequestId` walks `mItems` and hands the request id to every
+ * card, so it runs for every results page before the cards are rendered. Hooked at entry to drop
+ * ads from `mItems` in place.
+ */
+internal const val SEARCH_MIX_FEED_LIST =
+    "Lcom/ss/android/ugc/aweme/search/pages/result/topsearch/core/model/SearchMixFeedList;"
+
+internal val SearchMixFeedListFingerprint = Fingerprint(
+    definingClass = SEARCH_MIX_FEED_LIST,
+    name = "setRequestId",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = SEARCH_MIX_FEED_LIST,
+            name = "mItems",
+            opcode = Opcode.IGET_OBJECT,
+        ),
+    ),
+)
+
+/**
+ * The search chunk patch applier: `(Object root, List<ChunkPatch> patches) -> boolean`. The
+ * server can add an ad card through a `data/<index>` chunk patch after the response hooks have
+ * already run, so the root list is filtered again before this returns.
+ */
+internal val SearchChunkPatchApplyFingerprint = Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/util/List;"),
+    strings = listOf("reorder", "replace"),
+    custom = { method, _ -> method.implementation != null },
 )
 
 /**
@@ -63,6 +102,54 @@ internal val FeedPanelSurveyFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf("I", "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"),
     strings = listOf("survey_card"),
+)
+
+/**
+ * The Following feed cache loader parses a `FollowFeedList` with Gson, which sets its fields
+ * reflectively and bypasses `setItems`. The parser is the method returning that model and calling
+ * Gson; filtering on its return catches cached items before the presenter reads them.
+ */
+internal val FollowingCacheLoadFingerprint = Fingerprint(
+    returnType = FOLLOW_FEED_LIST,
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions ?: return@Fingerprint false
+        var usesGson = false
+        for (instruction in instructions) {
+            val reference = (instruction as? ReferenceInstruction)?.reference
+                as? MethodReference ?: continue
+            if (reference.definingClass == "Lcom/google/gson/Gson;") usesGson = true
+        }
+        usesGson
+    },
+)
+
+/**
+ * The Following presenter's response handler: `(FollowFeedList) -> void`. It mutates the parsed
+ * response after the first setter pass, adds live and history entries, then publishes the list
+ * through `mData`. The method also checks live rooms and calls `FollowFeedList.setItems`.
+ */
+internal val FollowingResponseFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = listOf(FOLLOW_FEED_LIST),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions ?: return@Fingerprint false
+        var callsSetItems = false
+        var checksLive = false
+        for (instruction in instructions) {
+            val reference = (instruction as? ReferenceInstruction)?.reference
+                as? MethodReference ?: continue
+            if (reference.definingClass == FOLLOW_FEED_LIST && reference.name == "setItems") {
+                callsSetItems = true
+            }
+            if (reference.definingClass ==
+                "Lcom/ss/android/ugc/aweme/feed/model/live/LiveRoomStruct;" &&
+                reference.name == "isValid"
+            ) {
+                checksLive = true
+            }
+        }
+        callsSetItems && checksLive
+    },
 )
 
 /**
