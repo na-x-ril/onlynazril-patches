@@ -17,6 +17,7 @@ object FeedSearchSettings {
     private const val KEY_LITE_MODE = "lite_mode_startup_enabled"
     private const val KEY_COMMENT_MEDIA = "comment_media_enabled"
     private const val KEY_SPEED_3X = "speed_3x_enabled"
+    private const val KEY_BACKGROUND_PLAY = "background_play_enabled"
 
     @Volatile
     private var searchAnimationCache: Boolean? = null
@@ -35,6 +36,9 @@ object FeedSearchSettings {
 
     @Volatile
     private var speed3xCache: Boolean? = null
+
+    @Volatile
+    private var backgroundPlayCache: Boolean? = null
 
     @JvmStatic
     fun isHidden(ctx: Context?): Boolean {
@@ -243,6 +247,36 @@ object FeedSearchSettings {
     @JvmStatic
     fun invalidateSpeed3x() {
         speed3xCache = null
+    }
+
+    /** Whether background and picture-in-picture feed playback flags are forced. */
+    @JvmStatic
+    fun isBackgroundPlayEnabled(ctx: Context?): Boolean {
+        if (ctx == null) return false
+        return prefs(ctx).getBoolean(KEY_BACKGROUND_PLAY, false)
+    }
+
+    /** Hot-path read for the flag hook; cached until the switch changes or settings reset. */
+    @JvmStatic
+    fun isBackgroundPlayEnabled(): Boolean {
+        val cached = backgroundPlayCache
+        if (cached != null) return cached
+        val ctx = HandleSettings.appContext() ?: return false
+        val loaded = prefs(ctx).getBoolean(KEY_BACKGROUND_PLAY, false)
+        backgroundPlayCache = loaded
+        return loaded
+    }
+
+    @JvmStatic
+    fun setBackgroundPlayEnabled(ctx: Context?, value: Boolean) {
+        if (ctx == null) return
+        backgroundPlayCache = value
+        prefs(ctx).edit().putBoolean(KEY_BACKGROUND_PLAY, value).apply()
+    }
+
+    @JvmStatic
+    fun invalidateBackgroundPlay() {
+        backgroundPlayCache = null
     }
 
     private fun prefs(ctx: Context): SharedPreferences =

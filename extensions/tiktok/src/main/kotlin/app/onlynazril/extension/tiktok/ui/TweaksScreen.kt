@@ -1575,6 +1575,24 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         page.addView(
             RowView(
                 context,
+                "Background and PiP playback",
+                "Forces background audio and picture-in-picture feed flags. Off by default; "
+                    + "takes effect after a restart.",
+                toggle(
+                    context,
+                    FeedSearchSettings.isBackgroundPlayEnabled(context),
+                    object : ToggleView.OnCheckedChangeListener {
+                        override fun onCheckedChanged(checked: Boolean) {
+                            FeedSearchSettings.setBackgroundPlayEnabled(context, checked)
+                        }
+                    },
+                ),
+            ),
+        )
+        page.addView(divider(context))
+        page.addView(
+            RowView(
+                context,
                 "Improve search animation",
                 "Open videos from search results with a smoother, or quicker transition.",
                 toggle(

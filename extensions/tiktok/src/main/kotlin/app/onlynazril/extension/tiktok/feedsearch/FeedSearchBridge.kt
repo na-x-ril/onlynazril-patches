@@ -30,6 +30,9 @@ object FeedSearchBridge {
     private const val FEED_SUPPORT_3X_SPEED = "feed_support_3x_speed"
     private const val LONG_PRESS_SPEED_UP_ENABLE = "long_press_speed_up_enable"
     private const val LONG_PRESS_SPEED_UP_LOCK = "long_press_speed_up_lock"
+    private const val BACKGROUND_PLAY_ENABLE = "background_play_enable"
+    private const val ENABLE_PIP_FEED = "enable_pip_feed"
+    private const val ENABLE_PIP_FEED_PAD = "enable_pip_feed_pad"
     private const val SEAMLESS_LENGTH = 36
     private const val DETAIL_LENGTH = 26
 
@@ -105,9 +108,13 @@ object FeedSearchBridge {
         val commentUploadThreshold = COMMENT_IMAGE_UPLOAD_THRESHOLD.equals(key)
         val commentCompressRate = COMMENT_PHOTO_COMPRESS_RATE.equals(key)
         val speedUpLock = LONG_PRESS_SPEED_UP_LOCK.equals(key)
+        val backgroundPlay = BACKGROUND_PLAY_ENABLE.equals(key)
+        val pipFeed = ENABLE_PIP_FEED.equals(key)
+        val pipFeedPad = ENABLE_PIP_FEED_PAD.equals(key)
         if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode &&
             !commentPhotoPublish && !commentMultiPhoto && !commentLivePhoto &&
-            !commentUploadThreshold && !commentCompressRate && !speedUpLock
+            !commentUploadThreshold && !commentCompressRate && !speedUpLock &&
+            !backgroundPlay && !pipFeed && !pipFeedPad
         ) {
             return appValue
         }
@@ -127,6 +134,11 @@ object FeedSearchBridge {
                 if (commentCompressRate) return 95
             }
             if (speedUpLock && FeedSearchSettings.isSpeed3xEnabled()) return 120
+            if (FeedSearchSettings.isBackgroundPlayEnabled()) {
+                if (backgroundPlay) return 2
+                if (pipFeed) return 1
+                if (pipFeedPad) return 1
+            }
             val override = flagOverride(key) ?: return appValue
             return JavaInteger.parseInt(trimAscii(override))
         } catch (_: Throwable) {

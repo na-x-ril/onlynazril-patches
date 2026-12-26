@@ -30,6 +30,7 @@ object SettingsReset {
         FeedSearchSettings.invalidateLiteMode()
         FeedSearchSettings.invalidateCommentMedia()
         FeedSearchSettings.invalidateSpeed3x()
+        FeedSearchSettings.invalidateBackgroundPlay()
 
         val prefs: SharedPreferences = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val asked = prefs.contains(KEY_INSTALL)
