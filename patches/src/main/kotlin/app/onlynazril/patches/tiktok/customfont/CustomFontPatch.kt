@@ -10,7 +10,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.shared.callThroughLocals
 import app.morphe.patches.tiktok.shared.objectIn
 import app.morphe.patches.tiktok.shared.requireLocals
-import app.morphe.util.findMutableMethodOf
+import app.morphe.patcher.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode

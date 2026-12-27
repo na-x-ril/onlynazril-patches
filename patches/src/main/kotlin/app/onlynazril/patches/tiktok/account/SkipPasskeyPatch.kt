@@ -2,8 +2,8 @@ package app.onlynazril.patches.tiktok.account
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.getReference
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.returnEarly
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 

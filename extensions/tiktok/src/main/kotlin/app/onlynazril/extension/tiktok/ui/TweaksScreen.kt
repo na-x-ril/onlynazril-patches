@@ -2505,7 +2505,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         )
         page.content.addView(field, fieldParams)
 
-        val count = searchNote("")
+        val count = searchNote("Loading flags...")
         count.setTextSize(Tokens.ROW_SUMMARY_SP)
         count.setPadding(
             Tokens.dp(context, Tokens.SPACE_4),
@@ -2513,7 +2513,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             Tokens.dp(context, Tokens.SPACE_4),
             0,
         )
-        count.setVisibility(View.GONE)
+        // Keep the count row in the layout while the worker prepares the first page. Hiding it
+        // and showing it again moved every row below it on each search.
+        count.setVisibility(View.VISIBLE)
         flagCount = count
         page.content.addView(count)
 
@@ -2922,8 +2924,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val count = flagCount ?: return
         val matches = flagMatches
         if (matches == null) {
-            count.setText("")
-            count.setVisibility(View.GONE)
+            if (count.getText().length == 0) count.setText("Loading flags...")
+            count.setVisibility(View.VISIBLE)
             return
         }
         val text: String

@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.shared.guardAtEntry
 import app.morphe.patches.tiktok.shared.requireLocals
-import app.morphe.util.cloneMutable
-import app.morphe.util.findMutableMethodOf
+import app.morphe.patcher.util.cloneMutable
+import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.util.implementationOrPatchException
 import app.morphe.util.superclassChain
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK

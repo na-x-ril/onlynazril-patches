@@ -3,8 +3,8 @@ package app.onlynazril.patches.tiktok.account
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.findMutableMethodOf
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.patcher.util.returnEarly
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 
 private const val PATCH = "Fix login"
