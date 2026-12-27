@@ -72,8 +72,19 @@ fun overrideFor(key: String?): String? {
 }
 
 /** Republishes the read-only view after a change to [OVERRIDES]. */
-private fun publishOverrides() {
-    OVERRIDE_SNAPSHOT = LinkedHashMap(OVERRIDES)
+private fun publishOverrides(): Map<String, String> {
+    val snapshot = LinkedHashMap(OVERRIDES)
+    OVERRIDE_SNAPSHOT = snapshot
+    return snapshot
+}
+
+/** Writes an override snapshot off the main thread; the running app already reads the snapshot. */
+private fun saveOverridesAsync(ctx: Context?, snapshot: Map<String, String>) {
+    if (ctx == null) return
+    WRITER.execute(Runnable {
+        val json = json(snapshot)
+        if (json != null) prefs(ctx).edit().putString(KEY_OVERRIDES, json).apply()
+    })
 }
 
 /** Stores one override; the running app uses it from the next read on. */
@@ -83,8 +94,7 @@ fun setOverride(ctx: Context?, key: String?, value: String?) {
         load()
         if (key == null || key.length == 0 || value == null) return
         OVERRIDES[key] = value
-        publishOverrides()
-        save(ctx, KEY_OVERRIDES, OVERRIDES)
+        saveOverridesAsync(ctx, publishOverrides())
         lastFlushAt = SystemClock.elapsedRealtime()
     } finally {
         LOCK.unlock()
@@ -96,8 +106,7 @@ fun removeOverride(ctx: Context?, key: String?) {
     try {
         load()
         if (key == null || OVERRIDES.remove(key) == null) return
-        publishOverrides()
-        save(ctx, KEY_OVERRIDES, OVERRIDES)
+        saveOverridesAsync(ctx, publishOverrides())
     } finally {
         LOCK.unlock()
     }
@@ -110,8 +119,7 @@ fun replaceOverrides(ctx: Context?, values: Map<String, String>?) {
         load()
         OVERRIDES.clear()
         if (values != null) OVERRIDES.putAll(values)
-        publishOverrides()
-        save(ctx, KEY_OVERRIDES, OVERRIDES)
+        saveOverridesAsync(ctx, publishOverrides())
     } finally {
         LOCK.unlock()
     }
@@ -123,8 +131,7 @@ fun clearOverrides(ctx: Context?) {
         load()
         if (OVERRIDES.isEmpty()) return
         OVERRIDES.clear()
-        publishOverrides()
-        save(ctx, KEY_OVERRIDES, OVERRIDES)
+        saveOverridesAsync(ctx, publishOverrides())
     } finally {
         LOCK.unlock()
     }
@@ -290,12 +297,6 @@ private fun read(ctx: Context, key: String, into: MutableMap<String, String>) {
     } catch (_: JSONException) {
         // A damaged entry is dropped rather than copied into the next write.
     }
-}
-
-private fun save(ctx: Context?, key: String, from: Map<String, String>) {
-    if (ctx == null) return
-    val json = json(from) ?: return
-    prefs(ctx).edit().putString(key, json).apply()
 }
 
 /** The map as the one JSON string both entries use; null when it cannot be written. */

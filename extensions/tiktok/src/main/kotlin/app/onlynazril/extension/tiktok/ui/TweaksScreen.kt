@@ -26,8 +26,8 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 
@@ -35,11 +35,9 @@ import java.io.File
 import java.util.ArrayList
 import java.util.Collections
 import java.util.Comparator
+import java.util.HashMap
 import java.util.Locale
 import java.util.Map
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.Future
 
 import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.CountryName
@@ -52,6 +50,7 @@ import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
+import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
 import app.onlynazril.extension.tiktok.settings.AlwaysShowSeekBarSettings
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 import app.onlynazril.extension.tiktok.settings.CommentCopySettings
@@ -74,22 +73,16 @@ import app.onlynazril.extension.tiktok.settings.SettingsReset
 import app.onlynazril.extension.tiktok.settings.SpeedOnlySettings
 import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 import app.onlynazril.extension.tiktok.settings.clearFonts as clearFontFiles
-import app.onlynazril.extension.tiktok.settings.clearOverrides as clearAllFlagOverrides
 import app.onlynazril.extension.tiktok.settings.deleteFont as deleteFontFile
 import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
 import app.onlynazril.extension.tiktok.settings.isEnabled as fontEnabled
 import app.onlynazril.extension.tiktok.settings.list as fontNames
 import app.onlynazril.extension.tiktok.settings.overrideCount as flagOverrideCount
-import app.onlynazril.extension.tiktok.settings.overrides as overrideFlags
 import app.onlynazril.extension.tiktok.settings.refresh as refreshFonts
-import app.onlynazril.extension.tiktok.settings.removeOverride as removeFlagOverride
 import app.onlynazril.extension.tiktok.settings.select as selectFont
 import app.onlynazril.extension.tiktok.settings.selected as fontSelected
-import app.onlynazril.extension.tiktok.settings.seen as seenFlags
 import app.onlynazril.extension.tiktok.settings.seenCount as seenFlagCount
 import app.onlynazril.extension.tiktok.settings.setEnabled as setFontEnabled
-import app.onlynazril.extension.tiktok.settings.setOverride as setFlagOverride
-import app.onlynazril.extension.tiktok.settings.split as splitFlag
 
 private class CategoryInfo(val title: String, val summary: String)
 
@@ -148,7 +141,7 @@ private const val SEARCH_CHUNK = 10
 private const val SEARCH_DEBOUNCE_MS = 200L
 
 /** Higher score first; earlier original order breaks ties. */
-private fun compareRanked(leftScore: Int, leftOrder: Int, rightScore: Int, rightOrder: Int): Int {
+internal fun compareRanked(leftScore: Int, leftOrder: Int, rightScore: Int, rightOrder: Int): Int {
     if (leftScore != rightScore) return if (leftScore > rightScore) -1 else 1
     if (leftOrder != rightOrder) return if (leftOrder < rightOrder) -1 else 1
     return 0
@@ -172,24 +165,6 @@ private const val PAGE_KEY_ROOT = "root"
 private const val PAGE_KEY_SEARCH = "search"
 private const val PAGE_KEY_FLAGS = "flags"
 
-/** Flag rows a fill adds before yielding a frame. */
-private const val FLAG_CHUNK = 10
-/** Rows one pull of the infinite list adds; the rest follow as the page is scrolled. */
-private const val FLAG_PAGE = 40
-
-/** Matches and sorts flag queries away from the UI thread; results return through the main handler. */
-private val FLAG_WORKER: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
-    val thread = Thread(runnable, "tiktokhandle-flag-search")
-    thread.isDaemon = true
-    thread
-}
-
-private fun flagSummary(type: String, appValue: String, override: String?): String {
-    return FlagDialog.typeName(type) + " \u00b7 default " +
-        appValue +
-        (if (override != null) " \u00b7 override " + override else "")
-}
-
 /**
  * Tweaks screen: a root category list and one full page per category.
  * <p>
@@ -205,22 +180,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private var current: CategoryInfo? = null
     /** The flag picker is a leaf page under Misc, so back returns to Misc rather than to the root. */
     private var flagsPage = false
-    /** Bumped on every render and page change, so a fill queued for an older list stops. */
-    private var flagGeneration = 0
-    private var flagEntriesCache: List<FlagEntry>? = null
-    private var flagSearchTask: Future<*>? = null
-    private var flagMatches: List<FlagEntry>? = null
-    private var flagResults: LinearLayout? = null
-    private var flagQuery = ""
-    /** Empty for every type, otherwise a type code such as "b", "i", "j", "f", "d", "s" or "o". */
-    private var flagType = ""
-    private var flagShown = 0
-    private var flagLoading = false
-    private var flagCount: TextView? = null
-    /** Shown only while an override exists, so it follows the list it clears. */
-    private var flagResetRow: View? = null
+    private var flagPage: FlagsPageController? = null
     private var currentView: View? = null
-    private var currentScroll: ScrollView? = null
+    private var currentScroll: View? = null
     private var currentKey = PAGE_KEY_ROOT
     private val scrollPositions = HashMap<String, Int>()
     private var transitioning = false
@@ -247,7 +209,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
     override fun onDetachedFromWindow() {
         cancelPendingSearch()
+        closeFlagsPage()
         super.onDetachedFromWindow()
+    }
+
+    private fun closeFlagsPage() {
+        val page = flagPage
+        flagPage = null
+        if (page != null) page.close()
     }
 
     /** Returns one page; false when the root is already showing. */
@@ -264,10 +233,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private fun showRoot(animateBack: Boolean) {
         current = null
         flagsPage = false
-        flagGeneration++
-        flagResults = null
-        flagCount = null
-        flagResetRow = null
+        closeFlagsPage()
         searching = false
         searchGeneration++
         cancelPendingSearch()
@@ -305,10 +271,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private fun showCategory(category: CategoryInfo, highlight: String?, forward: Boolean) {
         current = category
         flagsPage = false
-        flagGeneration++
-        flagResults = null
-        flagCount = null
-        flagResetRow = null
+        closeFlagsPage()
         searching = false
         searchGeneration++
         cancelPendingSearch()
@@ -337,7 +300,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 val parent = walk.parent
                 walk = if (parent is View) parent else null
             }
-            page.scroll.smoothScrollTo(0, Math.max(0, top - Tokens.dp(context, Tokens.SPACE_12)))
+            val scroll = page.scroll as? ScrollView ?: return
+            scroll.smoothScrollTo(0, Math.max(0, top - Tokens.dp(context, Tokens.SPACE_12)))
             Shimmer.play(row)
         } catch (t: Throwable) {
             Debug.print("search: could not reveal '" + title + "': " + t)
@@ -664,12 +628,21 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
     private fun saveCurrentScroll() {
         val scroll = currentScroll ?: return
-        scrollPositions.put(currentKey, scroll.scrollY)
+        if (scroll is ListView) {
+            scrollPositions.put(currentKey, scroll.getFirstVisiblePosition())
+            return
+        }
+        scrollPositions.put(currentKey, scroll.getScrollY())
     }
 
-    private fun restoreScroll(scroll: ScrollView, key: String) {
+    private fun restoreScroll(scroll: View, key: String) {
         val saved = scrollPositions.get(key)
         if (saved == null || saved <= 0) return
+        if (scroll is ListView) {
+            rememberPendingListScroll(scroll, saved)
+            return
+        }
+        if (scroll !is ScrollView) return
         scroll.getViewTreeObserver().addOnGlobalLayoutListener(
             object : ViewTreeObserver.OnGlobalLayoutListener {
                 override fun onGlobalLayout() {
@@ -727,10 +700,38 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         return Page(root, scroll, content)
     }
 
+    /** Builds a page whose body is a recycled list, with the same linear header above it. */
+    private fun pageWithList(bar: View): Page {
+        val root = LinearLayout(context)
+        root.setOrientation(LinearLayout.VERTICAL)
+        root.setBackgroundColor(Tokens.BACKGROUND)
+        root.addView(
+            bar,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        val list = ListView(context)
+        root.addView(
+            list,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            ),
+        )
+        val header = LinearLayout(context)
+        header.setOrientation(LinearLayout.VERTICAL)
+        header.setBackgroundColor(Tokens.BACKGROUND)
+        list.addHeaderView(header, null, false)
+        return Page(root, list, header)
+    }
+
     /** A page's root (bar + scroll), the scroll itself, and the content inside it. */
     private class Page(
         val root: LinearLayout,
-        val scroll: ScrollView,
+        val scroll: View,
         val content: LinearLayout,
     )
 
@@ -2462,8 +2463,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flagsPage = true
         searching = false
         flushSeenFlags(context)
-        // The list is built after the transition starts, so opening the page never waits for it.
-        flagEntriesCache = null
+        closeFlagsPage()
 
         val bar = topBar("Feature flags", false, false)
         // The arrow goes back to the group that opened this page, not to the category list.
@@ -2472,548 +2472,22 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 showCategory(Category.MISC, null, false)
             }
         })
-        val page = page(bar)
-        page.content.addView(
-            pageIntro(
-                "Flags TikTok has asked for. Tap one to override it; Reset hands it back. "
-                    + "A flag read once at startup needs a restart.",
-            ),
-        )
-
-        val resetRow = flagsResetRow()
-        flagResetRow = resetRow
-        page.content.addView(resetRow)
-        resetRow.setVisibility(
-            if (flagOverrideCount() > 0) View.VISIBLE else View.GONE,
-        )
-
-        val field = TextField.create(context)
-            .hint("Search flags")
-            .imeOptions(EditorInfo.IME_ACTION_SEARCH)
-            .horizontalPaddingDp(Tokens.SPACE_4)
-            .alignStart()
-            .build()
-        val fieldParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            Tokens.dp(context, 44),
-        )
-        fieldParams.setMargins(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-        )
-        page.content.addView(field, fieldParams)
-
-        val count = searchNote("Loading flags...")
-        count.setTextSize(Tokens.ROW_SUMMARY_SP)
-        count.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-        )
-        // Keep the count row in the layout while the worker prepares the first page. Hiding it
-        // and showing it again moved every row below it on each search.
-        count.setVisibility(View.VISIBLE)
-        flagCount = count
-        page.content.addView(count)
-
-        val results = LinearLayout(context)
-        results.setOrientation(LinearLayout.VERTICAL)
-        page.content.addView(
-            flagChips(object : Runnable {
-                override fun run() {
-                    // A type chip only filters the cached entries; rebuilding them made each
-                    // chip tap repeat the full sort and summary work.
-                    renderFlags(results, field.getText().toString())
-                }
-            }),
-        )
-        page.content.addView(results)
-
-        val render = object : Runnable {
-            override fun run() {
-                renderFlags(results, field.getText().toString())
-            }
-        }
-        field.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-
-            override fun afterTextChanged(s: Editable?) {
-                cancelPendingSearch()
-                pendingSearch = render
-                searchHandler.postDelayed(render, SEARCH_DEBOUNCE_MS)
-            }
-        })
-
-        // The rest of a long list arrives as the page is scrolled, not all at once.
-        page.scroll.setOnScrollChangeListener(object : View.OnScrollChangeListener {
-            override fun onScrollChange(
-                view: View,
-                scrollX: Int,
-                scrollY: Int,
-                oldScrollX: Int,
-                oldScrollY: Int,
-            ) {
-                if (view !is ViewGroup) return
-                val matches = flagMatches
-                if (matches == null || flagLoading || flagShown >= matches.size) return
-                val contentBottom = if (view.getChildCount() == 0) {
-                    0
-                } else {
-                    view.getChildAt(0).getBottom()
-                }
-                if (contentBottom - (view.getHeight() + scrollY) < Tokens.dp(context, 240)) {
-                    loadFlagPage(flagGeneration)
-                }
-            }
-        })
-
-        // The list waits for the transition: the animation owns the frames until it is over.
+        val page = pageWithList(bar)
+        val list = page.scroll as? ListView
+        if (list == null) return
+        val controller = FlagsPageController(context, page.content, list)
+        flagPage = controller
+        // The header is already built; async data work waits until the transition finishes.
         show(
             page,
             true,
             PAGE_KEY_FLAGS,
             object : Runnable {
                 override fun run() {
-                    page.root.post(render)
+                    controller.start()
                 }
             },
         )
-    }
-
-    /** Type chips; exactly one is in force and a change rebuilds the list. */
-    private fun flagChips(refresh: Runnable): View {
-        val chips = arrayOf(
-            arrayOf("", "All"),
-            arrayOf("b", "Boolean"),
-            arrayOf("i", "Int"),
-            arrayOf("j", "Long"),
-            arrayOf("f", "Float"),
-            arrayOf("d", "Double"),
-            arrayOf("s", "String"),
-            arrayOf("o", "Object"),
-        )
-        val scroller = HorizontalScrollView(context)
-        scroller.setHorizontalScrollBarEnabled(false)
-        val row = LinearLayout(context)
-        row.setOrientation(LinearLayout.HORIZONTAL)
-        row.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_2),
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-        )
-        val views = ArrayList<ActionView>()
-        var chipIndex = 0
-        while (chipIndex < chips.size) {
-            val chip = chips[chipIndex]
-            chipIndex++
-            val type = chip[0]
-            val view = ActionView(
-                context,
-                chip[1],
-                Tokens.SURFACE,
-                Tokens.TEXT_SECONDARY,
-                object : Runnable {
-                    override fun run() {
-                        flagType = type
-                        var index = 0
-                        while (index < views.size) {
-                            paintChip(views.get(index), chips[index][0].equals(flagType))
-                            index++
-                        }
-                        refresh.run()
-                    }
-                },
-            )
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-            params.rightMargin = Tokens.dp(context, Tokens.SPACE_2)
-            views.add(view)
-            row.addView(view, params)
-        }
-        var index = 0
-        while (index < views.size) {
-            paintChip(views.get(index), chips[index][0].equals(flagType))
-            index++
-        }
-        scroller.addView(row)
-        return scroller
-    }
-
-    /**
-     * A chip shows its state and nothing else: the fill and the label change, and no ripple runs
-     * under the finger, because a filter that is already selected has no press to report.
-     */
-    private fun paintChip(chip: ActionView, selected: Boolean) {
-        chip.setTextColor(if (selected) Tokens.TEXT_ON_LIGHT else Tokens.TEXT_SECONDARY)
-        val shape = GradientDrawable()
-        shape.setShape(GradientDrawable.RECTANGLE)
-        shape.setCornerRadius(Tokens.dp(context, 1000).toFloat())
-        shape.setColor(if (selected) Tokens.BG_WHITE else Tokens.SURFACE)
-        shape.setStroke(Tokens.dp(context, 1), Tokens.HAIRLINE)
-        chip.setBackground(shape)
-    }
-
-    /** One flag as the picker shows it: key, type, the value TikTok asked for and the override. */
-    private class FlagEntry(
-        val key: String,
-        val type: String,
-        val appValue: String,
-        val override: String?,
-    ) {
-        @Volatile private var summaryText: String? = null
-        @Volatile private var loweredKey: String? = null
-        @Volatile private var loweredSummary: String? = null
-
-        fun summary(): String {
-            var value = summaryText
-            if (value == null) {
-                value = flagSummary(type, appValue, override)
-                summaryText = value
-            }
-            return value
-        }
-
-        fun lowerKey(): String {
-            var value = loweredKey
-            if (value == null) {
-                value = lowerAsciiText(key)
-                loweredKey = value
-            }
-            return value
-        }
-
-        fun lowerSummary(): String {
-            var value = loweredSummary
-            if (value == null) {
-                value = lowerAsciiText(summary())
-                loweredSummary = value
-            }
-            return value
-        }
-    }
-
-    private class ScoredFlagEntry(
-        val entry: FlagEntry,
-        val score: Int,
-        val order: Int,
-    )
-
-    /** Overridden flags first, then by key, so the ones in force are the ones on screen. */
-    private fun flagEntries(): List<FlagEntry> {
-        val cached = flagEntriesCache
-        if (cached != null) return cached
-        val entries = ArrayList<FlagEntry>()
-        val seen = seenFlags()
-        val overrides = overrideFlags()
-        for (item in seen.entries) {
-            val parts = splitFlag(item.value)
-            if (parts == null) continue
-            val override = overrides.get(item.key)
-            entries.add(FlagEntry(item.key, parts[0], parts[1], override))
-        }
-        Collections.sort(entries, object : Comparator<FlagEntry> {
-            override fun compare(left: FlagEntry, right: FlagEntry): Int {
-                val leftSet = left.override != null
-                val rightSet = right.override != null
-                if (leftSet != rightSet) return if (leftSet) -1 else 1
-                return compareIgnoreCaseText(left.key, right.key)
-            }
-        })
-        flagEntriesCache = entries
-        return entries
-    }
-
-    private fun renderFlags(results: LinearLayout, query: String) {
-        try {
-            renderFlagsUnsafe(results, query)
-        } catch (t: Throwable) {
-            Debug.print("flags: could not render the list: " + t)
-        }
-    }
-
-    private fun renderFlagsUnsafe(results: LinearLayout, query: String) {
-        val generation = ++flagGeneration
-        val previous = flagSearchTask
-        flagSearchTask = null
-        if (previous != null) previous.cancel(false)
-        val resetRow = flagResetRow
-        if (resetRow != null) {
-            resetRow.setVisibility(
-                if (flagOverrideCount() > 0) View.VISIBLE else View.GONE,
-            )
-        }
-        flagResults = results
-        flagQuery = query
-        flagShown = 0
-        flagLoading = false
-        flagMatches = null
-        updateFlagCount()
-        results.removeAllViews()
-        val entries = flagEntries()
-        if (entries.isEmpty()) {
-            flagMatches = ArrayList<FlagEntry>()
-            results.addView(
-                searchNote(
-                    "No flag recorded yet. Use TikTok for a while, then open this page again.",
-                ),
-            )
-            updateFlagCount()
-            return
-        }
-        if (query.length > 0) results.addView(searchNote("Searching..."))
-        val wantedType = flagType
-        flagSearchTask = FLAG_WORKER.submit(object : Runnable {
-            override fun run() {
-                var matches: List<FlagEntry> = ArrayList<FlagEntry>()
-                try {
-                    matches = computeFlagMatches(entries, query, wantedType)
-                } catch (t: Throwable) {
-                    Debug.print("flags: search failed: " + t)
-                }
-                val found = matches
-                searchHandler.post(object : Runnable {
-                    override fun run() {
-                        finishFlagRender(generation, results, query, found)
-                    }
-                })
-            }
-        })
-    }
-
-    /** Scores and sorts on the worker thread; the UI thread only applies the finished list. */
-    private fun computeFlagMatches(
-        entries: List<FlagEntry>,
-        query: String,
-        wantedType: String,
-    ): List<FlagEntry> {
-        val needle = FuzzySearch.normalizeQuery(query)
-        val matches = ArrayList<FlagEntry>()
-        if (needle.length == 0) {
-            var index = 0
-            while (index < entries.size) {
-                val entry = entries.get(index)
-                index++
-                if (flagTypeMatches(wantedType, entry.type)) matches.add(entry)
-            }
-            return matches
-        }
-        val ranked = ArrayList<ScoredFlagEntry>()
-        var index = 0
-        while (index < entries.size) {
-            val entry = entries.get(index)
-            if (flagTypeMatches(wantedType, entry.type)) {
-                val score = FuzzySearch.scoreNormalized(
-                    needle,
-                    entry.lowerKey(),
-                    entry.lowerSummary(),
-                )
-                if (score >= 0) ranked.add(ScoredFlagEntry(entry, score, index))
-            }
-            index++
-        }
-        Collections.sort(ranked, object : Comparator<ScoredFlagEntry> {
-            override fun compare(left: ScoredFlagEntry, right: ScoredFlagEntry): Int {
-                return compareRanked(left.score, left.order, right.score, right.order)
-            }
-        })
-        index = 0
-        while (index < ranked.size) {
-            matches.add(ranked.get(index).entry)
-            index++
-        }
-        return matches
-    }
-
-    private fun finishFlagRender(
-        generation: Int,
-        results: LinearLayout,
-        query: String,
-        matches: List<FlagEntry>,
-    ) {
-        if (generation != flagGeneration || results !== flagResults) return
-        flagSearchTask = null
-        flagMatches = matches
-        flagShown = 0
-        flagLoading = false
-        results.removeAllViews()
-        val needle = FuzzySearch.normalizeQuery(query)
-        if (matches.isEmpty()) {
-            results.addView(
-                searchNote(
-                    if (needle.length == 0) {
-                        "No flag of this type recorded yet."
-                    } else {
-                        "No flag matches \"" + trimText(query) + "\"."
-                    },
-                ),
-            )
-            updateFlagCount()
-            return
-        }
-        loadFlagPage(generation)
-    }
-
-    private fun flagTypeMatches(wanted: String, actual: String): Boolean {
-        if (wanted.length == 0) return true
-        return wanted.equals(actual)
-    }
-
-    /** Adds the next pull of rows, a few per frame. */
-    private fun loadFlagPage(generation: Int) {
-        if (flagLoading || flagMatches == null || generation != flagGeneration) return
-        val from = flagShown
-        val matches = flagMatches
-        if (matches == null) return
-        val to = Math.min(from + FLAG_PAGE, matches.size)
-        if (from >= to) {
-            updateFlagCount()
-            return
-        }
-        flagLoading = true
-        fillFlags(generation, from, to)
-    }
-
-    private fun fillFlags(generation: Int, from: Int, end: Int) {
-        if (generation != flagGeneration) return
-        val results = flagResults
-        val matches = flagMatches
-        if (results == null || matches == null) return
-        val next = Math.min(from + FLAG_CHUNK, end)
-        var index = from
-        while (index < next) {
-            val entry = matches.get(index)
-            results.addView(
-                flagRow(
-                    entry,
-                    object : Runnable {
-                        override fun run() {
-                            flagEntriesCache = null
-                            val currentResults = flagResults
-                            if (currentResults != null) {
-                                renderFlags(currentResults, flagQuery)
-                            }
-                        }
-                    },
-                ),
-            )
-            results.addView(divider(context))
-            index++
-        }
-        if (next < end) {
-            results.postOnAnimation(object : Runnable {
-                override fun run() {
-                    fillFlags(generation, next, end)
-                }
-            })
-        } else {
-            flagShown = end
-            flagLoading = false
-            updateFlagCount()
-        }
-    }
-
-    private fun updateFlagCount() {
-        val count = flagCount ?: return
-        val matches = flagMatches
-        if (matches == null) {
-            if (count.getText().length == 0) count.setText("Loading flags...")
-            count.setVisibility(View.VISIBLE)
-            return
-        }
-        val text: String
-        if (flagShown < matches.size) {
-            text = "Showing " + flagShown + " of " + matches.size + " flags. Scroll for more."
-        } else {
-            text = matches.size.toString() + " flag" + (if (matches.size == 1) "" else "s") + "."
-        }
-        count.setText(text)
-        count.setVisibility(View.VISIBLE)
-    }
-
-    private fun flagRow(entry: FlagEntry, refresh: Runnable): View {
-        val overridable = !"o".equals(entry.type)
-        val row = RowView(
-            context,
-            entry.key,
-            entry.summary(),
-            if (overridable) chevron() else null,
-        )
-        row.capTitleWidth(0.62f)
-        if (!overridable) return row
-        row.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                FlagDialog.show(
-                    context,
-                    entry.key,
-                    entry.type,
-                    entry.appValue,
-                    entry.override,
-                    object : FlagDialog.OnValueListener {
-                        override fun onValue(value: String?) {
-                            if (value == null) {
-                                removeFlagOverride(context, entry.key)
-                            } else {
-                                setFlagOverride(context, entry.key, value)
-                            }
-                            refreshFlags()
-                        }
-                    },
-                )
-            }
-        })
-        return row
-    }
-
-    /** Rebuilds the list after an override changed, from a fresh entry list. */
-    private fun refreshFlags() {
-        val results = flagResults
-        if (results == null) return
-        flagEntriesCache = null
-        renderFlags(results, flagQuery)
-    }
-
-    private fun flagsResetRow(): View {
-        val row = LinearLayout(context)
-        row.setOrientation(LinearLayout.HORIZONTAL)
-        row.setGravity(Gravity.END)
-        row.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-        )
-        row.addView(
-            ActionView(
-                context,
-                "Reset all overrides",
-                object : Runnable {
-                    override fun run() {
-                        Prompt.show(
-                            context,
-                            "Reset overrides",
-                            "Every override is cleared and TikTok's own values return.",
-                            "Reset",
-                            object : Runnable {
-                                override fun run() {
-                                    clearAllFlagOverrides(context)
-                                    refreshFlags()
-                                }
-                            },
-                        )
-                    }
-                },
-                true,
-            ),
-        )
-        return row
     }
 
     private fun surfaceToggle(context: Context, surface: String): ToggleView {

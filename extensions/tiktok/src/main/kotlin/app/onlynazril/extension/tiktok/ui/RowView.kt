@@ -83,6 +83,13 @@ class RowView(
         }
     }
 
+    /** Rebinds a recycled row without rebuilding its child views. */
+    fun bind(titleText: String?, summaryText: String?) {
+        titleView.setText(titleText)
+        val summaryLine = summaryView
+        if (summaryLine != null) summaryLine.setText(summaryText)
+    }
+
     /** The row's own title, for the search index. */
     fun title(): String = titleView.getText().toString()
 

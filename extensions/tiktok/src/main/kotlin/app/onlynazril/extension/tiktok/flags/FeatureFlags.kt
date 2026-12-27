@@ -41,8 +41,22 @@ private const val AVATAR_LEFT_KEY = "profile_left_align_avatar_at_right_opt"
  */
 private val LOGGED = ConcurrentHashMap<String, String>()
 
-/** The last value each key answered, so an unchanged repeat skips the settings write. */
-private val LAST_VALUE = ConcurrentHashMap<String, String>()
+/** The last value each key answered, so an unchanged repeat skips stringifying and storage. */
+private val LAST_VALUE = ConcurrentHashMap<String, Any>()
+
+/** Sentinel for a recorded null string, since ConcurrentHashMap rejects null values. */
+private val NULL_VALUE = Any()
+
+private fun sameRecordedValue(previous: Any, current: Any): Boolean {
+    if (previous === current) return true
+    if (previous is Double && current is Double) {
+        return JavaDouble.doubleToRawLongBits(previous) == JavaDouble.doubleToRawLongBits(current)
+    }
+    if (previous is Float && current is Float) {
+        return JavaFloat.floatToRawIntBits(previous) == JavaFloat.floatToRawIntBits(current)
+    }
+    return previous.equals(current)
+}
 
 fun overrideBoolean(key: String?, appValue: Boolean): Boolean {
     val override = record("b", key, appValue)
@@ -133,13 +147,16 @@ private fun record(type: String, key: String?, value: Any?): String? {
     if (key == null || key.length == 0) return null
     val ctx = AppContext.get()
     if (ctx != null) {
-        // The picker wants the last value the app asked for, so a changed value is still
-        // written. What this skips is the repeat: a getter read every frame with the same answer
-        // used to build a string and take the settings monitor on every read.
-        val text = JavaString.valueOf(value)
-        val previous = LAST_VALUE.put(key, text)
-        if (!text.equals(previous)) {
-            recordSeen(ctx, type, key, text)
+        // The picker wants the last value the app asked for. Keep the object instead of its
+        // string so a getter read every frame with the same answer avoids both allocation and
+        // the settings monitor; only a real change pays for the write.
+        val current: Any = value ?: NULL_VALUE
+        val previous = LAST_VALUE.putIfAbsent(key, current)
+        if (previous == null) {
+            recordSeen(ctx, type, key, JavaString.valueOf(value))
+        } else if (!sameRecordedValue(previous, current)) {
+            LAST_VALUE.put(key, current)
+            recordSeen(ctx, type, key, JavaString.valueOf(value))
         }
     }
     val forced = when {

@@ -1,6 +1,6 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.pages.flags
 
 import android.app.Activity
 import android.app.Dialog
@@ -27,6 +27,14 @@ import java.lang.Integer as JavaInteger
 import java.lang.Long as JavaLong
 
 import app.onlynazril.extension.tiktok.internal.Activities
+import app.onlynazril.extension.tiktok.ui.ActionView
+import app.onlynazril.extension.tiktok.ui.Fonts
+import app.onlynazril.extension.tiktok.ui.TextField
+import app.onlynazril.extension.tiktok.ui.ToggleView
+import app.onlynazril.extension.tiktok.ui.Tokens
+import app.onlynazril.extension.tiktok.ui.dismissAction
+import app.onlynazril.extension.tiktok.ui.lowerAsciiText
+import app.onlynazril.extension.tiktok.ui.trimText
 
 /**
  * The editor behind one feature-flag row: the key, the app's own value, and the input that

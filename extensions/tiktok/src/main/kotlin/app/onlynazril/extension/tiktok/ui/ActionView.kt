@@ -21,13 +21,16 @@ import android.widget.TextView
  * lighter than the rows, and a button on it should read as part of that panel.
  */
 class ActionView(
-    context: Context,
+    private val context: Context,
     label: String?,
     fill: Int,
     textColor: Int,
     action: Runnable,
     large: Boolean,
 ) : TextView(context) {
+    private var normalBackground: Drawable? = null
+    private var selectedBackground: Drawable? = null
+
     constructor(context: Context, label: String?, fill: Int, textColor: Int, action: Runnable) :
         this(context, label, fill, textColor, action, false)
 
@@ -53,7 +56,9 @@ class ActionView(
             Tokens.dp(context, horizontal),
             Tokens.dp(context, vertical),
         )
-        setBackground(actionOutline(context, fill))
+        val normal = actionOutline(context, fill)
+        normalBackground = normal
+        setBackground(normal)
         setClickable(true)
         setFocusable(true)
         setOnClickListener(object : View.OnClickListener {
@@ -61,6 +66,28 @@ class ActionView(
                 action.run()
             }
         })
+    }
+
+    /** Switches a filter chip between resting and selected paint without rebuilding drawables. */
+    fun setPillSelected(selected: Boolean) {
+        setTextColor(actionStateList(if (selected) Tokens.TEXT_ON_LIGHT else Tokens.TEXT_SECONDARY))
+        val background: Drawable
+        if (selected) {
+            var cached = selectedBackground
+            if (cached == null) {
+                cached = actionOutline(context, Tokens.BG_WHITE)
+                selectedBackground = cached
+            }
+            background = cached
+        } else {
+            var cached = normalBackground
+            if (cached == null) {
+                cached = actionOutline(context, Tokens.SURFACE)
+                normalBackground = cached
+            }
+            background = cached
+        }
+        if (getBackground() !== background) setBackground(background)
     }
 }
 

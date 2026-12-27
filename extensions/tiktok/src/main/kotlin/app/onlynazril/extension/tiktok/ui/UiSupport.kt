@@ -3,6 +3,7 @@
 package app.onlynazril.extension.tiktok.ui
 
 import android.app.Dialog
+import android.widget.ListView
 
 import java.lang.Long as JavaLong
 
@@ -39,6 +40,20 @@ internal fun dismissAction(dialog: Dialog): Runnable {
             dialog.dismiss()
         }
     }
+}
+
+/** Saved list row handed from the shell; the page consumes it once real rows exist. */
+internal class PendingListScroll(val position: Int)
+
+internal fun rememberPendingListScroll(list: ListView, position: Int) {
+    if (position > 0) list.setTag(PendingListScroll(position))
+}
+
+internal fun restorePendingListScroll(list: ListView) {
+    val tag = list.getTag()
+    if (tag !is PendingListScroll) return
+    list.setTag(null)
+    list.setSelection(tag.position)
 }
 
 internal fun longText(value: Long): String = JavaLong.toString(value)

@@ -17,11 +17,14 @@ import app.onlynazril.extension.tiktok.settings.typeface as customTypeface
  * keeps the platform's bold so the screen still reads as intended while no font is imported.
  */
 object Fonts {
+    private val platformRegular = Typeface.create("sans-serif", Typeface.NORMAL)
+    private val platformBold = Typeface.create("sans-serif", Typeface.BOLD)
+
     /** The face for a line: the imported one while it is on, else the platform's sans-serif. */
     @JvmStatic
     fun face(bold: Boolean): Typeface {
         val imported = customTypeface()
         if (imported != null) return imported
-        return Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        return if (bold) platformBold else platformRegular
     }
 }
