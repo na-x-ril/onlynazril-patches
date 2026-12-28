@@ -2,13 +2,11 @@
 
 package app.onlynazril.extension.tiktok.ui
 
-import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -17,27 +15,22 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
-import android.widget.TextView
 
-import java.io.File
 import java.util.ArrayList
 import java.util.Collections
 import java.util.Comparator
-import java.util.Locale
-import java.util.Map
 
-import app.onlynazril.extension.tiktok.AppLocale
-import app.onlynazril.extension.tiktok.CountryName
-import app.onlynazril.extension.tiktok.Surfaces
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutController
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutPageView
 import app.onlynazril.extension.tiktok.ui.pages.content.ContentController
 import app.onlynazril.extension.tiktok.ui.pages.content.ContentPageView
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadController
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadPageView
+import app.onlynazril.extension.tiktok.ui.pages.feed.FeedController
+import app.onlynazril.extension.tiktok.ui.pages.feed.FeedHost
+import app.onlynazril.extension.tiktok.ui.pages.feed.FeedPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
 import app.onlynazril.extension.tiktok.ui.pages.misc.MISC_RATE_LABELS
 import app.onlynazril.extension.tiktok.ui.pages.misc.MiscController
@@ -50,42 +43,22 @@ import app.onlynazril.extension.tiktok.ui.shell.Page
 import app.onlynazril.extension.tiktok.ui.shell.PageScaffold
 import app.onlynazril.extension.tiktok.ui.shell.PageSession
 import app.onlynazril.extension.tiktok.ui.shell.TweaksShell
-import app.onlynazril.extension.tiktok.settings.AlwaysShowSeekBarSettings
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 import app.onlynazril.extension.tiktok.settings.DownloadSettings
-import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
-import app.onlynazril.extension.tiktok.settings.FeedSearchSettings
-import app.onlynazril.extension.tiktok.settings.HandleSettings
-import app.onlynazril.extension.tiktok.settings.PauseImageSearchSettings
-import app.onlynazril.extension.tiktok.settings.PostDateFormat
 import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
-import app.onlynazril.extension.tiktok.settings.ResumePlaybackSettings
-import app.onlynazril.extension.tiktok.settings.SpeedOnlySettings
-import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
-import app.onlynazril.extension.tiktok.settings.overrideCount as flagOverrideCount
-import app.onlynazril.extension.tiktok.settings.seenCount as seenFlagCount
-import app.onlynazril.extension.tiktok.ui.components.ActionView
 import app.onlynazril.extension.tiktok.ui.components.ChevronView
-import app.onlynazril.extension.tiktok.ui.components.ChoiceAction
-import app.onlynazril.extension.tiktok.ui.components.NumberAction
-import app.onlynazril.extension.tiktok.ui.components.RangeAction
 import app.onlynazril.extension.tiktok.ui.components.PageHeader
 import app.onlynazril.extension.tiktok.ui.components.RowView
-import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
 import app.onlynazril.extension.tiktok.ui.components.StateRow
 import app.onlynazril.extension.tiktok.ui.components.Shimmer
 import app.onlynazril.extension.tiktok.ui.components.TextField
-import app.onlynazril.extension.tiktok.ui.components.ToggleView
-import app.onlynazril.extension.tiktok.ui.dialogs.PatternDialog
 import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
 import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
 import app.onlynazril.extension.tiktok.ui.support.compareRanked
 import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
 import app.onlynazril.extension.tiktok.ui.support.trimText
-import app.onlynazril.extension.tiktok.ui.support.upperAsciiText
-import app.onlynazril.extension.tiktok.ui.theme.Fonts
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 private class CategoryInfo(val title: String, val summary: String)
@@ -98,37 +71,6 @@ private object Category {
     @JvmField val MISC = CategoryInfo("Misc", "More tweaks, display refresh rate, feature flags and the settings backup.")
     @JvmField val ABOUT = CategoryInfo("About", "Build, diagnostics and restart.")
     @JvmField val ALL: Array<CategoryInfo> = arrayOf(FEED, CONTENT, PRIVACY, DOWNLOAD, MISC, ABOUT)
-}
-
-/** {surface id, title, summary} for the surface rows. */
-private val SURFACE_ROWS: Array<Array<String>> = arrayOf(
-    arrayOf(Surfaces.FEED, "Feed videos", "The author line, the region and the post time in the feed."),
-    arrayOf(Surfaces.COMMENTS, "Comments", "Comment authors and their region."),
-)
-
-private val REGION_MODES: Array<String> = arrayOf("Off", "Code", "Name")
-
-private val ZOOM_POSITION_LABELS: Array<String> =
-    arrayOf("TikTok default", "Top", "Center", "Bottom")
-
-/**
- * Dialog indexes follow [ZOOM_POSITION_LABELS], while the stored values keep the original
- * Top/Center/Bottom/TikTok-order numbers so existing preferences stay valid.
- */
-private val ZOOM_POSITION_VALUES: IntArray = intArrayOf(
-    ZoomOutSettings.POSITION_TIKTOK_DEFAULT,
-    ZoomOutSettings.POSITION_TOP,
-    ZoomOutSettings.POSITION_CENTER,
-    ZoomOutSettings.POSITION_BOTTOM,
-)
-
-private fun zoomPositionIndex(value: Int): Int {
-    var index = 0
-    while (index < ZOOM_POSITION_VALUES.size) {
-        if (ZOOM_POSITION_VALUES[index] == value) return index
-        index++
-    }
-    return 0
 }
 
 /** A search never needs more rows than the screen holds; the cap keeps a bad query cheap. */
@@ -294,7 +236,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
 
     private fun addCategoryContent(content: LinearLayout, category: CategoryInfo): PageSession? {
         if (category === Category.FEED) {
-            addFeed(content)
+            return buildFeedPage(content)
         } else if (category === Category.CONTENT) {
             return buildContentPage(content)
         } else if (category === Category.PRIVACY) {
@@ -598,560 +540,21 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
 
     private fun chevron(): View = ChevronView(context)
 
-    private fun addFeed(page: LinearLayout) {
-        page.addView(SectionHeader.create(context, "Name"))
-        val masterOn = HandleSettings.isEnabled(context)
-        val dependents = ArrayList<RowView>()
-
-        val masterToggle = ToggleView(context)
-        masterToggle.setChecked(masterOn)
-        page.addView(
-            RowView(
-                context,
-                "Handle stamp",
-                "Only the @handle. The region and the post time have their own switches below.",
-                masterToggle,
-            ),
-        )
-
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Copy handle on hold",
-                "Hold the name on a feed video or comment to copy its handle. "
-                    + "Off leaves the hold to TikTok.",
-                SettingRow.toggle(
-                    context,
-                    HandleSettings.isCopyOnHoldEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            HandleSettings.setCopyOnHoldEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        var surfaceIndex = 0
-        while (surfaceIndex < SURFACE_ROWS.size) {
-            val surfaceRow = SURFACE_ROWS[surfaceIndex]
-            surfaceIndex++
-            page.addView(SettingRow.divider(context))
-            val row = RowView(
-                context,
-                surfaceRow[1],
-                surfaceRow[2],
-                surfaceToggle(context, surfaceRow[0]),
-            )
-            dependents.add(row)
-            page.addView(row)
-        }
-
-        page.addView(SettingRow.divider(context))
-        val country = CountryName.of(context, "ID")
-        val regionExamples = arrayOf(
-            "28m ago",
-            "28m ago \u00b7 ID",
-            "28m ago \u00b7 " + country,
-        )
-        page.addView(
-            RowView(
-                context,
-                "Display country",
-                "Show the country after the time. Off hides it; Code is the two-letter code; "
-                    + "Name follows the app language.",
-                ChoiceAction.create(
-                    context,
-                    "Display country",
-                    "Name follows the app language.",
-                    REGION_MODES,
-                    regionExamples,
-                    HandleSettings.regionMode(context),
-                    object : ChoiceAction.OnChoiceChangeListener {
-                        override fun onChoiceChanged(index: Int) {
-                            HandleSettings.setRegionMode(context, index)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-
-        val postTimeOn = HandleSettings.isPostTimeEnabled(context)
-        val compactRow = RowView(
+    private fun buildFeedPage(content: LinearLayout): FeedController {
+        val controller = FeedController(
             context,
-            "Compact time units",
-            "Remove the space between the number and the unit: 2h, 2mnt. Off keeps the "
-                + "language's own spacing.",
-            SettingRow.toggle(
-                context,
-                HandleSettings.isCompactEnabled(context),
-                object : ToggleView.OnCheckedChangeListener {
-                    override fun onCheckedChanged(checked: Boolean) {
-                        HandleSettings.setCompactEnabled(context, checked)
-                    }
-                },
-            ),
-        )
-        val patternRow = RowView(
-            context,
-            "Custom pattern",
-            "A SimpleDateFormat pattern, checked against a real date before it is saved.",
-            ActionView(
-                context,
-                "Edit",
-                object : Runnable {
-                    override fun run() {
-                        PatternDialog.show(
-                            context,
-                            "Custom pattern",
-                            "Letters: d day, M month, y year, H hour, m minute. Quote text with '...'.",
-                            HandleSettings.customDatePattern(context),
-                            object : PatternDialog.OnPatternListener {
-                                override fun onPatternChanged(pattern: String) {
-                                    HandleSettings.setCustomDatePattern(context, pattern)
-                                    HandleSettings.setDateFormat(context, PostDateFormat.CUSTOM)
-                                }
-                            },
-                        )
-                    }
-                },
-            ),
-        )
-        // The pattern only exists while Custom is the chosen format, so the row and its divider
-        // travel together and stay out of the page otherwise.
-        val patternGroup = LinearLayout(context)
-        patternGroup.setOrientation(LinearLayout.VERTICAL)
-        patternGroup.addView(SettingRow.divider(context))
-        patternGroup.addView(patternRow)
-
-        val dateRow = RowView(
-            context,
-            "Date format",
-            "How a post or comment older than a week is written. Auto follows the app "
-                + "language and adds the year once the post is from another year; Custom "
-                + "asks for a pattern right below.",
-            ChoiceAction.create(
-                context,
-                "Date format",
-                "Auto adds the year for posts and comments from another year.",
-                PostDateFormat.labels(),
-                object : ChoiceAction.Details {
-                    override fun get(): Array<String> = dateExamples(context)
-                },
-                HandleSettings.dateFormat(context).ordinal(),
-                object : ChoiceAction.OnChoiceChangeListener {
-                    override fun onChoiceChanged(index: Int) {
-                        HandleSettings.setDateFormat(context, PostDateFormat.at(index))
-                        syncPatternGroup(context, patternGroup)
-                    }
-                },
-            ),
-        )
-        val clockRow = RowView(
-            context,
-            "Hour in dates",
-            "Show the hour and minute next to the date, on a post and on a comment, once it "
-                + "is four weeks old. Recent items keep their relative age.",
-            SettingRow.toggle(
-                context,
-                HandleSettings.isClockEnabled(context),
-                object : ToggleView.OnCheckedChangeListener {
-                    override fun onCheckedChanged(checked: Boolean) {
-                        HandleSettings.setClockEnabled(context, checked)
-                    }
-                },
-            ),
-        )
-        val postTimeToggle = SettingRow.toggle(
-            context,
-            postTimeOn,
-            object : ToggleView.OnCheckedChangeListener {
-                override fun onCheckedChanged(checked: Boolean) {
-                    HandleSettings.setPostTimeEnabled(context, checked)
-                    compactRow.setRowEnabled(checked)
-                    dateRow.setRowEnabled(checked)
-                    patternRow.setRowEnabled(checked)
-                    clockRow.setRowEnabled(checked)
+            object : FeedHost {
+                override fun showFeedFilterInfo() {
+                    showDisclaimer()
                 }
             },
         )
-        page.addView(
-            RowView(
-                context,
-                "Post time",
-                "Show when the video was posted, even when TikTok hides it. Comments are dated the "
-                    + "same way. Off leaves comments as TikTok wrote them and removes the time in "
-                    + "the feed, including TikTok's own. Other languages use CLDR wording, so the "
-                    + "text may differ slightly from TikTok's own.",
-                postTimeToggle,
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(compactRow)
-        page.addView(SettingRow.divider(context))
-        page.addView(dateRow)
-        page.addView(patternGroup)
-        page.addView(SettingRow.divider(context))
-        page.addView(clockRow)
-        syncPatternGroup(context, patternGroup)
-        compactRow.setRowEnabled(postTimeOn)
-        dateRow.setRowEnabled(postTimeOn)
-        patternRow.setRowEnabled(postTimeOn)
-        clockRow.setRowEnabled(postTimeOn)
-
-        masterToggle.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                HandleSettings.setEnabled(context, checked)
-                var index = 0
-                while (index < dependents.size) {
-                    dependents.get(index).setRowEnabled(checked)
-                    index++
-                }
-            }
-        })
-        var depIndex = 0
-        while (depIndex < dependents.size) {
-            dependents.get(depIndex).setRowEnabled(masterOn)
-            depIndex++
-        }
-
-        val views = FeedFilterSettings.minMaxViews()
-        val likes = FeedFilterSettings.minMaxLikes()
-        page.addView(SectionHeader.withInfo(context, "Feed filter", "About the feed filter ranges", object : Runnable {
-            override fun run() {
-                showDisclaimer()
-            }
-        }))
-        page.addView(
-            RowView(
-                context,
-                "Remove ads",
-                "Drop ads and promotional-music posts from the feed.",
-                SettingRow.toggle(
-                    context,
-                    FeedFilterSettings.isAdsEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedFilterSettings.setAdsEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Filter survey cards",
-                "Hide TikTok's survey cards from the feed.",
-                SettingRow.toggle(
-                    context,
-                    FeedFilterSettings.isSurveyEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedFilterSettings.setSurveyEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Filter LIVE",
-                "Hide LIVE videos and the LIVE entry from the feed.",
-                SettingRow.toggle(
-                    context,
-                    FeedFilterSettings.isLiveEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedFilterSettings.setLiveEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Filter drama",
-                "Hide mini-drama and series videos from the feed.",
-                SettingRow.toggle(
-                    context,
-                    FeedFilterSettings.isDramaEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedFilterSettings.setDramaEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Filter TikTok Shop posts",
-                "Hide videos with TikTok Shop product or shop anchors from the feed.",
-                SettingRow.toggle(
-                    context,
-                    FeedFilterSettings.isShopEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedFilterSettings.setShopEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Min/Max views",
-                "Hide videos outside this play-count range from feed and local cache. Set the range to turn it on.",
-                RangeAction.create(
-                    context,
-                    "Min/Max views",
-                    views[0],
-                    views[1],
-                    object : RangeAction.OnRangeChangeListener {
-                        override fun onRangeChanged(min: Long, max: Long) {
-                            FeedFilterSettings.setViewsRange(context, min, max)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Min/Max likes",
-                "Hide videos outside this digg-count range from feed and local cache. Set the range to turn it on.",
-                RangeAction.create(
-                    context,
-                    "Min/Max likes",
-                    likes[0],
-                    likes[1],
-                    object : RangeAction.OnRangeChangeListener {
-                        override fun onRangeChanged(min: Long, max: Long) {
-                            FeedFilterSettings.setLikesRange(context, min, max)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SectionHeader.create(context, "Video"))
-        page.addView(
-            RowView(
-                context,
-                "Always show seekbar",
-                "Show the seekbar on every video, not only long ones.",
-                SettingRow.toggle(
-                    context,
-                    AlwaysShowSeekBarSettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            AlwaysShowSeekBarSettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        val zoomOutOn = ZoomOutSettings.isEnabled(context)
-        val zoomOutToggle = ToggleView(context)
-        zoomOutToggle.setChecked(zoomOutOn)
-        val zoomScaleRow = RowView(
-            context,
-            "Zoom-out scale",
-            "Size of the fitted video: 100% keeps the exact fit, 90% makes it 0.9x " +
-                "that size (10% smaller).",
-            NumberAction.create(
-                context,
-                "Zoom-out scale",
-                "90 to 100 percent of the fitted frame. 90 makes it 0.9x the fitted size.",
-                "%",
-                ZoomOutSettings.scalePercent(context).toLong(),
-                object : NumberAction.OnValueChangeListener {
-                    override fun onValueChanged(value: Long) {
-                        ZoomOutSettings.setScalePercent(context, value.toInt())
-                    }
-                },
-                ZoomOutSettings.MIN_SCALE_PERCENT.toLong(),
-                ZoomOutSettings.MAX_SCALE_PERCENT.toLong(),
-            ),
-        )
-        val zoomPositionRow = RowView(
-            context,
-            "Vertical position",
-            "Where the fitted video or photo sits inside the player, clear of the status and " +
-                "navigation bars. Top is the default; TikTok default leaves placement to TikTok.",
-            ChoiceAction.create(
-                context,
-                "Vertical position",
-                "Choose the vertical anchor for zoomed-out videos and photos.",
-                ZOOM_POSITION_LABELS,
-                zoomPositionIndex(ZoomOutSettings.verticalPosition(context)),
-                object : ChoiceAction.OnChoiceChangeListener {
-                    override fun onChoiceChanged(index: Int) {
-                        if (index >= 0 && index < ZOOM_POSITION_VALUES.size) {
-                            ZoomOutSettings.setVerticalPosition(
-                                context,
-                                ZOOM_POSITION_VALUES[index],
-                            )
-                        }
-                    }
-                },
-            ),
-        )
-        page.addView(
-            RowView(
-                context,
-                "Zoom out video and photos",
-                "Fit the whole video or photo instead of center-cropping it. The scale row " +
-                    "shrinks that fitted frame by up to 10%.",
-                zoomOutToggle,
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(zoomScaleRow)
-        page.addView(SettingRow.divider(context))
-        page.addView(zoomPositionRow)
-        zoomScaleRow.setRowEnabled(zoomOutOn)
-        zoomPositionRow.setRowEnabled(zoomOutOn)
-        zoomOutToggle.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                ZoomOutSettings.setEnabled(context, checked)
-                zoomScaleRow.setRowEnabled(checked)
-                zoomPositionRow.setRowEnabled(checked)
-            }
-        })
-
-        page.addView(SectionHeader.create(context, "Resume playback"))
-        val resumeOn = ResumePlaybackSettings.isEnabled(context)
-        val resumeToggle = ToggleView(context)
-        resumeToggle.setChecked(resumeOn)
-
-        val startRow = RowView(
-            context,
-            "Skip from start",
-            "Seconds before a stored position is used.",
-            NumberAction.create(
-                context,
-                "Skip from start",
-                "Shorter watch does not resume; the video starts over.",
-                "s",
-                ResumePlaybackSettings.startSeconds(context).toLong(),
-                object : NumberAction.OnValueChangeListener {
-                    override fun onValueChanged(value: Long) {
-                        ResumePlaybackSettings.setStartSeconds(context, value)
-                    }
-                },
-            ),
-        )
-        val endRow = RowView(
-            context,
-            "Skip from end",
-            "Seconds before the end that are not resumed.",
-            NumberAction.create(
-                context,
-                "Skip from end",
-                "A video left this close to its end starts over.",
-                "s",
-                ResumePlaybackSettings.endSeconds(context).toLong(),
-                object : NumberAction.OnValueChangeListener {
-                    override fun onValueChanged(value: Long) {
-                        ResumePlaybackSettings.setEndSeconds(context, value)
-                    }
-                },
-            ),
-        )
-
-        page.addView(
-            RowView(
-                context,
-                "Resume playback",
-                "Continue a video from where you stopped. The position is the one TikTok keeps; "
-                    + "a video that reached its end starts over.",
-                resumeToggle,
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(startRow)
-        page.addView(SettingRow.divider(context))
-        page.addView(endRow)
-
-        resumeToggle.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                ResumePlaybackSettings.setEnabled(context, checked)
-                startRow.setRowEnabled(checked)
-                endRow.setRowEnabled(checked)
-            }
-        })
-        startRow.setRowEnabled(resumeOn)
-        endRow.setRowEnabled(resumeOn)
-
-        page.addView(SectionHeader.create(context, "Speed up"))
-        page.addView(
-            RowView(
-                context,
-                "Speed up only",
-                "A hold on the like or comment button speeds the video up without liking it or "
-                    + "opening its comments. A tap still does both.",
-                SettingRow.toggle(
-                    context,
-                    SpeedOnlySettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            SpeedOnlySettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        page.addView(SectionHeader.create(context, "Pause"))
-        page.addView(
-            RowView(
-                context,
-                "Disable image search on pause",
-                "Hide the image-search entries while a video is paused. Off restores TikTok's entries.",
-                SettingRow.toggle(
-                    context,
-                    PauseImageSearchSettings.isDisabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            PauseImageSearchSettings.setDisabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        page.addView(SectionHeader.create(context, "Search"))
-        page.addView(
-            RowView(
-                context,
-                "Hide feed search suggestion",
-                "Hide the Search \u00b7 <query> bar TikTok adds under a video in the feed. "
-                    + "Off restores it.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isHidden(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setHidden(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
+        val state = controller.snapshot()
+        val view = FeedPageView(context, content)
+        view.build(controller, state)
+        controller.attach(view)
+        controller.start()
+        return controller
     }
 
     private fun buildContentPage(content: LinearLayout): ContentController {
@@ -1209,33 +612,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         controller.attach(view)
         controller.start()
         return controller
-    }
-
-    /** The pattern row only means something while Custom is the chosen format. */
-    private fun syncPatternGroup(context: Context, group: View) {
-        val custom = HandleSettings.dateFormat(context) === PostDateFormat.CUSTOM
-        group.setVisibility(if (custom) View.VISIBLE else View.GONE)
-    }
-
-    /**
-     * The sample under each date format. Custom shows what the saved pattern writes, or says it is
-     * unset, so the choice never claims a shape the app would not produce.
-     */
-    private fun dateExamples(context: Context): Array<String> {
-        val locale = AppLocale.of(context)
-        val custom = HandleSettings.customDatePattern(context)
-        val usable = if (PostDateFormat.isValidPattern(custom, locale)) trimText(custom) else null
-        val examples = PostDateFormat.examples(
-            locale,
-            System.currentTimeMillis() - 400L * 24L * 60L * 60L * 1000L,
-            HandleSettings.isClockEnabled(context),
-            usable,
-        )
-        val customIndex = PostDateFormat.CUSTOM.ordinal()
-        if (usable == null && customIndex < examples.size) {
-            examples[customIndex] = "no pattern set"
-        }
-        return examples
     }
 
     private fun feedSummary(): String = Category.FEED.summary
@@ -1308,18 +684,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
             object : Runnable {
                 override fun run() {
                     controller.start()
-                }
-            },
-        )
-    }
-
-    private fun surfaceToggle(context: Context, surface: String): ToggleView {
-        return SettingRow.toggle(
-            context,
-            HandleSettings.isSurfaceEnabled(context, surface),
-            object : ToggleView.OnCheckedChangeListener {
-                override fun onCheckedChanged(checked: Boolean) {
-                    HandleSettings.setSurfaceEnabled(context, surface, checked)
                 }
             },
         )
