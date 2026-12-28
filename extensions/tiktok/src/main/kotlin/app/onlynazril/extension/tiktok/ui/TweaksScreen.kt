@@ -4,11 +4,6 @@ package app.onlynazril.extension.tiktok.ui
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
@@ -33,13 +28,14 @@ import java.util.Map
 
 import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.CountryName
-import app.onlynazril.extension.tiktok.REQUEST_PICK_FONT
 import app.onlynazril.extension.tiktok.Surfaces
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutController
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutPageView
+import app.onlynazril.extension.tiktok.ui.pages.content.ContentController
+import app.onlynazril.extension.tiktok.ui.pages.content.ContentPageView
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadController
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
@@ -56,30 +52,19 @@ import app.onlynazril.extension.tiktok.ui.shell.PageSession
 import app.onlynazril.extension.tiktok.ui.shell.TweaksShell
 import app.onlynazril.extension.tiktok.settings.AlwaysShowSeekBarSettings
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
-import app.onlynazril.extension.tiktok.settings.CommentCopySettings
-import app.onlynazril.extension.tiktok.settings.CommentTranslateSettings
 import app.onlynazril.extension.tiktok.settings.DownloadSettings
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
 import app.onlynazril.extension.tiktok.settings.FeedSearchSettings
 import app.onlynazril.extension.tiktok.settings.HandleSettings
 import app.onlynazril.extension.tiktok.settings.PauseImageSearchSettings
 import app.onlynazril.extension.tiktok.settings.PostDateFormat
-import app.onlynazril.extension.tiktok.settings.ProfileBgSettings
 import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
 import app.onlynazril.extension.tiktok.settings.ResumePlaybackSettings
 import app.onlynazril.extension.tiktok.settings.SpeedOnlySettings
 import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
-import app.onlynazril.extension.tiktok.settings.clearFonts as clearFontFiles
-import app.onlynazril.extension.tiktok.settings.deleteFont as deleteFontFile
 import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
-import app.onlynazril.extension.tiktok.settings.isEnabled as fontEnabled
-import app.onlynazril.extension.tiktok.settings.list as fontNames
 import app.onlynazril.extension.tiktok.settings.overrideCount as flagOverrideCount
-import app.onlynazril.extension.tiktok.settings.refresh as refreshFonts
-import app.onlynazril.extension.tiktok.settings.select as selectFont
-import app.onlynazril.extension.tiktok.settings.selected as fontSelected
 import app.onlynazril.extension.tiktok.settings.seenCount as seenFlagCount
-import app.onlynazril.extension.tiktok.settings.setEnabled as setFontEnabled
 import app.onlynazril.extension.tiktok.ui.components.ActionView
 import app.onlynazril.extension.tiktok.ui.components.ChevronView
 import app.onlynazril.extension.tiktok.ui.components.ChoiceAction
@@ -311,7 +296,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         if (category === Category.FEED) {
             addFeed(content)
         } else if (category === Category.CONTENT) {
-            addContent(content)
+            return buildContentPage(content)
         } else if (category === Category.PRIVACY) {
             return buildPrivacyPage(content)
         } else if (category === Category.DOWNLOAD) {
@@ -1169,118 +1154,13 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         )
     }
 
-    private fun addContent(page: LinearLayout) {
-        page.addView(SectionHeader.create(context, "Comments"))
-        page.addView(
-            RowView(
-                context,
-                "Copy without username",
-                "Copy a comment's own text and leave the username in front of it out.",
-                SettingRow.toggle(
-                    context,
-                    CommentCopySettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            CommentCopySettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Always auto-translate comments",
-                "Translate comments as they load with TikTok's own translator.",
-                SettingRow.toggle(
-                    context,
-                    CommentTranslateSettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            CommentTranslateSettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        page.addView(SectionHeader.create(context, "Profile background"))
-        page.addView(
-            RowView(
-                context,
-                "Profile background",
-                "Set a static image or a video as the profile background, on "
-                    + "accounts TikTok has not rolled it out to. You may not see it on your "
-                    + "own profile; only other people do when they open it. Pick an image you "
-                    + "are happy to publish, or choose one from your posts.",
-                SettingRow.toggle(
-                    context,
-                    ProfileBgSettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            ProfileBgSettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        val fontOn = fontEnabled(context)
-        val fontDependents = ArrayList<RowView>()
-
-        page.addView(SectionHeader.create(context, "Custom font"))
-        val fontMaster = ToggleView(context)
-        fontMaster.setChecked(fontOn)
-        page.addView(
-            RowView(
-                context,
-                "Custom font",
-                "Render TikTok's own text with an imported font file.",
-                fontMaster,
-            ),
-        )
-
-        page.addView(SettingRow.divider(context))
-        val importRow = RowView(
-            context,
-            "Import a font file",
-            "Pick a .ttf or .otf. It is copied into the app's own files.",
-            ActionView(
-                context,
-                "Pick",
-                object : Runnable {
-                    override fun run() {
-                        pickFontFile(context)
-                    }
-                },
-            ),
-        )
-        fontDependents.add(importRow)
-        page.addView(importRow)
-
-        val fontList = LinearLayout(context)
-        fontList.setOrientation(LinearLayout.VERTICAL)
-        fillFontList(context, fontList)
-        page.addView(fontList)
-        var fontDepIndex = 0
-        while (fontDepIndex < fontDependents.size) {
-            fontDependents.get(fontDepIndex).setRowEnabled(fontOn)
-            fontDepIndex++
-        }
-        setFontRowsEnabled(fontList, fontOn)
-
-        fontMaster.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                setFontEnabled(context, checked)
-                var index = 0
-                while (index < fontDependents.size) {
-                    fontDependents.get(index).setRowEnabled(checked)
-                    index++
-                }
-                setFontRowsEnabled(fontList, checked)
-            }
-        })
+    private fun buildContentPage(content: LinearLayout): ContentController {
+        val view = ContentPageView(context, content)
+        val controller = ContentController(context)
+        view.build(controller)
+        controller.attach(view)
+        controller.start()
+        return controller
     }
 
     private fun buildMiscPage(content: LinearLayout): MiscController {
@@ -1386,162 +1266,13 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
      * Each row carries its own way out, and the bottom of the list
      * carries the way out of all of it.
      */
-    private fun fillFontList(context: Context, list: LinearLayout) {
-        list.removeAllViews()
-        // The rows are rebuilt right after a delete, so the listing must not come from its cache.
-        refreshFonts()
-        val names = fontNames(context)
-        if (names.isEmpty()) {
-            val hint = RowView(
-                context,
-                "No font imported yet",
-                "Pick a .ttf or .otf file to add one.",
-                null,
-            )
-            hint.setRowEnabled(false)
-            list.addView(hint)
-            return
-        }
-        val selected = fontSelected(context)
-        var index = 0
-        while (index < names.size) {
-            val name = names.get(index)
-            index++
-            list.addView(SettingRow.divider(context))
-            val inUse = name.equals(selected)
-            val row = RowView(
-                context,
-                name,
-                if (inUse) "In use" else null,
-                fontRowControls(context, name, list),
-            )
-            row.capTitleWidth(0.7f)
-            row.setOnClickListener(object : View.OnClickListener {
-                override fun onClick(picked: View?) {
-                    selectFont(context, name)
-                    fillFontList(context, list)
-                    RestartPrompt.askNow(context)
-                }
-            })
-            list.addView(row)
-        }
-        list.addView(clearAllFonts(context, list))
-    }
-
     /** What a font row carries on its right: the way out of the list for this one font. */
-    private fun fontRowControls(
-        context: Context,
-        name: String,
-        list: LinearLayout,
-    ): View {
-        val controls = LinearLayout(context)
-        controls.setOrientation(LinearLayout.HORIZONTAL)
-        controls.setGravity(Gravity.CENTER_VERTICAL)
-        val fullRadius = Tokens.dp(context, 999).toFloat()
-        val delete = ActionView(
-            context,
-            "Delete",
-            Color.TRANSPARENT,
-            Tokens.TEXT_DANGER,
-            object : Runnable {
-                override fun run() {
-                    deleteFontFile(context, name)
-                    fillFontList(context, list)
-                    RestartPrompt.askNow(context)
-                }
-            },
-        )
-        val deleteBg = GradientDrawable()
-        deleteBg.setColor(Color.TRANSPARENT)
-        deleteBg.setCornerRadius(fullRadius)
-        deleteBg.setStroke(Tokens.dp(context, 1), Tokens.BORDER_DANGER)
-        val deleteMask = GradientDrawable()
-        deleteMask.setColor(Color.WHITE)
-        deleteMask.setCornerRadius(fullRadius)
-        delete.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_ERROR), deleteBg, deleteMask),
-        )
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        )
-        controls.addView(delete, params)
-        return controls
-    }
-
     /** The bottom of the list: the way out of every imported font at once. */
-    private fun clearAllFonts(context: Context, list: LinearLayout): View {
-        val row = LinearLayout(context)
-        row.setOrientation(LinearLayout.HORIZONTAL)
-        row.setGravity(Gravity.END)
-        row.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_4),
-        )
-        row.addView(
-            ActionView(
-                context,
-                "Clear all fonts",
-                object : Runnable {
-                    override fun run() {
-                        Prompt.show(
-                            context,
-                            "Clear all fonts",
-                            "Remove every imported font? The app then draws with its own faces.",
-                            "Remove all",
-                            object : Runnable {
-                                override fun run() {
-                                    clearFontFiles(context)
-                                    fillFontList(context, list)
-                                    RestartPrompt.askNow(context)
-                                }
-                            },
-                        )
-                    }
-                },
-                true,
-            ),
-        )
-        return row
-    }
-
-    private fun setFontRowsEnabled(list: LinearLayout, enabled: Boolean) {
-        var index = 0
-        while (index < list.getChildCount()) {
-            val child = list.getChildAt(index)
-            if (child is RowView) {
-                child.setRowEnabled(enabled)
-            }
-            index++
-        }
-    }
-
     /**
      * The system's document picker, filtered to font files. The
      * picked file's answer comes back through the hooked
      * activity result, not through a callback here.
      */
-    private fun pickFontFile(context: Context) {
-        val activity = Activities.of(context)
-        if (activity == null || activity.isFinishing) return
-        val pick = Intent(Intent.ACTION_OPEN_DOCUMENT)
-        pick.addCategory(Intent.CATEGORY_OPENABLE)
-        pick.setType("*/*")
-        pick.putExtra(
-            Intent.EXTRA_MIME_TYPES,
-            arrayOf(
-                "font/ttf",
-                "font/otf",
-                "application/x-font-ttf",
-                "application/x-font-otf",
-                "application/octet-stream",
-            ),
-        )
-        activity.startActivityForResult(pick, REQUEST_PICK_FONT)
-    }
-
     /** The flag picker: every flag TikTok asked for, with its override. */
     private fun showFlags() {
         if (isTransitioning()) return

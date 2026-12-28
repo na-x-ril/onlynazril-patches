@@ -27,7 +27,7 @@ class RowView(
     trailing: View?,
 ) : LinearLayout(context) {
     private val titleView: TextView
-    private var summaryView: TextView? = null
+    private val summaryView: TextView
     private val trailing: View? = trailing
 
     init {
@@ -46,23 +46,25 @@ class RowView(
         text.setOrientation(VERTICAL)
         titleView = line(context, title, Tokens.ROW_TITLE_SP, Tokens.TEXT_PRIMARY, true)
         text.addView(titleView)
+        summaryView = line(
+            context,
+            summary,
+            Tokens.ROW_SUMMARY_SP,
+            Tokens.TEXT_SECONDARY,
+            false,
+        )
+        val summaryParams = LinearLayout.LayoutParams(
+            LayoutParams.WRAP_CONTENT,
+            LayoutParams.WRAP_CONTENT,
+        )
+        summaryParams.topMargin = Tokens.dp(context, Tokens.SPACE_1.toFloat())
+        summaryView.setLayoutParams(summaryParams)
         if (summary != null && summary.length > 0) {
-            val summaryLine = line(
-                context,
-                summary,
-                Tokens.ROW_SUMMARY_SP,
-                Tokens.TEXT_SECONDARY,
-                false,
-            )
-            summaryView = summaryLine
-            val params = LinearLayout.LayoutParams(
-                LayoutParams.WRAP_CONTENT,
-                LayoutParams.WRAP_CONTENT,
-            )
-            params.topMargin = Tokens.dp(context, Tokens.SPACE_1.toFloat())
-            summaryLine.setLayoutParams(params)
-            text.addView(summaryLine)
+            summaryView.setVisibility(VISIBLE)
+        } else {
+            summaryView.setVisibility(GONE)
         }
+        text.addView(summaryView)
         addView(text, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
         val trailingView = trailing
@@ -88,8 +90,13 @@ class RowView(
     /** Rebinds a recycled row without rebuilding its child views. */
     fun bind(titleText: String?, summaryText: String?) {
         titleView.setText(titleText)
-        val summaryLine = summaryView
-        if (summaryLine != null) summaryLine.setText(summaryText)
+        if (summaryText != null && summaryText.length > 0) {
+            summaryView.setText(summaryText)
+            summaryView.setVisibility(VISIBLE)
+        } else {
+            summaryView.setText("")
+            summaryView.setVisibility(GONE)
+        }
     }
 
     /** The row's own title, for the search index. */
@@ -97,8 +104,8 @@ class RowView(
 
     /** The row's summary, or null when it has none. */
     fun summary(): String? {
-        val view = summaryView
-        return if (view == null) null else view.getText().toString()
+        if (summaryView.visibility != VISIBLE) return null
+        return summaryView.getText().toString()
     }
 
     /**
@@ -110,12 +117,9 @@ class RowView(
      */
     fun setRowEnabled(enabled: Boolean) {
         titleView.setTextColor(if (enabled) Tokens.TEXT_PRIMARY else Tokens.TEXT_DISABLED)
-        val summaryLine = summaryView
-        if (summaryLine != null) {
-            summaryLine.setTextColor(
-                if (enabled) Tokens.TEXT_SECONDARY else Tokens.TEXT_DISABLED,
-            )
-        }
+        summaryView.setTextColor(
+            if (enabled) Tokens.TEXT_SECONDARY else Tokens.TEXT_DISABLED,
+        )
         val trailingView = trailing
         if (trailingView != null) {
             trailingView.setEnabled(enabled)
