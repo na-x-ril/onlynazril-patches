@@ -3,8 +3,6 @@
 package app.onlynazril.extension.tiktok.ui
 
 import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -38,12 +36,12 @@ import app.onlynazril.extension.tiktok.CountryName
 import app.onlynazril.extension.tiktok.KeepScreenBridge
 import app.onlynazril.extension.tiktok.REQUEST_PICK_FONT
 import app.onlynazril.extension.tiktok.Surfaces
-import app.onlynazril.extension.tiktok.feedfilter.FeedFilterStats
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
-import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
+import app.onlynazril.extension.tiktok.ui.pages.about.AboutController
+import app.onlynazril.extension.tiktok.ui.pages.about.AboutPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
 import app.onlynazril.extension.tiktok.ui.shell.Page
 import app.onlynazril.extension.tiktok.ui.shell.PageScaffold
@@ -53,7 +51,6 @@ import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 import app.onlynazril.extension.tiktok.settings.CommentCopySettings
 import app.onlynazril.extension.tiktok.settings.CommentTranslateSettings
 import app.onlynazril.extension.tiktok.settings.ContactsSettings
-import app.onlynazril.extension.tiktok.settings.DebugSettings
 import app.onlynazril.extension.tiktok.settings.DownloadSettings
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
 import app.onlynazril.extension.tiktok.settings.FeedSearchSettings
@@ -98,7 +95,6 @@ import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
 import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
 import app.onlynazril.extension.tiktok.ui.support.compareRanked
 import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
-import app.onlynazril.extension.tiktok.ui.support.replaceChar
 import app.onlynazril.extension.tiktok.ui.support.trimText
 import app.onlynazril.extension.tiktok.ui.support.upperAsciiText
 import app.onlynazril.extension.tiktok.ui.theme.Fonts
@@ -176,6 +172,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     /** The flag picker is a leaf page under Misc, so back returns to Misc rather than to the root. */
     private var flagsPage = false
     private var flagPage: FlagsPageController? = null
+    private var aboutPage: AboutController? = null
     private var searching = false
     private var pendingSearch: Runnable? = null
     /** Bumped on every search render and page change, so a queued row fill stops. */
@@ -188,12 +185,19 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     override fun onDetachedFromWindow() {
         cancelPendingSearch()
         closeFlagsPage()
+        closeAboutPage()
         super.onDetachedFromWindow()
     }
 
     private fun closeFlagsPage() {
         val page = flagPage
         flagPage = null
+        if (page != null) page.close()
+    }
+
+    private fun closeAboutPage() {
+        val page = aboutPage
+        aboutPage = null
         if (page != null) page.close()
     }
 
@@ -212,6 +216,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         current = null
         flagsPage = false
         closeFlagsPage()
+        closeAboutPage()
         searching = false
         searchGeneration++
         cancelPendingSearch()
@@ -250,6 +255,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         current = category
         flagsPage = false
         closeFlagsPage()
+        closeAboutPage()
         searching = false
         searchGeneration++
         cancelPendingSearch()
@@ -314,7 +320,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         } else if (category === Category.MISC) {
             addMisc(content)
         } else if (category === Category.ABOUT) {
-            addAbout(content)
+            buildAboutPage(content)
         }
     }
 
@@ -1709,36 +1715,18 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         )
     }
 
-    private fun addAbout(page: LinearLayout) {
-        page.addView(SectionHeader.create(context, "Diagnostics"))
-        page.addView(
-            RowView(
-                context,
-                "Verbose diagnostics",
-                "On, the extension logs every line, the app frames and the higher budgets. Off, "
-                    + "it writes nothing. Costs CPU; off by default.",
-                SettingRow.toggle(
-                    context,
-                    DebugSettings.isVerbose(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            DebugSettings.setVerbose(context, checked)
-                            Debug.setVerbose(checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            SettingRow.description(
-                context,
-                "Tweaks for TikTok" + appVersionSuffix(context) + ". "
-                    + "The display name is read, never rewritten. Build " + Debug.BUILD + ".",
-            ),
-        )
-        page.addView(diagnostics(context))
-        page.addView(actions(context))
+    private fun buildAboutPage(content: LinearLayout): AboutController {
+        val view = AboutPageView(context, content)
+        val controller = AboutController(context)
+        view.build(controller)
+        controller.attach(view)
+        controller.start()
+        return controller
+    }
+
+    private fun attachAboutPage(content: LinearLayout) {
+        closeAboutPage()
+        aboutPage = buildAboutPage(content)
     }
 
     /** The pattern row only means something while Custom is the chosen format. */
@@ -1784,81 +1772,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
 
     private fun miscSummary(): String {
         return "Refresh rate: " + RATE_LABELS[rateIndex(RefreshRateSettings.fps(context))]
-    }
-
-    /**
-     * The filter's own tally, tappable to copy.
-     * <p>
-     * This is the one piece of state a device report needs, and reading it off a screenshot is not
-     * the same as pasting it: the block is also written to the log on every tap, so the log carries
-     * the state as it was when it was read.
-     */
-    private fun diagnostics(context: Context): View {
-        val view = TextView(context)
-        view.setText(body() + "\nTap to copy")
-        view.setTextSize(Tokens.ROW_SUMMARY_SP)
-        view.setTextColor(Tokens.TEXT_SECONDARY)
-        view.setTypeface(Fonts.face(false))
-        view.setLineSpacing(Tokens.dp(context, Tokens.SPACE_1).toFloat(), 1f)
-        view.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_2),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_4),
-        )
-        view.setClickable(true)
-        view.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(clicked: View?) {
-                val text = body()
-                Debug.print("state: " + replaceChar(text, '\n', ' '))
-                copy(context, text)
-            }
-        })
-        return view
-    }
-
-    /** What a report needs: which build, what the filter saw, and where the log went. */
-    private fun body(): String {
-        val sink = Debug.sink()
-        return "Build " + Debug.BUILD + "\n" +
-            "Feed filter: " + FeedFilterStats.summary() + "\n" +
-            "Resume playback: " + ResumePlayback.summary() + "\n" +
-            "Log: " + (if (sink == null) "not written yet" else sink.absolutePath)
-    }
-
-    private fun copy(context: Context, text: String) {
-        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        if (manager == null) return
-        manager.setPrimaryClip(ClipData.newPlainText("Tweaks", text))
-    }
-
-    /**
-     * The screen's one control that acts on the app rather than on a setting, set at the bottom
-     * right where a thumb reaches it. It is not a row: the list is the settings.
-     */
-    private fun actions(context: Context): View {
-        val row = LinearLayout(context)
-        row.setOrientation(LinearLayout.HORIZONTAL)
-        row.setGravity(Gravity.END)
-        row.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_2),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_6),
-        )
-        row.addView(
-            ActionView(
-                context,
-                "Restart",
-                object : Runnable {
-                    override fun run() {
-                        RestartPrompt.restartNow(context)
-                    }
-                },
-                true,
-            ),
-        )
-        return row
     }
 
     /**
@@ -2026,17 +1939,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         activity.startActivityForResult(pick, REQUEST_PICK_FONT)
     }
 
-    /** " 48.0.2" from the installed package, or "" when the name cannot be read. */
-    private fun appVersionSuffix(context: Context): String {
-        try {
-            val version = context.getPackageManager()
-                .getPackageInfo(context.getPackageName(), 0).versionName
-            return if (version == null || version.length == 0) "" else " " + version
-        } catch (_: Throwable) {
-            return ""
-        }
-    }
-
     private fun exportSettings(context: Context) {
         val activity = Activities.of(context)
         if (activity == null || activity.isFinishing) return
@@ -2069,6 +1971,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         searching = false
         flushSeenFlags(context)
         closeFlagsPage()
+        closeAboutPage()
 
         val bar = topBar(
             "Feature flags",

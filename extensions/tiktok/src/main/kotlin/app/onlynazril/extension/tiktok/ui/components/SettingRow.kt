@@ -26,7 +26,7 @@ internal object SettingRow {
         return view
     }
 
-    fun description(context: Context, text: String): View {
+    fun description(context: Context, text: String): TextView {
         val view = TextView(context)
         view.setText(text)
         view.setTextSize(Tokens.ROW_SUMMARY_SP)
