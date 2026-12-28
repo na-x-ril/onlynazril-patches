@@ -11,7 +11,7 @@ import android.os.Build
 import android.util.Log
 import android.view.View
 
-import app.onlynazril.extension.tiktok.ui.Prompt
+import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
 
 /**
  * Asks for a restart, for either reason the extension has one.

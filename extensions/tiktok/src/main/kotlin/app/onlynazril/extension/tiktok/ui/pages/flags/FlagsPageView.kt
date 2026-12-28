@@ -20,12 +20,14 @@ import android.widget.TextView
 
 import java.util.ArrayList
 
-import app.onlynazril.extension.tiktok.ui.ActionView
-import app.onlynazril.extension.tiktok.ui.Fonts
-import app.onlynazril.extension.tiktok.ui.Prompt
-import app.onlynazril.extension.tiktok.ui.TextField
-import app.onlynazril.extension.tiktok.ui.Tokens
-import app.onlynazril.extension.tiktok.ui.restorePendingListScroll
+import app.onlynazril.extension.tiktok.ui.components.ActionView
+import app.onlynazril.extension.tiktok.ui.components.PageHeader
+import app.onlynazril.extension.tiktok.ui.components.PillChip
+import app.onlynazril.extension.tiktok.ui.components.StateRow
+import app.onlynazril.extension.tiktok.ui.components.TextField
+import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
+import app.onlynazril.extension.tiktok.ui.support.restorePendingListScroll
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 private val CHIP_TYPES = arrayOf("", "b", "i", "j", "f", "d", "s", "o")
 private val CHIP_LABELS = arrayOf("All", "Boolean", "Int", "Long", "Float", "Double", "String", "Object")
 
@@ -63,21 +65,13 @@ internal class FlagsPageView(
     }
 
     private fun buildHeader(): HeaderParts {
-        val intro = TextView(context)
-        intro.setText(
-            "Flags TikTok has asked for. Tap one to override it; Reset hands it back. "
-                + "A flag read once at startup needs a restart.",
+        header.addView(
+            PageHeader.create(
+                context,
+                "Flags TikTok has asked for. Tap one to override it; Reset hands it back. "
+                    + "A flag read once at startup needs a restart.",
+            ),
         )
-        intro.setTextSize(Tokens.SUBTITLE_SP)
-        intro.setTextColor(Tokens.TEXT_SECONDARY)
-        intro.setTypeface(Fonts.face(false))
-        intro.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-        )
-        header.addView(intro)
 
         val reset = buildResetRow()
         header.addView(reset)
@@ -100,8 +94,7 @@ internal class FlagsPageView(
         )
         header.addView(searchField, fieldParams)
 
-        val countView = flagListNote(context)
-        countView.setText("Loading flags...")
+        val countView = StateRow.create(context, "Loading flags...")
         countView.setTextSize(Tokens.ROW_SUMMARY_SP)
         countView.setPadding(
             Tokens.dp(context, Tokens.SPACE_4),
@@ -177,24 +170,17 @@ internal class FlagsPageView(
             val type = CHIP_TYPES[chipIndex]
             val label = CHIP_LABELS[chipIndex]
             chipIndex++
-            val view = ActionView(
+            val view = PillChip.create(
                 context,
                 label,
-                Tokens.SURFACE,
-                Tokens.TEXT_SECONDARY,
                 object : Runnable {
                     override fun run() {
                         listener.onFlagTypeSelected(type)
                     }
                 },
             )
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-            params.rightMargin = Tokens.dp(context, Tokens.SPACE_2)
             chips.add(view)
-            row.addView(view, params)
+            row.addView(view, PillChip.rowParams(context))
         }
         scroller.addView(row)
         return scroller

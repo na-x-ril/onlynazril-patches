@@ -1,6 +1,6 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.dialogs
 
 import android.app.Activity
 import android.app.Dialog
@@ -24,6 +24,13 @@ import android.widget.TextView
 import java.lang.Long as JavaLong
 
 import app.onlynazril.extension.tiktok.internal.Activities
+import app.onlynazril.extension.tiktok.ui.components.ActionView
+import app.onlynazril.extension.tiktok.ui.components.TextField
+import app.onlynazril.extension.tiktok.ui.support.dismissAction
+import app.onlynazril.extension.tiktok.ui.support.longText
+import app.onlynazril.extension.tiktok.ui.support.trimText
+import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /**
  * The dialog behind a Min/Max row: two numeric fields and Save/Cancel.

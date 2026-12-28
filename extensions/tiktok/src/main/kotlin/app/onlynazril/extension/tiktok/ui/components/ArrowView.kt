@@ -1,15 +1,21 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
-/** The selected-option mark, drawn with round ends like the row chevron and the back arrow. */
-class CheckView(context: Context) : View(context) {
+/**
+ * Left arrow for the top bar: a shaft and a 45-degree head with round ends.
+ * <p>
+ * Drawn here so its shape never depends on the imported font.
+ */
+class ArrowView(context: Context) : View(context) {
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
 
@@ -21,7 +27,7 @@ class CheckView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = Tokens.dp(context, CHECK_SIZE_DP)
+        val size = Tokens.dp(context, SIZE_DP)
         setMeasuredDimension(
             resolveSize(size, widthMeasureSpec),
             resolveSize(size, heightMeasureSpec),
@@ -30,12 +36,14 @@ class CheckView(context: Context) : View(context) {
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
         super.onSizeChanged(width, height, oldWidth, oldHeight)
-        val scale = Math.min(width, height) / CHECK_VIEWPORT
+        val scale = Math.min(width, height) / VIEWPORT
         path.reset()
-        path.moveTo(CHECK_START_X * scale, CHECK_START_Y * scale)
-        path.lineTo(CHECK_KNEE_X * scale, CHECK_KNEE_Y * scale)
-        path.lineTo(CHECK_END_X * scale, CHECK_END_Y * scale)
-        paint.setStrokeWidth(Tokens.dpFloat(context, CHECK_STROKE_DP))
+        path.moveTo(TAIL_X * scale, MIDDLE_Y * scale)
+        path.lineTo(TIP_X * scale, MIDDLE_Y * scale)
+        path.moveTo(WING_X * scale, TOP_Y * scale)
+        path.lineTo(TIP_X * scale, MIDDLE_Y * scale)
+        path.lineTo(WING_X * scale, BOTTOM_Y * scale)
+        paint.setStrokeWidth(Tokens.dpFloat(context, STROKE_DP))
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -44,13 +52,12 @@ class CheckView(context: Context) : View(context) {
     }
 }
 
-/** Kept public so the dialog can size the mark's slot to the mark. */
-internal const val CHECK_SIZE_DP = 26f
-private const val CHECK_STROKE_DP = 2.4f
-private const val CHECK_VIEWPORT = 24f
-private const val CHECK_START_X = 4.5f
-private const val CHECK_START_Y = 12.5f
-private const val CHECK_KNEE_X = 9.5f
-private const val CHECK_KNEE_Y = 17.5f
-private const val CHECK_END_X = 19.5f
-private const val CHECK_END_Y = 6.5f
+private const val SIZE_DP = 24f
+private const val STROKE_DP = 2f
+private const val VIEWPORT = 24f
+private const val TIP_X = 4.5f
+private const val WING_X = 11f
+private const val TAIL_X = 20f
+private const val TOP_Y = 5.5f
+private const val MIDDLE_Y = 12f
+private const val BOTTOM_Y = 18.5f

@@ -1,6 +1,6 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.components
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter

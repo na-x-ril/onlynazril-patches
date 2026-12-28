@@ -1,6 +1,6 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.dialogs
 
 import android.app.Activity
 import android.app.Dialog
@@ -27,6 +27,12 @@ import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.StampText
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.settings.PostDateFormat
+import app.onlynazril.extension.tiktok.ui.components.ActionView
+import app.onlynazril.extension.tiktok.ui.components.TextField
+import app.onlynazril.extension.tiktok.ui.support.dismissAction
+import app.onlynazril.extension.tiktok.ui.support.trimText
+import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /**
  * The dialog behind the Custom pattern row: one text field, a live sample, and Save.

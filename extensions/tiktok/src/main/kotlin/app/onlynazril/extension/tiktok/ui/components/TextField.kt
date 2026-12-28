@@ -1,6 +1,6 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -10,6 +10,8 @@ import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
+import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /**
  * A text field, built through a small builder.

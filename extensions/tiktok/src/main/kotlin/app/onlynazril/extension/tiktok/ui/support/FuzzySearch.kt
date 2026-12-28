@@ -1,4 +1,5 @@
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.support
+
 
 /**
  * Ranks fuzzy matches for a title and an optional summary.
@@ -109,4 +110,11 @@ internal object FuzzySearch {
         val previous = text[index - 1]
         return !((previous >= 'a' && previous <= 'z') || (previous >= '0' && previous <= '9'))
     }
+}
+
+/** Higher score first; earlier original order breaks ties. */
+internal fun compareRanked(leftScore: Int, leftOrder: Int, rightScore: Int, rightOrder: Int): Int {
+    if (leftScore != rightScore) return if (leftScore > rightScore) -1 else 1
+    if (leftOrder != rightOrder) return if (leftOrder < rightOrder) -1 else 1
+    return 0
 }

@@ -1,6 +1,6 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.dialogs
 
 import android.app.Activity
 import android.app.Dialog
@@ -19,6 +19,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 import app.onlynazril.extension.tiktok.internal.Activities
+import app.onlynazril.extension.tiktok.ui.components.ActionView
+import app.onlynazril.extension.tiktok.ui.components.CHECK_SIZE_DP
+import app.onlynazril.extension.tiktok.ui.components.CheckView
+import app.onlynazril.extension.tiktok.ui.support.dismissAction
+import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /**
  * The dialog behind a choice row: one button per option, the current one marked, and Cancel.

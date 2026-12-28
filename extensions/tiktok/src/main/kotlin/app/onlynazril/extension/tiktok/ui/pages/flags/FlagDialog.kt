@@ -27,14 +27,14 @@ import java.lang.Integer as JavaInteger
 import java.lang.Long as JavaLong
 
 import app.onlynazril.extension.tiktok.internal.Activities
-import app.onlynazril.extension.tiktok.ui.ActionView
-import app.onlynazril.extension.tiktok.ui.Fonts
-import app.onlynazril.extension.tiktok.ui.TextField
-import app.onlynazril.extension.tiktok.ui.ToggleView
-import app.onlynazril.extension.tiktok.ui.Tokens
-import app.onlynazril.extension.tiktok.ui.dismissAction
-import app.onlynazril.extension.tiktok.ui.lowerAsciiText
-import app.onlynazril.extension.tiktok.ui.trimText
+import app.onlynazril.extension.tiktok.ui.components.ActionView
+import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.components.TextField
+import app.onlynazril.extension.tiktok.ui.components.ToggleView
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.support.dismissAction
+import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
+import app.onlynazril.extension.tiktok.ui.support.trimText
 
 /**
  * The editor behind one feature-flag row: the key, the app's own value, and the input that

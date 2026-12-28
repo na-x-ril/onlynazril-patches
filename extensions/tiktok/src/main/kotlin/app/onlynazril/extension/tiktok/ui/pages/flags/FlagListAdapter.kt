@@ -10,10 +10,9 @@ import android.widget.TextView
 
 import java.util.Collections
 
-import app.onlynazril.extension.tiktok.ui.ChevronView
-import app.onlynazril.extension.tiktok.ui.Fonts
-import app.onlynazril.extension.tiktok.ui.RowView
-import app.onlynazril.extension.tiktok.ui.Tokens
+import app.onlynazril.extension.tiktok.ui.components.ChevronView
+import app.onlynazril.extension.tiktok.ui.components.RowView
+import app.onlynazril.extension.tiktok.ui.components.StateRow
 private const val STATE_LOADING = 0
 private const val STATE_CONTENT = 1
 private const val STATE_EMPTY = 2
@@ -117,7 +116,7 @@ internal class FlagListAdapter(
             if (convertView is TextView) {
                 note = convertView
             } else {
-                note = flagListNote(context)
+                note = StateRow.create(context, stateText)
             }
             note.setText(stateText)
             return note
@@ -147,16 +146,3 @@ internal class FlagListAdapter(
     }
 }
 
-internal fun flagListNote(context: Context): TextView {
-    val view = TextView(context)
-    view.setTextSize(Tokens.SUBTITLE_SP)
-    view.setTextColor(Tokens.TEXT_SECONDARY)
-    view.setTypeface(Fonts.face(false))
-    view.setPadding(
-        Tokens.dp(context, Tokens.SPACE_4),
-        Tokens.dp(context, Tokens.SPACE_3),
-        Tokens.dp(context, Tokens.SPACE_4),
-        Tokens.dp(context, Tokens.SPACE_3),
-    )
-    return view
-}

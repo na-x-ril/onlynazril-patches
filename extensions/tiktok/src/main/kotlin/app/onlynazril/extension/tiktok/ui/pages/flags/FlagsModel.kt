@@ -9,10 +9,10 @@ import java.util.HashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-import app.onlynazril.extension.tiktok.ui.FuzzySearch
-import app.onlynazril.extension.tiktok.ui.compareIgnoreCaseText
-import app.onlynazril.extension.tiktok.ui.compareRanked
-import app.onlynazril.extension.tiktok.ui.lowerAsciiText
+import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
+import app.onlynazril.extension.tiktok.ui.support.compareIgnoreCaseText
+import app.onlynazril.extension.tiktok.ui.support.compareRanked
+import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
 import app.onlynazril.extension.tiktok.settings.overrides as overrideFlags
 import app.onlynazril.extension.tiktok.settings.seen as seenFlags
 import app.onlynazril.extension.tiktok.settings.split as splitFlag

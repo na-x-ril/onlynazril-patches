@@ -1,4 +1,4 @@
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.support
 
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue

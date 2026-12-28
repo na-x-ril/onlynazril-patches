@@ -1,8 +1,9 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
+import app.onlynazril.extension.tiktok.ui.dialogs.ChoiceDialog
 
 /**
  * The control a choice row carries: an {@link ActionView} that shows the current label and opens

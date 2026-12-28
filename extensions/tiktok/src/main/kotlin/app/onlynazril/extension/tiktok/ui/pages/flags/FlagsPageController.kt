@@ -15,8 +15,8 @@ import java.util.LinkedHashMap
 import java.util.concurrent.Future
 
 import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.ui.FuzzySearch
-import app.onlynazril.extension.tiktok.ui.trimText
+import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
+import app.onlynazril.extension.tiktok.ui.support.trimText
 import app.onlynazril.extension.tiktok.settings.clearOverrides as clearAllFlagOverrides
 import app.onlynazril.extension.tiktok.settings.overrideCount as flagOverrideCount
 import app.onlynazril.extension.tiktok.settings.removeOverride as removeFlagOverride

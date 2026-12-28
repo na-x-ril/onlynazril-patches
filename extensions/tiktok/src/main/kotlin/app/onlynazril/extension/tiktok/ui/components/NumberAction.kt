@@ -1,8 +1,9 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
+import app.onlynazril.extension.tiktok.ui.dialogs.NumberDialog
 
 /**
  * The control a one-number row carries: an {@link ActionView} that shows the value in force and

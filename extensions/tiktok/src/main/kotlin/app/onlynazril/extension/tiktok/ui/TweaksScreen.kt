@@ -2,8 +2,6 @@
 
 package app.onlynazril.extension.tiktok.ui
 
-import android.R
-import android.animation.TimeInterpolator
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -16,16 +14,13 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
-import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.view.ViewTreeObserver
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
@@ -35,7 +30,6 @@ import java.io.File
 import java.util.ArrayList
 import java.util.Collections
 import java.util.Comparator
-import java.util.HashMap
 import java.util.Locale
 import java.util.Map
 
@@ -51,6 +45,9 @@ import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
+import app.onlynazril.extension.tiktok.ui.shell.Page
+import app.onlynazril.extension.tiktok.ui.shell.PageScaffold
+import app.onlynazril.extension.tiktok.ui.shell.TweaksShell
 import app.onlynazril.extension.tiktok.settings.AlwaysShowSeekBarSettings
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 import app.onlynazril.extension.tiktok.settings.CommentCopySettings
@@ -83,6 +80,29 @@ import app.onlynazril.extension.tiktok.settings.select as selectFont
 import app.onlynazril.extension.tiktok.settings.selected as fontSelected
 import app.onlynazril.extension.tiktok.settings.seenCount as seenFlagCount
 import app.onlynazril.extension.tiktok.settings.setEnabled as setFontEnabled
+import app.onlynazril.extension.tiktok.ui.components.ActionView
+import app.onlynazril.extension.tiktok.ui.components.ChevronView
+import app.onlynazril.extension.tiktok.ui.components.ChoiceAction
+import app.onlynazril.extension.tiktok.ui.components.NumberAction
+import app.onlynazril.extension.tiktok.ui.components.RangeAction
+import app.onlynazril.extension.tiktok.ui.components.PageHeader
+import app.onlynazril.extension.tiktok.ui.components.RowView
+import app.onlynazril.extension.tiktok.ui.components.SectionHeader
+import app.onlynazril.extension.tiktok.ui.components.SettingRow
+import app.onlynazril.extension.tiktok.ui.components.StateRow
+import app.onlynazril.extension.tiktok.ui.components.Shimmer
+import app.onlynazril.extension.tiktok.ui.components.TextField
+import app.onlynazril.extension.tiktok.ui.components.ToggleView
+import app.onlynazril.extension.tiktok.ui.dialogs.PatternDialog
+import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
+import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
+import app.onlynazril.extension.tiktok.ui.support.compareRanked
+import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
+import app.onlynazril.extension.tiktok.ui.support.replaceChar
+import app.onlynazril.extension.tiktok.ui.support.trimText
+import app.onlynazril.extension.tiktok.ui.support.upperAsciiText
+import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 private class CategoryInfo(val title: String, val summary: String)
 
@@ -140,27 +160,6 @@ private const val SEARCH_CHUNK = 10
 /** One render per pause in typing, not one per keystroke. */
 private const val SEARCH_DEBOUNCE_MS = 200L
 
-/** Higher score first; earlier original order breaks ties. */
-internal fun compareRanked(leftScore: Int, leftOrder: Int, rightScore: Int, rightOrder: Int): Int {
-    if (leftScore != rightScore) return if (leftScore > rightScore) -1 else 1
-    if (leftOrder != rightOrder) return if (leftOrder < rightOrder) -1 else 1
-    return 0
-}
-
-/** How far the outgoing page trails the incoming one. */
-private const val PARALLAX_FACTOR = 0.25f
-
-/** Page easing: easeOutQuint with a stronger settle at the end. */
-private val PAGE_EASE: TimeInterpolator = object : TimeInterpolator {
-    override fun getInterpolation(t: Float): Float {
-        return if (t >= 1f) {
-            1f
-        } else {
-            ((1 - Math.pow(2.0, -7.0 * t)) / (1 - Math.pow(2.0, -7.0))).toFloat()
-        }
-    }
-}
-
 private const val PAGE_KEY_ROOT = "root"
 private const val PAGE_KEY_SEARCH = "search"
 private const val PAGE_KEY_FLAGS = "flags"
@@ -171,39 +170,18 @@ private const val PAGE_KEY_FLAGS = "flags"
  * Each page is one unit: its top bar, arrow and content slide together, while only the rows
  * scroll. {@link #goBack()} returns to the root before the activity handles back.
  */
-class TweaksScreen(context: Context) : FrameLayout(context) {
-    private val PAGE_ANIMATION_MS =
-        getResources().getInteger(R.integer.config_shortAnimTime) + 40
-
-    private val host: FrameLayout
+class TweaksScreen(context: Context) : TweaksShell(context) {
     private val searchHandler = Handler(Looper.getMainLooper())
     private var current: CategoryInfo? = null
     /** The flag picker is a leaf page under Misc, so back returns to Misc rather than to the root. */
     private var flagsPage = false
     private var flagPage: FlagsPageController? = null
-    private var currentView: View? = null
-    private var currentScroll: View? = null
-    private var currentKey = PAGE_KEY_ROOT
-    private val scrollPositions = HashMap<String, Int>()
-    private var transitioning = false
     private var searching = false
     private var pendingSearch: Runnable? = null
     /** Bumped on every search render and page change, so a queued row fill stops. */
     private var searchGeneration = 0
 
     init {
-        setBackgroundColor(Tokens.BACKGROUND)
-
-        host = FrameLayout(context)
-        host.setBackgroundColor(Tokens.BACKGROUND)
-        addView(
-            host,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT,
-            ),
-        )
-
         showRoot(false)
     }
 
@@ -220,7 +198,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     /** Returns one page; false when the root is already showing. */
-    fun goBack(): Boolean {
+    override fun goBack(): Boolean {
         if (flagsPage) {
             showCategory(Category.MISC, null, false)
             return true
@@ -237,8 +215,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         searching = false
         searchGeneration++
         cancelPendingSearch()
-        val page = page(topBar("Tweaks", true, true))
-        page.content.addView(pageIntro("Choose a group. Every change is saved as you make it."))
+        val page = PageScaffold.page(context, topBar("Tweaks", true, true))
+        page.content.addView(PageHeader.create(context, "Choose a group. Every change is saved as you make it."))
 
         val first = categoryRow(Category.FEED, feedSummary())
         val firstParams = LinearLayout.LayoutParams(
@@ -247,15 +225,15 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         )
         firstParams.topMargin = Tokens.dp(context, Tokens.SPACE_3)
         page.content.addView(first, firstParams)
-        page.content.addView(divider(context))
+        page.content.addView(SettingRow.divider(context))
         page.content.addView(categoryRow(Category.CONTENT, Category.CONTENT.summary))
-        page.content.addView(divider(context))
+        page.content.addView(SettingRow.divider(context))
         page.content.addView(categoryRow(Category.PRIVACY, privacySummary()))
-        page.content.addView(divider(context))
+        page.content.addView(SettingRow.divider(context))
         page.content.addView(categoryRow(Category.DOWNLOAD, downloadSummary()))
-        page.content.addView(divider(context))
+        page.content.addView(SettingRow.divider(context))
         page.content.addView(categoryRow(Category.MISC, miscSummary()))
-        page.content.addView(divider(context))
+        page.content.addView(SettingRow.divider(context))
         page.content.addView(categoryRow(Category.ABOUT, Category.ABOUT.summary))
         show(page, !animateBack, PAGE_KEY_ROOT, null)
     }
@@ -275,8 +253,8 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         searching = false
         searchGeneration++
         cancelPendingSearch()
-        val page = page(topBar(category.title, false, false))
-        page.content.addView(pageIntro(category.summary))
+        val page = PageScaffold.page(context, topBar(category.title, false, false))
+        page.content.addView(PageHeader.create(context, category.summary))
         addCategoryContent(page.content, category)
         show(page, forward, "category:" + category.title, null)
         if (highlight != null && forward) {
@@ -355,9 +333,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private fun openSearch() {
         if (searching) return
         searching = true
-        val page = page(topBar("Search", false, false))
+        val page = PageScaffold.page(context, topBar("Search", false, false))
         page.content.addView(
-            pageIntro("Find a row by its name or what it does. Hold a row to open its group."),
+            PageHeader.create(context, "Find a row by its name or what it does. Hold a row to open its group."),
         )
 
         val field = searchField()
@@ -473,7 +451,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         results.removeAllViews()
         val needle = FuzzySearch.normalizeQuery(query)
         if (needle.length == 0) {
-            results.addView(searchNote("Type a name, or a word from a description."))
+            results.addView(StateRow.create(context, "Type a name, or a word from a description."))
             return
         }
         val ranked = ArrayList<ScoredRowHit>()
@@ -490,7 +468,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             }
         })
         if (ranked.isEmpty()) {
-            results.addView(searchNote("No setting matches \"" + trimText(query) + "\"."))
+            results.addView(StateRow.create(context, "No setting matches \"" + trimText(query) + "\"."))
             return
         }
         val limit = Math.min(ranked.size, MAX_SEARCH_ROWS)
@@ -520,7 +498,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             val parent = hit.row.parent
             if (parent is ViewGroup) parent.removeView(hit.row)
             results.addView(hit.row)
-            results.addView(divider(context))
+            results.addView(SettingRow.divider(context))
             index++
         }
         if (next < end) {
@@ -530,21 +508,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 }
             })
         }
-    }
-
-    private fun searchNote(text: String): TextView {
-        val view = TextView(context)
-        view.setText(text)
-        view.setTextSize(Tokens.SUBTITLE_SP)
-        view.setTextColor(Tokens.TEXT_SECONDARY)
-        view.setTypeface(Fonts.face(false))
-        view.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_3),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_3),
-        )
-        return view
     }
 
     /** A real row, and the group it was built for. */
@@ -567,280 +530,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val score: Int,
         val order: Int,
     )
-
-    /**
-     * Slides the old page out and the new one in with a 1/4 parallax; the whole page moves. The
-     * caller's work runs after the transition, so building content never competes with it.
-     * Each page keeps its own scroll offset, so returning to a list restores where it was.
-     */
-    private fun show(page: Page, forward: Boolean, key: String, after: Runnable?) {
-        if (transitioning) return
-        saveCurrentScroll()
-        val incoming = page.root
-        currentScroll = page.scroll
-        currentKey = key
-        restoreScroll(page.scroll, key)
-
-        val outgoing = currentView
-        if (outgoing == null) {
-            currentView = incoming
-            host.addView(incoming, pageParams())
-            if (after != null) after.run()
-            return
-        }
-
-        val distance = if (width > 0) width else resources.displayMetrics.widthPixels
-        val trailing = distance * PARALLAX_FACTOR
-        val start = if (forward) distance.toFloat() else -trailing
-        val endOld = if (forward) -trailing else distance.toFloat()
-
-        incoming.translationX = start
-        if (forward) {
-            // The new page enters above the old one, so it covers it as it slides in.
-            host.addView(incoming, pageParams())
-        } else {
-            // On the way back the old page must stay above the root until it has slid out;
-            // adding the root at index 0 keeps the outgoing page visible for the whole animation.
-            host.addView(incoming, 0, pageParams())
-        }
-
-        transitioning = true
-        outgoing.animate()
-            .translationX(endOld)
-            .setDuration(PAGE_ANIMATION_MS.toLong())
-            .setInterpolator(PAGE_EASE)
-            .start()
-        incoming.animate()
-            .translationX(0f)
-            .setDuration(PAGE_ANIMATION_MS.toLong())
-            .setInterpolator(PAGE_EASE)
-            .withEndAction(object : Runnable {
-                override fun run() {
-                    host.removeView(outgoing)
-                    outgoing.translationX = 0f
-                    this@TweaksScreen.currentView = incoming
-                    transitioning = false
-                    if (after != null) after.run()
-                }
-            })
-            .start()
-    }
-
-    private fun saveCurrentScroll() {
-        val scroll = currentScroll ?: return
-        if (scroll is ListView) {
-            scrollPositions.put(currentKey, scroll.getFirstVisiblePosition())
-            return
-        }
-        scrollPositions.put(currentKey, scroll.getScrollY())
-    }
-
-    private fun restoreScroll(scroll: View, key: String) {
-        val saved = scrollPositions.get(key)
-        if (saved == null || saved <= 0) return
-        if (scroll is ListView) {
-            rememberPendingListScroll(scroll, saved)
-            return
-        }
-        if (scroll !is ScrollView) return
-        scroll.getViewTreeObserver().addOnGlobalLayoutListener(
-            object : ViewTreeObserver.OnGlobalLayoutListener {
-                override fun onGlobalLayout() {
-                    scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this)
-                    scroll.scrollTo(0, saved)
-                }
-            },
-        )
-    }
-
-    private fun pageParams(): FrameLayout.LayoutParams {
-        return FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT,
-        )
-    }
-
-    /** Builds a full page: top bar above, scrollable content below. */
-    private fun page(bar: View): Page {
-        val root = LinearLayout(context)
-        root.setOrientation(LinearLayout.VERTICAL)
-        root.setBackgroundColor(Tokens.BACKGROUND)
-        root.addView(
-            bar,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-
-        val scroll = ScrollView(context)
-        scroll.setFillViewport(true)
-        scroll.setBackgroundColor(Tokens.BACKGROUND)
-        scroll.setOverScrollMode(OVER_SCROLL_NEVER)
-        root.addView(
-            scroll,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f,
-            ),
-        )
-
-        val content = LinearLayout(context)
-        content.setOrientation(LinearLayout.VERTICAL)
-        content.setBackgroundColor(Tokens.BACKGROUND)
-        content.setPadding(0, 0, 0, Tokens.dp(context, Tokens.SPACE_8))
-        scroll.addView(
-            content,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-        return Page(root, scroll, content)
-    }
-
-    /** Builds a page whose body is a recycled list, with the same linear header above it. */
-    private fun pageWithList(bar: View): Page {
-        val root = LinearLayout(context)
-        root.setOrientation(LinearLayout.VERTICAL)
-        root.setBackgroundColor(Tokens.BACKGROUND)
-        root.addView(
-            bar,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-        val list = ListView(context)
-        root.addView(
-            list,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f,
-            ),
-        )
-        val header = LinearLayout(context)
-        header.setOrientation(LinearLayout.VERTICAL)
-        header.setBackgroundColor(Tokens.BACKGROUND)
-        list.addHeaderView(header, null, false)
-        return Page(root, list, header)
-    }
-
-    /** A page's root (bar + scroll), the scroll itself, and the content inside it. */
-    private class Page(
-        val root: LinearLayout,
-        val scroll: View,
-        val content: LinearLayout,
-    )
-
-    /** Shared top bar. The arrow goes back, or closes the screen on the root page. */
-    private fun topBar(titleText: String, root: Boolean, search: Boolean): LinearLayout {
-        val bar = LinearLayout(context)
-        bar.setOrientation(LinearLayout.HORIZONTAL)
-        bar.setGravity(Gravity.CENTER_VERTICAL)
-        bar.setMinimumHeight(Tokens.dp(context, Tokens.SPACE_12))
-        bar.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-            Tokens.dp(context, if (search) Tokens.SPACE_2 else Tokens.SPACE_4),
-            0,
-        )
-
-        val back = FrameLayout(context)
-        back.setClickable(true)
-        back.setFocusable(true)
-        back.setContentDescription(if (root) "Close Tweaks" else "Back to category list")
-        back.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                if (root) {
-                    finishScreen()
-                } else {
-                    showRoot(true)
-                }
-            }
-        })
-        bar.addView(
-            back,
-            LinearLayout.LayoutParams(
-                Tokens.dp(context, Tokens.SPACE_12),
-                Tokens.dp(context, Tokens.SPACE_12),
-            ),
-        )
-
-        val arrow = ArrowView(context)
-        val arrowParams = FrameLayout.LayoutParams(
-            Tokens.dp(context, Tokens.SPACE_6),
-            Tokens.dp(context, Tokens.SPACE_6),
-        )
-        arrowParams.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        back.addView(arrow, arrowParams)
-
-        val title = TextView(context)
-        title.setText(titleText)
-        title.setTextSize(Tokens.PAGE_TITLE_SP)
-        title.setTypeface(Fonts.face(true))
-        title.setTextColor(Tokens.TEXT_PRIMARY)
-        title.setSingleLine(true)
-        title.setEllipsize(TextUtils.TruncateAt.END)
-        title.setIncludeFontPadding(false)
-        bar.addView(
-            title,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-        )
-
-        if (search) {
-            val info = FrameLayout(context)
-            info.setClickable(true)
-            info.setFocusable(true)
-            info.setContentDescription("About these patches and their warnings")
-            info.setOnClickListener(object : View.OnClickListener {
-                override fun onClick(view: View?) {
-                    showDisclaimer()
-                }
-            })
-            val infoIcon = InfoIconView(context)
-            val infoIconParams = FrameLayout.LayoutParams(
-                Tokens.dp(context, Tokens.SPACE_6),
-                Tokens.dp(context, Tokens.SPACE_6),
-            )
-            infoIconParams.gravity = Gravity.CENTER
-            info.addView(infoIcon, infoIconParams)
-            bar.addView(
-                info,
-                LinearLayout.LayoutParams(
-                    Tokens.dp(context, Tokens.SPACE_12),
-                    Tokens.dp(context, Tokens.SPACE_12),
-                ),
-            )
-
-            val button = FrameLayout(context)
-            button.setClickable(true)
-            button.setFocusable(true)
-            button.setContentDescription("Search settings")
-            button.setOnClickListener(object : View.OnClickListener {
-                override fun onClick(view: View?) {
-                    showSearch()
-                }
-            })
-            val icon = SearchIconView(context)
-            val iconParams = FrameLayout.LayoutParams(
-                Tokens.dp(context, Tokens.SPACE_6),
-                Tokens.dp(context, Tokens.SPACE_6),
-            )
-            iconParams.gravity = Gravity.CENTER
-            button.addView(icon, iconParams)
-            bar.addView(
-                button,
-                LinearLayout.LayoutParams(
-                    Tokens.dp(context, Tokens.SPACE_12),
-                    Tokens.dp(context, Tokens.SPACE_12),
-                ),
-            )
-        }
-        return bar
-    }
 
     private fun finishScreen() {
         val activity = Activities.of(context)
@@ -874,20 +563,35 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         )
     }
 
-    /** The page's one-line summary: the first thing that scrolls, right under the bar. */
-    private fun pageIntro(text: String): View {
-        val view = TextView(context)
-        view.setText(text)
-        view.setTextSize(Tokens.SUBTITLE_SP)
-        view.setTextColor(Tokens.TEXT_SECONDARY)
-        view.setTypeface(Fonts.face(false))
-        view.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
+    /** Shared top bar wired to this screen's navigation, search and disclaimer actions. */
+    private fun topBar(
+        titleText: String,
+        root: Boolean,
+        search: Boolean,
+        onBack: Runnable? = null,
+    ): LinearLayout {
+        val back = onBack ?: object : Runnable {
+            override fun run() {
+                if (root) finishScreen() else showRoot(true)
+            }
+        }
+        return PageScaffold.topBar(
+            context,
+            titleText,
+            root,
+            search,
+            back,
+            object : Runnable {
+                override fun run() {
+                    showDisclaimer()
+                }
+            },
+            object : Runnable {
+                override fun run() {
+                    showSearch()
+                }
+            },
         )
-        return view
     }
 
     private fun categoryRow(category: CategoryInfo, summary: String): View {
@@ -903,7 +607,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     private fun chevron(): View = ChevronView(context)
 
     private fun addFeed(page: LinearLayout) {
-        page.addView(section(context, "Name"))
+        page.addView(SectionHeader.create(context, "Name"))
         val masterOn = HandleSettings.isEnabled(context)
         val dependents = ArrayList<RowView>()
 
@@ -918,14 +622,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Copy handle on hold",
                 "Hold the name on a feed video or comment to copy its handle. "
                     + "Off leaves the hold to TikTok.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     HandleSettings.isCopyOnHoldEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -941,7 +645,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         while (surfaceIndex < SURFACE_ROWS.size) {
             val surfaceRow = SURFACE_ROWS[surfaceIndex]
             surfaceIndex++
-            page.addView(divider(context))
+            page.addView(SettingRow.divider(context))
             val row = RowView(
                 context,
                 surfaceRow[1],
@@ -952,7 +656,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             page.addView(row)
         }
 
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         val country = CountryName.of(context, "ID")
         val regionExamples = arrayOf(
             "28m ago",
@@ -980,7 +684,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
 
         val postTimeOn = HandleSettings.isPostTimeEnabled(context)
         val compactRow = RowView(
@@ -988,7 +692,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             "Compact time units",
             "Remove the space between the number and the unit: 2h, 2mnt. Off keeps the "
                 + "language's own spacing.",
-            toggle(
+            SettingRow.toggle(
                 context,
                 HandleSettings.isCompactEnabled(context),
                 object : ToggleView.OnCheckedChangeListener {
@@ -1027,7 +731,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         // travel together and stay out of the page otherwise.
         val patternGroup = LinearLayout(context)
         patternGroup.setOrientation(LinearLayout.VERTICAL)
-        patternGroup.addView(divider(context))
+        patternGroup.addView(SettingRow.divider(context))
         patternGroup.addView(patternRow)
 
         val dateRow = RowView(
@@ -1058,7 +762,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             "Hour in dates",
             "Show the hour and minute next to the date, on a post and on a comment, once it "
                 + "is four weeks old. Recent items keep their relative age.",
-            toggle(
+            SettingRow.toggle(
                 context,
                 HandleSettings.isClockEnabled(context),
                 object : ToggleView.OnCheckedChangeListener {
@@ -1068,7 +772,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 },
             ),
         )
-        val postTimeToggle = toggle(
+        val postTimeToggle = SettingRow.toggle(
             context,
             postTimeOn,
             object : ToggleView.OnCheckedChangeListener {
@@ -1092,12 +796,12 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 postTimeToggle,
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(compactRow)
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(dateRow)
         page.addView(patternGroup)
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(clockRow)
         syncPatternGroup(context, patternGroup)
         compactRow.setRowEnabled(postTimeOn)
@@ -1123,13 +827,17 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
         val views = FeedFilterSettings.minMaxViews()
         val likes = FeedFilterSettings.minMaxLikes()
-        page.addView(sectionWithInfo(context, "Feed filter"))
+        page.addView(SectionHeader.withInfo(context, "Feed filter", "About the feed filter ranges", object : Runnable {
+            override fun run() {
+                showDisclaimer()
+            }
+        }))
         page.addView(
             RowView(
                 context,
                 "Remove ads",
                 "Drop ads and promotional-music posts from the feed.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedFilterSettings.isAdsEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1140,13 +848,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Filter survey cards",
                 "Hide TikTok's survey cards from the feed.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedFilterSettings.isSurveyEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1157,13 +865,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Filter LIVE",
                 "Hide LIVE videos and the LIVE entry from the feed.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedFilterSettings.isLiveEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1174,13 +882,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Filter drama",
                 "Hide mini-drama and series videos from the feed.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedFilterSettings.isDramaEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1191,13 +899,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Filter TikTok Shop posts",
                 "Hide videos with TikTok Shop product or shop anchors from the feed.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedFilterSettings.isShopEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1208,7 +916,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
@@ -1227,7 +935,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
@@ -1246,13 +954,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(section(context, "Video"))
+        page.addView(SectionHeader.create(context, "Video"))
         page.addView(
             RowView(
                 context,
                 "Always show seekbar",
                 "Show the seekbar on every video, not only long ones.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     AlwaysShowSeekBarSettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1319,9 +1027,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 zoomOutToggle,
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(zoomScaleRow)
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(zoomPositionRow)
         zoomScaleRow.setRowEnabled(zoomOutOn)
         zoomPositionRow.setRowEnabled(zoomOutOn)
@@ -1333,7 +1041,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             }
         })
 
-        page.addView(section(context, "Resume playback"))
+        page.addView(SectionHeader.create(context, "Resume playback"))
         val resumeOn = ResumePlaybackSettings.isEnabled(context)
         val resumeToggle = ToggleView(context)
         resumeToggle.setChecked(resumeOn)
@@ -1382,9 +1090,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 resumeToggle,
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(startRow)
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(endRow)
 
         resumeToggle.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
@@ -1397,14 +1105,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         startRow.setRowEnabled(resumeOn)
         endRow.setRowEnabled(resumeOn)
 
-        page.addView(section(context, "Speed up"))
+        page.addView(SectionHeader.create(context, "Speed up"))
         page.addView(
             RowView(
                 context,
                 "Speed up only",
                 "A hold on the like or comment button speeds the video up without liking it or "
                     + "opening its comments. A tap still does both.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     SpeedOnlySettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1416,13 +1124,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(section(context, "Pause"))
+        page.addView(SectionHeader.create(context, "Pause"))
         page.addView(
             RowView(
                 context,
                 "Disable image search on pause",
                 "Hide the image-search entries while a video is paused. Off restores TikTok's entries.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     PauseImageSearchSettings.isDisabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1434,14 +1142,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(section(context, "Search"))
+        page.addView(SectionHeader.create(context, "Search"))
         page.addView(
             RowView(
                 context,
                 "Hide feed search suggestion",
                 "Hide the Search \u00b7 <query> bar TikTok adds under a video in the feed. "
                     + "Off restores it.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isHidden(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1455,7 +1163,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun addMoreTweaks(page: LinearLayout) {
-        page.addView(section(context, "More tweaks"))
+        page.addView(SectionHeader.create(context, "More tweaks"))
         val holdTarget = HoldTweaksSettings.target(context)
         var holdTargetIndex = 0
         while (holdTargetIndex < HoldTweaksSettings.TARGETS.size) {
@@ -1484,14 +1192,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Avatar on the left",
                 "Forces the full profile left-alignment flag set so the picture and info block "
                     + "stay on the left.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isProfileAvatarLeftEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1502,14 +1210,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Improve app startup",
                 "Forces the startup and splash flags: skips the live splash and splash ads, "
                     + "and enables the feed queue buffer optimization. Takes effect after a restart.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isAppStartupEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1520,7 +1228,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
@@ -1528,7 +1236,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 "Forces exp_lite_mode_config=511, enabling every TikTok lite mode downgrade. "
                     + "May speed cold start and background tasks, but can hide or simplify app "
                     + "features. Off by default; takes effect after a restart.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isLiteModeEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1539,14 +1247,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Unlock comment media",
                 "Forces TikTok's comment photo, live photo, multi-photo and sticker flags. "
                     + "Photo uploads use higher quality. Off by default; takes effect after a restart.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isCommentMediaEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1557,14 +1265,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "3x playback speed",
                 "Forces TikTok's 3x speed and long-press speed-up flags. Off by default; "
                     + "takes effect after a restart.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isSpeed3xEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1575,7 +1283,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
@@ -1583,7 +1291,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 "Forces HD/4K import and recording, high-quality video, long video, auto captions "
                     + "and direct source upload flags. Larger files and uploads may be heavier. "
                     + "Off by default; takes effect after a restart.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isCreatorHdEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1594,13 +1302,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Improve search animation",
                 "Open videos from search results with a smoother, or quicker transition.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     FeedSearchSettings.isSearchAnimationEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1614,13 +1322,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun addContent(page: LinearLayout) {
-        page.addView(section(context, "Comments"))
+        page.addView(SectionHeader.create(context, "Comments"))
         page.addView(
             RowView(
                 context,
                 "Copy without username",
                 "Copy a comment's own text and leave the username in front of it out.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     CommentCopySettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1631,13 +1339,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Always auto-translate comments",
                 "Translate comments as they load with TikTok's own translator.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     CommentTranslateSettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1649,7 +1357,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(section(context, "Profile background"))
+        page.addView(SectionHeader.create(context, "Profile background"))
         page.addView(
             RowView(
                 context,
@@ -1658,7 +1366,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                     + "accounts TikTok has not rolled it out to. You may not see it on your "
                     + "own profile; only other people do when they open it. Pick an image you "
                     + "are happy to publish, or choose one from your posts.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     ProfileBgSettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1673,7 +1381,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val fontOn = fontEnabled(context)
         val fontDependents = ArrayList<RowView>()
 
-        page.addView(section(context, "Custom font"))
+        page.addView(SectionHeader.create(context, "Custom font"))
         val fontMaster = ToggleView(context)
         fontMaster.setChecked(fontOn)
         page.addView(
@@ -1685,7 +1393,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         val importRow = RowView(
             context,
             "Import a font file",
@@ -1728,14 +1436,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun addPrivacy(page: LinearLayout) {
-        page.addView(section(context, "Captcha"))
+        page.addView(SectionHeader.create(context, "Captcha"))
         page.addView(
             RowView(
                 context,
                 "Hide CAPTCHA popups",
                 "Skip the risk-control puzzle while browsing. Account verification (login, SMS, "
                     + "two-factor) is never hidden.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     CaptchaSettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1747,13 +1455,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(section(context, "Contacts"))
+        page.addView(SectionHeader.create(context, "Contacts"))
         page.addView(
             RowView(
                 context,
                 "Remove contacts access popup",
                 "Stops the contacts access and Facebook friends/email prompts.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     ContactsSettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1770,7 +1478,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         val downloadOn = DownloadSettings.isEnabled(context)
         val dependents = ArrayList<RowView>()
 
-        page.addView(section(context, "Download"))
+        page.addView(SectionHeader.create(context, "Download"))
         val master = ToggleView(context)
         master.setChecked(downloadOn)
         page.addView(
@@ -1782,12 +1490,12 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         val noWatermarkRow = RowView(
             context,
             "No watermark",
             "Take the address that carries no watermark.",
-            toggle(
+            SettingRow.toggle(
                 context,
                 DownloadSettings.isNoWatermarkEnabled(context),
                 object : ToggleView.OnCheckedChangeListener {
@@ -1800,12 +1508,12 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         dependents.add(noWatermarkRow)
         page.addView(noWatermarkRow)
 
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         val everySheetRow = RowView(
             context,
             "Every share sheet",
             "Offer the row for a video as well, not only for a photo post.",
-            toggle(
+            SettingRow.toggle(
                 context,
                 DownloadSettings.isEverySheetEnabled(context),
                 object : ToggleView.OnCheckedChangeListener {
@@ -1818,13 +1526,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         dependents.add(everySheetRow)
         page.addView(everySheetRow)
 
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         val bestQualityRow = RowView(
             context,
             "Best quality",
             "Take the highest quality among the variants this feed carries, not the highest "
                 + "the server has: a lower one is possible when the feed omits the top.",
-            toggle(
+            SettingRow.toggle(
                 context,
                 DownloadSettings.isBestQualityEnabled(context),
                 object : ToggleView.OnCheckedChangeListener {
@@ -1856,13 +1564,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
     private fun addMisc(page: LinearLayout) {
         addMoreTweaks(page)
-        page.addView(section(context, "Display"))
+        page.addView(SectionHeader.create(context, "Display"))
         page.addView(
             RowView(
                 context,
                 "Keep screen on",
                 "Keep the display awake while TikTok is open. Off returns the system screen timeout.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     KeepScreenSettings.isEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1875,7 +1583,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(section(context, "Refresh rate"))
+        page.addView(SectionHeader.create(context, "Refresh rate"))
         val rateIndex = rateIndex(RefreshRateSettings.fps(context))
         page.addView(
             RowView(
@@ -1900,13 +1608,13 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
                 "Keep the refresh rate",
                 "Stops TikTok from lowering the screen's refresh rate. The fixed app rate above wins while set.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     RefreshRateSettings.isKeepRefreshRateEnabled(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -1918,7 +1626,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
             ),
         )
 
-        page.addView(section(context, "Feature flags"))
+        page.addView(SectionHeader.create(context, "Feature flags"))
         val flagsSummary = seenFlagCount().toString() + " flags recorded, " +
             flagOverrideCount().toString() + " overridden. " +
             "Tap to override one."
@@ -1935,7 +1643,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         })
         page.addView(flagsRow)
 
-        page.addView(section(context, "Settings backup"))
+        page.addView(SectionHeader.create(context, "Settings backup"))
         page.addView(
             RowView(
                 context,
@@ -1952,7 +1660,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
@@ -1969,7 +1677,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
             RowView(
                 context,
@@ -2002,14 +1710,14 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun addAbout(page: LinearLayout) {
-        page.addView(section(context, "Diagnostics"))
+        page.addView(SectionHeader.create(context, "Diagnostics"))
         page.addView(
             RowView(
                 context,
                 "Verbose diagnostics",
                 "On, the extension logs every line, the app frames and the higher budgets. Off, "
                     + "it writes nothing. Costs CPU; off by default.",
-                toggle(
+                SettingRow.toggle(
                     context,
                     DebugSettings.isVerbose(context),
                     object : ToggleView.OnCheckedChangeListener {
@@ -2021,9 +1729,9 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
                 ),
             ),
         )
-        page.addView(divider(context))
+        page.addView(SettingRow.divider(context))
         page.addView(
-            description(
+            SettingRow.description(
                 context,
                 "Tweaks for TikTok" + appVersionSuffix(context) + ". "
                     + "The display name is read, never rewritten. Build " + Debug.BUILD + ".",
@@ -2153,109 +1861,6 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         return row
     }
 
-    private fun section(context: Context, label: String): View {
-        val view = sectionLabel(context, label)
-        view.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_6),
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-        )
-        return view
-    }
-
-    /** The heading's own text, without the page padding: the bar around it supplies that. */
-    private fun sectionLabel(context: Context, label: String): TextView {
-        val view = TextView(context)
-        view.setText(upperAsciiText(label))
-        view.setTextSize(Tokens.SECTION_SP)
-        view.setLetterSpacing(0.14f)
-        view.setTextColor(Tokens.TEXT_SECONDARY)
-        view.setTypeface(Fonts.face(false))
-        return view
-    }
-
-    /**
-     * A section heading with the information mark at its trailing edge, for a section whose own
-     * controls carry a warning too long to sit on the page: the mark opens the same dialog the top
-     * bar does, so the warning is one tap away from the controls it describes and the page stays a
-     * list of switches.
-     */
-    private fun sectionWithInfo(context: Context, label: String): View {
-        val bar = LinearLayout(context)
-        bar.setOrientation(LinearLayout.HORIZONTAL)
-        bar.setGravity(Gravity.CENTER_VERTICAL)
-        // The same 16dp at the section heading's start, so the mark lines up with the rows below it
-        // instead of sitting a few dp inside the edge.
-        bar.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_6),
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-        )
-        bar.addView(
-            sectionLabel(context, label),
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-        )
-
-        val info = FrameLayout(context)
-        info.setClickable(true)
-        info.setFocusable(true)
-        info.setContentDescription("About the feed filter ranges")
-        info.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                showDisclaimer()
-            }
-        })
-        val icon = InfoIconView(context)
-        val iconParams = FrameLayout.LayoutParams(
-            Tokens.dp(context, Tokens.SPACE_6),
-            Tokens.dp(context, Tokens.SPACE_6),
-        )
-        iconParams.gravity = Gravity.CENTER
-        info.addView(icon, iconParams)
-        bar.addView(
-            info,
-            LinearLayout.LayoutParams(
-                Tokens.dp(context, Tokens.SPACE_12),
-                Tokens.dp(context, Tokens.SPACE_12),
-            ),
-        )
-        return bar
-    }
-
-    private fun description(context: Context, text: String): View {
-        val view = TextView(context)
-        view.setText(text)
-        view.setTextSize(Tokens.ROW_SUMMARY_SP)
-        view.setTextColor(Tokens.TEXT_SECONDARY)
-        view.setTypeface(Fonts.face(false))
-        view.setLineSpacing(Tokens.dp(context, Tokens.SPACE_1).toFloat(), 1f)
-        // Even on all four sides: the summary used to carry a larger gap under it than above, which
-        // read as a stray blank line rather than as a margin.
-        view.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_2),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_2),
-        )
-        return view
-    }
-
-    private fun divider(context: Context): View {
-        val view = View(context)
-        view.setBackgroundColor(Tokens.HAIRLINE)
-
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            Math.max(1, Tokens.dp(context, 0.5f)),
-        )
-        params.leftMargin = Tokens.dp(context, Tokens.SPACE_4)
-        params.rightMargin = Tokens.dp(context, Tokens.SPACE_4)
-        view.setLayoutParams(params)
-        return view
-    }
-
     /**
      * The imported fonts, one row each, the one in use named in
      * its summary. Tapping a row picks that face, rebuilds the
@@ -2286,7 +1891,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         while (index < names.size) {
             val name = names.get(index)
             index++
-            list.addView(divider(context))
+            list.addView(SettingRow.divider(context))
             val inUse = name.equals(selected)
             val row = RowView(
                 context,
@@ -2457,7 +2062,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
 
     /** The flag picker: every flag TikTok asked for, with its override. */
     private fun showFlags() {
-        if (transitioning) return
+        if (isTransitioning()) return
         cancelPendingSearch()
         current = Category.MISC
         flagsPage = true
@@ -2465,14 +2070,18 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         flushSeenFlags(context)
         closeFlagsPage()
 
-        val bar = topBar("Feature flags", false, false)
-        // The arrow goes back to the group that opened this page, not to the category list.
-        bar.getChildAt(0).setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                showCategory(Category.MISC, null, false)
-            }
-        })
-        val page = pageWithList(bar)
+        val bar = topBar(
+            "Feature flags",
+            false,
+            false,
+            object : Runnable {
+                // The arrow goes back to the group that opened this page, not to the category list.
+                override fun run() {
+                    showCategory(Category.MISC, null, false)
+                }
+            },
+        )
+        val page = PageScaffold.pageWithList(context, bar)
         val list = page.scroll as? ListView
         if (list == null) return
         val controller = FlagsPageController(context, page.content, list)
@@ -2491,7 +2100,7 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
     }
 
     private fun surfaceToggle(context: Context, surface: String): ToggleView {
-        return toggle(
+        return SettingRow.toggle(
             context,
             HandleSettings.isSurfaceEnabled(context, surface),
             object : ToggleView.OnCheckedChangeListener {
@@ -2512,14 +2121,4 @@ class TweaksScreen(context: Context) : FrameLayout(context) {
         return 0
     }
 
-    private fun toggle(
-        context: Context,
-        initial: Boolean,
-        listener: ToggleView.OnCheckedChangeListener,
-    ): ToggleView {
-        val view = ToggleView(context)
-        view.setChecked(initial)
-        view.setOnCheckedChangeListener(listener)
-        return view
-    }
 }

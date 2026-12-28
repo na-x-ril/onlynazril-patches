@@ -1,10 +1,11 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 
 import java.lang.Long as JavaLong
+import app.onlynazril.extension.tiktok.ui.dialogs.RangeDialog
 
 /**
  * The control a Min/Max row carries: an {@link ActionView} that shows the range in force and opens

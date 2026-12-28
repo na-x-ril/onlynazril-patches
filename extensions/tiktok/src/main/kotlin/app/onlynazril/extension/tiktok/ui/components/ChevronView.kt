@@ -1,12 +1,13 @@
 @file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
-package app.onlynazril.extension.tiktok.ui
+package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
+import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /**
  * Right chevron for a row that opens a page.
