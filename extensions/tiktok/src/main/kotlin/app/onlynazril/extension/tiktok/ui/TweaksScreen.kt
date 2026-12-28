@@ -43,14 +43,16 @@ import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutController
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
+import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyController
+import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyPageView
 import app.onlynazril.extension.tiktok.ui.shell.Page
 import app.onlynazril.extension.tiktok.ui.shell.PageScaffold
+import app.onlynazril.extension.tiktok.ui.shell.PageSession
 import app.onlynazril.extension.tiktok.ui.shell.TweaksShell
 import app.onlynazril.extension.tiktok.settings.AlwaysShowSeekBarSettings
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 import app.onlynazril.extension.tiktok.settings.CommentCopySettings
 import app.onlynazril.extension.tiktok.settings.CommentTranslateSettings
-import app.onlynazril.extension.tiktok.settings.ContactsSettings
 import app.onlynazril.extension.tiktok.settings.DownloadSettings
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
 import app.onlynazril.extension.tiktok.settings.FeedSearchSettings
@@ -172,7 +174,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     /** The flag picker is a leaf page under Misc, so back returns to Misc rather than to the root. */
     private var flagsPage = false
     private var flagPage: FlagsPageController? = null
-    private var aboutPage: AboutController? = null
+    private var activePage: PageSession? = null
     private var searching = false
     private var pendingSearch: Runnable? = null
     /** Bumped on every search render and page change, so a queued row fill stops. */
@@ -185,7 +187,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     override fun onDetachedFromWindow() {
         cancelPendingSearch()
         closeFlagsPage()
-        closeAboutPage()
+        closeActivePage()
         super.onDetachedFromWindow()
     }
 
@@ -195,9 +197,9 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         if (page != null) page.close()
     }
 
-    private fun closeAboutPage() {
-        val page = aboutPage
-        aboutPage = null
+    private fun closeActivePage() {
+        val page = activePage
+        activePage = null
         if (page != null) page.close()
     }
 
@@ -216,7 +218,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         current = null
         flagsPage = false
         closeFlagsPage()
-        closeAboutPage()
+        closeActivePage()
         searching = false
         searchGeneration++
         cancelPendingSearch()
@@ -255,13 +257,13 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         current = category
         flagsPage = false
         closeFlagsPage()
-        closeAboutPage()
+        closeActivePage()
         searching = false
         searchGeneration++
         cancelPendingSearch()
         val page = PageScaffold.page(context, topBar(category.title, false, false))
         page.content.addView(PageHeader.create(context, category.summary))
-        addCategoryContent(page.content, category)
+        activePage = addCategoryContent(page.content, category)
         show(page, forward, "category:" + category.title, null)
         if (highlight != null && forward) {
             page.root.post(object : Runnable {
@@ -308,20 +310,21 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         return null
     }
 
-    private fun addCategoryContent(content: LinearLayout, category: CategoryInfo) {
+    private fun addCategoryContent(content: LinearLayout, category: CategoryInfo): PageSession? {
         if (category === Category.FEED) {
             addFeed(content)
         } else if (category === Category.CONTENT) {
             addContent(content)
         } else if (category === Category.PRIVACY) {
-            addPrivacy(content)
+            return buildPrivacyPage(content)
         } else if (category === Category.DOWNLOAD) {
             addDownload(content)
         } else if (category === Category.MISC) {
             addMisc(content)
         } else if (category === Category.ABOUT) {
-            buildAboutPage(content)
+            return buildAboutPage(content)
         }
+        return null
     }
 
     /** Search results built from the real rows, filtered as the field changes. */
@@ -338,6 +341,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
 
     private fun openSearch() {
         if (searching) return
+        closeActivePage()
         searching = true
         val page = PageScaffold.page(context, topBar("Search", false, false))
         page.content.addView(
@@ -1441,45 +1445,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         })
     }
 
-    private fun addPrivacy(page: LinearLayout) {
-        page.addView(SectionHeader.create(context, "Captcha"))
-        page.addView(
-            RowView(
-                context,
-                "Hide CAPTCHA popups",
-                "Skip the risk-control puzzle while browsing. Account verification (login, SMS, "
-                    + "two-factor) is never hidden.",
-                SettingRow.toggle(
-                    context,
-                    CaptchaSettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            CaptchaSettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        page.addView(SectionHeader.create(context, "Contacts"))
-        page.addView(
-            RowView(
-                context,
-                "Remove contacts access popup",
-                "Stops the contacts access and Facebook friends/email prompts.",
-                SettingRow.toggle(
-                    context,
-                    ContactsSettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            ContactsSettings.setEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-    }
-
     private fun addDownload(page: LinearLayout) {
         val downloadOn = DownloadSettings.isEnabled(context)
         val dependents = ArrayList<RowView>()
@@ -1715,6 +1680,15 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         )
     }
 
+    private fun buildPrivacyPage(content: LinearLayout): PrivacyController {
+        val view = PrivacyPageView(context, content)
+        val controller = PrivacyController(context)
+        view.build(controller)
+        controller.attach(view)
+        controller.start()
+        return controller
+    }
+
     private fun buildAboutPage(content: LinearLayout): AboutController {
         val view = AboutPageView(context, content)
         val controller = AboutController(context)
@@ -1722,11 +1696,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         controller.attach(view)
         controller.start()
         return controller
-    }
-
-    private fun attachAboutPage(content: LinearLayout) {
-        closeAboutPage()
-        aboutPage = buildAboutPage(content)
     }
 
     /** The pattern row only means something while Custom is the chosen format. */
@@ -1971,7 +1940,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         searching = false
         flushSeenFlags(context)
         closeFlagsPage()
-        closeAboutPage()
+        closeActivePage()
 
         val bar = topBar(
             "Feature flags",

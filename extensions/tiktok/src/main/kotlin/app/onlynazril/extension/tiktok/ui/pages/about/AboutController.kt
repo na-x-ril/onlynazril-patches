@@ -11,6 +11,7 @@ import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.settings.DebugSettings
+import app.onlynazril.extension.tiktok.ui.shell.PageSession
 import app.onlynazril.extension.tiktok.ui.support.replaceChar
 
 internal interface AboutEvents {
@@ -27,7 +28,7 @@ internal interface AboutStateSink {
  * Owns the About page's settings reads/writes and side effects. The view only binds a snapshot
  * and forwards user events here.
  */
-internal class AboutController(private val context: Context) : AboutEvents {
+internal class AboutController(private val context: Context) : AboutEvents, PageSession {
     private var sink: AboutStateSink? = null
 
     @Volatile private var closing = false
@@ -41,7 +42,7 @@ internal class AboutController(private val context: Context) : AboutEvents {
         publish(readState())
     }
 
-    fun close() {
+    override fun close() {
         closing = true
         sink = null
     }
