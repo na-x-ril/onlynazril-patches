@@ -33,18 +33,21 @@ import java.util.Map
 
 import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.CountryName
-import app.onlynazril.extension.tiktok.KeepScreenBridge
 import app.onlynazril.extension.tiktok.REQUEST_PICK_FONT
 import app.onlynazril.extension.tiktok.Surfaces
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
-import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutController
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutPageView
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadController
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
+import app.onlynazril.extension.tiktok.ui.pages.misc.MISC_RATE_LABELS
+import app.onlynazril.extension.tiktok.ui.pages.misc.MiscController
+import app.onlynazril.extension.tiktok.ui.pages.misc.MiscHost
+import app.onlynazril.extension.tiktok.ui.pages.misc.MiscPageView
+import app.onlynazril.extension.tiktok.ui.pages.misc.miscRateIndex
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyController
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyPageView
 import app.onlynazril.extension.tiktok.ui.shell.Page
@@ -59,15 +62,11 @@ import app.onlynazril.extension.tiktok.settings.DownloadSettings
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
 import app.onlynazril.extension.tiktok.settings.FeedSearchSettings
 import app.onlynazril.extension.tiktok.settings.HandleSettings
-import app.onlynazril.extension.tiktok.settings.HoldTweaksSettings
-import app.onlynazril.extension.tiktok.settings.KeepScreenSettings
 import app.onlynazril.extension.tiktok.settings.PauseImageSearchSettings
 import app.onlynazril.extension.tiktok.settings.PostDateFormat
 import app.onlynazril.extension.tiktok.settings.ProfileBgSettings
 import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
 import app.onlynazril.extension.tiktok.settings.ResumePlaybackSettings
-import app.onlynazril.extension.tiktok.settings.SettingsBackup
-import app.onlynazril.extension.tiktok.settings.SettingsReset
 import app.onlynazril.extension.tiktok.settings.SpeedOnlySettings
 import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 import app.onlynazril.extension.tiktok.settings.clearFonts as clearFontFiles
@@ -122,11 +121,7 @@ private val SURFACE_ROWS: Array<Array<String>> = arrayOf(
     arrayOf(Surfaces.COMMENTS, "Comments", "Comment authors and their region."),
 )
 
-private val RATE_LABELS: Array<String> = arrayOf("Default", "60 fps", "90 fps", "120 fps")
-
 private val REGION_MODES: Array<String> = arrayOf("Off", "Code", "Name")
-
-private val HOLD_TARGET_LABELS: Array<String> = arrayOf("Home tab", "Profile tab")
 
 private val ZOOM_POSITION_LABELS: Array<String> =
     arrayOf("TikTok default", "Top", "Center", "Bottom")
@@ -322,7 +317,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         } else if (category === Category.DOWNLOAD) {
             return buildDownloadPage(content)
         } else if (category === Category.MISC) {
-            addMisc(content)
+            return buildMiscPage(content)
         } else if (category === Category.ABOUT) {
             return buildAboutPage(content)
         }
@@ -1174,165 +1169,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         )
     }
 
-    private fun addMoreTweaks(page: LinearLayout) {
-        page.addView(SectionHeader.create(context, "More tweaks"))
-        val holdTarget = HoldTweaksSettings.target(context)
-        var holdTargetIndex = 0
-        while (holdTargetIndex < HoldTweaksSettings.TARGETS.size) {
-            if (HoldTweaksSettings.TARGETS[holdTargetIndex] == holdTarget) break
-            holdTargetIndex++
-        }
-        page.addView(
-            RowView(
-                context,
-                "Hold to open Tweaks",
-                "Long-press this bottom-bar tab to open Tweaks. Applies immediately.",
-                ChoiceAction.create(
-                    context,
-                    "Hold to open Tweaks",
-                    "Choose which bottom-bar tab opens Tweaks on a long press.",
-                    HOLD_TARGET_LABELS,
-                    holdTargetIndex,
-                    object : ChoiceAction.OnChoiceChangeListener {
-                        override fun onChoiceChanged(index: Int) {
-                            HoldTweaksSettings.setTarget(
-                                context,
-                                HoldTweaksSettings.TARGETS[index],
-                            )
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Avatar on the left",
-                "Forces the full profile left-alignment flag set so the picture and info block "
-                    + "stay on the left.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isProfileAvatarLeftEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setProfileAvatarLeftEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Improve app startup",
-                "Forces the startup and splash flags: skips the live splash and splash ads, "
-                    + "and enables the feed queue buffer optimization. Takes effect after a restart.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isAppStartupEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setAppStartupEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Lite mode startup boost",
-                "Forces exp_lite_mode_config=511, enabling every TikTok lite mode downgrade. "
-                    + "May speed cold start and background tasks, but can hide or simplify app "
-                    + "features. Off by default; takes effect after a restart.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isLiteModeEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setLiteModeEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Unlock comment media",
-                "Forces TikTok's comment photo, live photo, multi-photo and sticker flags. "
-                    + "Photo uploads use higher quality. Off by default; takes effect after a restart.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isCommentMediaEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setCommentMediaEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "3x playback speed",
-                "Forces TikTok's 3x speed and long-press speed-up flags. Off by default; "
-                    + "takes effect after a restart.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isSpeed3xEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setSpeed3xEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "HD and 4K creator upload",
-                "Forces HD/4K import and recording, high-quality video, long video, auto captions "
-                    + "and direct source upload flags. Larger files and uploads may be heavier. "
-                    + "Off by default; takes effect after a restart.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isCreatorHdEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setCreatorHdEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Improve search animation",
-                "Open videos from search results with a smoother, or quicker transition.",
-                SettingRow.toggle(
-                    context,
-                    FeedSearchSettings.isSearchAnimationEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            FeedSearchSettings.setSearchAnimationEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-    }
-
     private fun addContent(page: LinearLayout) {
         page.addView(SectionHeader.create(context, "Comments"))
         page.addView(
@@ -1447,151 +1283,25 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         })
     }
 
-    private fun addMisc(page: LinearLayout) {
-        addMoreTweaks(page)
-        page.addView(SectionHeader.create(context, "Display"))
-        page.addView(
-            RowView(
-                context,
-                "Keep screen on",
-                "Keep the display awake while TikTok is open. Off returns the system screen timeout.",
-                SettingRow.toggle(
-                    context,
-                    KeepScreenSettings.isEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            KeepScreenSettings.setEnabled(context, checked)
-                            KeepScreenBridge.apply(Activities.of(context))
-                        }
-                    },
-                ),
-            ),
-        )
-
-        page.addView(SectionHeader.create(context, "Refresh rate"))
-        val rateIndex = rateIndex(RefreshRateSettings.fps(context))
-        page.addView(
-            RowView(
-                context,
-                "App refresh rate",
-                "Ask the app for a fixed rate. Default leaves the choice to Android and TikTok.",
-                ChoiceAction.create(
-                    context,
-                    "App refresh rate",
-                    "The panel may pick the closest rate it supports.",
-                    RATE_LABELS,
-                    rateIndex,
-                    object : ChoiceAction.OnChoiceChangeListener {
-                        override fun onChoiceChanged(index: Int) {
-                            RefreshRateSettings.setFps(
-                                context,
-                                RefreshRateSettings.CHOICES[index],
-                            )
-                            if (RefreshRate.isInstalled()) RefreshRate.applyNow(context)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Keep the refresh rate",
-                "Stops TikTok from lowering the screen's refresh rate. The fixed app rate above wins while set.",
-                SettingRow.toggle(
-                    context,
-                    RefreshRateSettings.isKeepRefreshRateEnabled(context),
-                    object : ToggleView.OnCheckedChangeListener {
-                        override fun onCheckedChanged(checked: Boolean) {
-                            RefreshRateSettings.setKeepRefreshRateEnabled(context, checked)
-                        }
-                    },
-                ),
-            ),
-        )
-
-        page.addView(SectionHeader.create(context, "Feature flags"))
-        val flagsSummary = seenFlagCount().toString() + " flags recorded, " +
-            flagOverrideCount().toString() + " overridden. " +
-            "Tap to override one."
-        val flagsRow = RowView(
+    private fun buildMiscPage(content: LinearLayout): MiscController {
+        val controller = MiscController(
             context,
-            "Feature flags",
-            flagsSummary,
-            chevron(),
-        )
-        flagsRow.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                showFlags()
-            }
-        })
-        page.addView(flagsRow)
+            object : MiscHost {
+                override fun openFlags() {
+                    showFlags()
+                }
 
-        page.addView(SectionHeader.create(context, "Settings backup"))
-        page.addView(
-            RowView(
-                context,
-                "Export settings",
-                "Save every setting and the imported fonts to a JSON file.",
-                ActionView(
-                    context,
-                    "Export",
-                    object : Runnable {
-                        override fun run() {
-                            exportSettings(context)
-                        }
-                    },
-                ),
-            ),
+                override fun settingsReset() {
+                    showRoot(false)
+                }
+            },
         )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Import settings",
-                "Load settings and the imported fonts from a JSON file.",
-                ActionView(
-                    context,
-                    "Import",
-                    object : Runnable {
-                        override fun run() {
-                            importSettings(context)
-                        }
-                    },
-                ),
-            ),
-        )
-        page.addView(SettingRow.divider(context))
-        page.addView(
-            RowView(
-                context,
-                "Reset to defaults",
-                "Every switch in this bundle goes back to its default. This cannot be undone.",
-                ActionView(
-                    context,
-                    "Reset",
-                    object : Runnable {
-                        override fun run() {
-                            Prompt.show(
-                                context,
-                                "Reset settings?",
-                                "Every switch goes back to its default. Imported filters, the chosen font "
-                                    + "and the saved surfaces are cleared too.",
-                                "Reset",
-                                object : Runnable {
-                                    override fun run() {
-                                        SettingsReset.reset(context)
-                                        showRoot(false)
-                                        RestartPrompt.askNow(context)
-                                    }
-                                },
-                            )
-                        }
-                    },
-                ),
-            ),
-        )
+        val state = controller.snapshot()
+        val view = MiscPageView(context, content)
+        view.build(controller, state)
+        controller.attach(view)
+        controller.start()
+        return controller
     }
 
     private fun buildDownloadPage(content: LinearLayout): DownloadController {
@@ -1663,7 +1373,8 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     }
 
     private fun miscSummary(): String {
-        return "Refresh rate: " + RATE_LABELS[rateIndex(RefreshRateSettings.fps(context))]
+        return "Refresh rate: " +
+            MISC_RATE_LABELS[miscRateIndex(RefreshRateSettings.fps(context))]
     }
 
     /**
@@ -1831,29 +1542,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         activity.startActivityForResult(pick, REQUEST_PICK_FONT)
     }
 
-    private fun exportSettings(context: Context) {
-        val activity = Activities.of(context)
-        if (activity == null || activity.isFinishing) return
-        val create = Intent(Intent.ACTION_CREATE_DOCUMENT)
-        create.addCategory(Intent.CATEGORY_OPENABLE)
-        create.setType("application/json")
-        create.putExtra(Intent.EXTRA_TITLE, "tiktok-tweaks-settings.json")
-        activity.startActivityForResult(create, SettingsBackup.REQUEST_EXPORT)
-    }
-
-    private fun importSettings(context: Context) {
-        val activity = Activities.of(context)
-        if (activity == null || activity.isFinishing) return
-        val open = Intent(Intent.ACTION_OPEN_DOCUMENT)
-        open.addCategory(Intent.CATEGORY_OPENABLE)
-        open.setType("*/*")
-        open.putExtra(
-            Intent.EXTRA_MIME_TYPES,
-            arrayOf("application/json", "text/json", "text/plain", "application/octet-stream"),
-        )
-        activity.startActivityForResult(open, SettingsBackup.REQUEST_IMPORT)
-    }
-
     /** The flag picker: every flag TikTok asked for, with its override. */
     private fun showFlags() {
         if (isTransitioning()) return
@@ -1904,16 +1592,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
                 }
             },
         )
-    }
-
-    /** The index of the saved rate in the option list, or the default option when it is unknown. */
-    private fun rateIndex(fps: Int): Int {
-        var index = 0
-        while (index < RefreshRateSettings.CHOICES.size) {
-            if (RefreshRateSettings.CHOICES[index] == fps) return index
-            index++
-        }
-        return 0
     }
 
 }

@@ -1,0 +1,366 @@
+@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+
+package app.onlynazril.extension.tiktok.ui.pages.misc
+
+import android.content.Context
+import android.view.View
+import android.widget.LinearLayout
+
+import app.onlynazril.extension.tiktok.ui.components.ActionView
+import app.onlynazril.extension.tiktok.ui.components.ChevronView
+import app.onlynazril.extension.tiktok.ui.components.ChoiceAction
+import app.onlynazril.extension.tiktok.ui.components.RowView
+import app.onlynazril.extension.tiktok.ui.components.SectionHeader
+import app.onlynazril.extension.tiktok.ui.components.SettingRow
+import app.onlynazril.extension.tiktok.ui.components.ToggleView
+import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
+import app.onlynazril.extension.tiktok.ui.pages.support.ToggleSlot
+
+/** Renders [MiscUiState] into the Misc page rows; it never reads settings or runs actions. */
+internal class MiscPageView(
+    private val context: Context,
+    private val content: LinearLayout,
+) : StateSink<MiscUiState> {
+    private var events: MiscEvents? = null
+    private var flagsRow: RowView? = null
+    private var boundFlagsSummary: String? = null
+    private var avatarLeft: ToggleSlot? = null
+    private var appStartup: ToggleSlot? = null
+    private var liteMode: ToggleSlot? = null
+    private var commentMedia: ToggleSlot? = null
+    private var speed3x: ToggleSlot? = null
+    private var creatorHd: ToggleSlot? = null
+    private var searchAnimation: ToggleSlot? = null
+    private var keepScreen: ToggleSlot? = null
+    private var keepRefreshRate: ToggleSlot? = null
+
+    fun build(listener: MiscEvents, initialState: MiscUiState) {
+        if (events != null) return
+        events = listener
+        boundFlagsSummary = initialState.flagsSummary
+        buildMoreTweaks(initialState)
+        buildDisplay()
+        buildRefreshRate(initialState)
+        buildFlags(initialState)
+        buildBackup()
+    }
+
+    private interface ToggleAction {
+        fun onCheckedChanged(checked: Boolean)
+    }
+
+    private fun toggleWith(action: ToggleAction): ToggleView {
+        val view = ToggleView(context)
+        view.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
+            override fun onCheckedChanged(checked: Boolean) {
+                action.onCheckedChanged(checked)
+            }
+        })
+        return view
+    }
+
+    private fun buildMoreTweaks(initial: MiscUiState) {
+        content.addView(SectionHeader.create(context, "More tweaks"))
+        content.addView(
+            RowView(
+                context,
+                "Hold to open Tweaks",
+                "Long-press this bottom-bar tab to open Tweaks. Applies immediately.",
+                ChoiceAction.create(
+                    context,
+                    "Hold to open Tweaks",
+                    "Choose which bottom-bar tab opens Tweaks on a long press.",
+                    MISC_HOLD_TARGET_LABELS,
+                    initial.holdTargetIndex,
+                    object : ChoiceAction.OnChoiceChangeListener {
+                        override fun onChoiceChanged(index: Int) {
+                            val current = events
+                            if (current != null) current.onHoldTargetChanged(index)
+                        }
+                    },
+                ),
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val avatar = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onAvatarLeftChanged(checked)
+            }
+        })
+        avatarLeft = ToggleSlot(avatar)
+        content.addView(
+            RowView(
+                context,
+                "Avatar on the left",
+                "Forces the full profile left-alignment flag set so the picture and info block "
+                    + "stay on the left.",
+                avatar,
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val startup = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onAppStartupChanged(checked)
+            }
+        })
+        appStartup = ToggleSlot(startup)
+        content.addView(
+            RowView(
+                context,
+                "Improve app startup",
+                "Forces the startup and splash flags: skips the live splash and splash ads, "
+                    + "and enables the feed queue buffer optimization. Takes effect after a restart.",
+                startup,
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val lite = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onLiteModeChanged(checked)
+            }
+        })
+        liteMode = ToggleSlot(lite)
+        content.addView(
+            RowView(
+                context,
+                "Lite mode startup boost",
+                "Forces exp_lite_mode_config=511, enabling every TikTok lite mode downgrade. "
+                    + "May speed cold start and background tasks, but can hide or simplify app "
+                    + "features. Off by default; takes effect after a restart.",
+                lite,
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val media = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onCommentMediaChanged(checked)
+            }
+        })
+        commentMedia = ToggleSlot(media)
+        content.addView(
+            RowView(
+                context,
+                "Unlock comment media",
+                "Forces TikTok's comment photo, live photo, multi-photo and sticker flags. "
+                    + "Photo uploads use higher quality. Off by default; takes effect after a restart.",
+                media,
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val speed = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onSpeed3xChanged(checked)
+            }
+        })
+        speed3x = ToggleSlot(speed)
+        content.addView(
+            RowView(
+                context,
+                "3x playback speed",
+                "Forces TikTok's 3x speed and long-press speed-up flags. Off by default; "
+                    + "takes effect after a restart.",
+                speed,
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val hd = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onCreatorHdChanged(checked)
+            }
+        })
+        creatorHd = ToggleSlot(hd)
+        content.addView(
+            RowView(
+                context,
+                "HD and 4K creator upload",
+                "Forces HD/4K import and recording, high-quality video, long video, auto captions "
+                    + "and direct source upload flags. Larger files and uploads may be heavier. "
+                    + "Off by default; takes effect after a restart.",
+                hd,
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val animation = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onSearchAnimationChanged(checked)
+            }
+        })
+        searchAnimation = ToggleSlot(animation)
+        content.addView(
+            RowView(
+                context,
+                "Improve search animation",
+                "Open videos from search results with a smoother, or quicker transition.",
+                animation,
+            ),
+        )
+    }
+
+    private fun buildDisplay() {
+        content.addView(SectionHeader.create(context, "Display"))
+        val keepAwake = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onKeepScreenChanged(checked)
+            }
+        })
+        keepScreen = ToggleSlot(keepAwake)
+        content.addView(
+            RowView(
+                context,
+                "Keep screen on",
+                "Keep the display awake while TikTok is open. Off returns the system screen timeout.",
+                keepAwake,
+            ),
+        )
+    }
+
+    private fun buildRefreshRate(initial: MiscUiState) {
+        content.addView(SectionHeader.create(context, "Refresh rate"))
+        content.addView(
+            RowView(
+                context,
+                "App refresh rate",
+                "Ask the app for a fixed rate. Default leaves the choice to Android and TikTok.",
+                ChoiceAction.create(
+                    context,
+                    "App refresh rate",
+                    "The panel may pick the closest rate it supports.",
+                    MISC_RATE_LABELS,
+                    initial.refreshRateIndex,
+                    object : ChoiceAction.OnChoiceChangeListener {
+                        override fun onChoiceChanged(index: Int) {
+                            val current = events
+                            if (current != null) current.onRefreshRateChanged(index)
+                        }
+                    },
+                ),
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val keepRate = toggleWith(object : ToggleAction {
+            override fun onCheckedChanged(checked: Boolean) {
+                val current = events
+                if (current != null) current.onKeepRefreshRateChanged(checked)
+            }
+        })
+        keepRefreshRate = ToggleSlot(keepRate)
+        content.addView(
+            RowView(
+                context,
+                "Keep the refresh rate",
+                "Stops TikTok from lowering the screen's refresh rate. The fixed app rate above wins while set.",
+                keepRate,
+            ),
+        )
+    }
+
+    private fun buildFlags(initial: MiscUiState) {
+        content.addView(SectionHeader.create(context, "Feature flags"))
+        val row = RowView(
+            context,
+            "Feature flags",
+            initial.flagsSummary,
+            ChevronView(context),
+        )
+        row.setOnClickListener(object : View.OnClickListener {
+            override fun onClick(view: View?) {
+                val current = events
+                if (current != null) current.onOpenFlags()
+            }
+        })
+        flagsRow = row
+        content.addView(row)
+    }
+
+    private fun buildBackup() {
+        content.addView(SectionHeader.create(context, "Settings backup"))
+        content.addView(
+            RowView(
+                context,
+                "Export settings",
+                "Save every setting and the imported fonts to a JSON file.",
+                ActionView(
+                    context,
+                    "Export",
+                    object : Runnable {
+                        override fun run() {
+                            val current = events
+                            if (current != null) current.onExportSettings()
+                        }
+                    },
+                ),
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        content.addView(
+            RowView(
+                context,
+                "Import settings",
+                "Load settings and the imported fonts from a JSON file.",
+                ActionView(
+                    context,
+                    "Import",
+                    object : Runnable {
+                        override fun run() {
+                            val current = events
+                            if (current != null) current.onImportSettings()
+                        }
+                    },
+                ),
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        content.addView(
+            RowView(
+                context,
+                "Reset to defaults",
+                "Every switch in this bundle goes back to its default. This cannot be undone.",
+                ActionView(
+                    context,
+                    "Reset",
+                    object : Runnable {
+                        override fun run() {
+                            val current = events
+                            if (current != null) current.onResetClicked()
+                        }
+                    },
+                ),
+            ),
+        )
+    }
+
+    override fun render(state: MiscUiState) {
+        val avatar = avatarLeft
+        if (avatar != null) avatar.bind(state.avatarLeft)
+        val startup = appStartup
+        if (startup != null) startup.bind(state.appStartup)
+        val lite = liteMode
+        if (lite != null) lite.bind(state.liteMode)
+        val media = commentMedia
+        if (media != null) media.bind(state.commentMedia)
+        val speed = speed3x
+        if (speed != null) speed.bind(state.speed3x)
+        val hd = creatorHd
+        if (hd != null) hd.bind(state.creatorHd)
+        val animation = searchAnimation
+        if (animation != null) animation.bind(state.searchAnimation)
+        val keepAwake = keepScreen
+        if (keepAwake != null) keepAwake.bind(state.keepScreenOn)
+        val keepRate = keepRefreshRate
+        if (keepRate != null) keepRate.bind(state.keepRefreshRate)
+        val previous = boundFlagsSummary
+        val row = flagsRow
+        if (row != null && (previous == null || !previous.equals(state.flagsSummary))) {
+            row.bind("Feature flags", state.flagsSummary)
+            boundFlagsSummary = state.flagsSummary
+        }
+    }
+}

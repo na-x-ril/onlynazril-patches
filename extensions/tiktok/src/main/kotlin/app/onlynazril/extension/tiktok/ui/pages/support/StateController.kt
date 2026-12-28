@@ -24,6 +24,8 @@ internal abstract class StateController<S>(protected val context: Context) : Pag
         sink = listener
     }
 
+    fun snapshot(): S = readState()
+
     fun start() {
         if (closing) return
         publish(readState())
