@@ -42,6 +42,8 @@ import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.refreshrate.RefreshRate
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutController
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutPageView
+import app.onlynazril.extension.tiktok.ui.pages.download.DownloadController
+import app.onlynazril.extension.tiktok.ui.pages.download.DownloadPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyController
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyPageView
@@ -318,7 +320,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         } else if (category === Category.PRIVACY) {
             return buildPrivacyPage(content)
         } else if (category === Category.DOWNLOAD) {
-            addDownload(content)
+            return buildDownloadPage(content)
         } else if (category === Category.MISC) {
             addMisc(content)
         } else if (category === Category.ABOUT) {
@@ -1445,94 +1447,6 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         })
     }
 
-    private fun addDownload(page: LinearLayout) {
-        val downloadOn = DownloadSettings.isEnabled(context)
-        val dependents = ArrayList<RowView>()
-
-        page.addView(SectionHeader.create(context, "Download"))
-        val master = ToggleView(context)
-        master.setChecked(downloadOn)
-        page.addView(
-            RowView(
-                context,
-                "Download",
-                "Fetch the media from the share sheet. Each part below has its own switch.",
-                master,
-            ),
-        )
-
-        page.addView(SettingRow.divider(context))
-        val noWatermarkRow = RowView(
-            context,
-            "No watermark",
-            "Take the address that carries no watermark.",
-            SettingRow.toggle(
-                context,
-                DownloadSettings.isNoWatermarkEnabled(context),
-                object : ToggleView.OnCheckedChangeListener {
-                    override fun onCheckedChanged(checked: Boolean) {
-                        DownloadSettings.setNoWatermarkEnabled(context, checked)
-                    }
-                },
-            ),
-        )
-        dependents.add(noWatermarkRow)
-        page.addView(noWatermarkRow)
-
-        page.addView(SettingRow.divider(context))
-        val everySheetRow = RowView(
-            context,
-            "Every share sheet",
-            "Offer the row for a video as well, not only for a photo post.",
-            SettingRow.toggle(
-                context,
-                DownloadSettings.isEverySheetEnabled(context),
-                object : ToggleView.OnCheckedChangeListener {
-                    override fun onCheckedChanged(checked: Boolean) {
-                        DownloadSettings.setEverySheetEnabled(context, checked)
-                    }
-                },
-            ),
-        )
-        dependents.add(everySheetRow)
-        page.addView(everySheetRow)
-
-        page.addView(SettingRow.divider(context))
-        val bestQualityRow = RowView(
-            context,
-            "Best quality",
-            "Take the highest quality among the variants this feed carries, not the highest "
-                + "the server has: a lower one is possible when the feed omits the top.",
-            SettingRow.toggle(
-                context,
-                DownloadSettings.isBestQualityEnabled(context),
-                object : ToggleView.OnCheckedChangeListener {
-                    override fun onCheckedChanged(checked: Boolean) {
-                        DownloadSettings.setBestQualityEnabled(context, checked)
-                    }
-                },
-            ),
-        )
-        dependents.add(bestQualityRow)
-        page.addView(bestQualityRow)
-
-        master.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                DownloadSettings.setEnabled(context, checked)
-                var index = 0
-                while (index < dependents.size) {
-                    dependents.get(index).setRowEnabled(checked)
-                    index++
-                }
-            }
-        })
-        var depIndex = 0
-        while (depIndex < dependents.size) {
-            dependents.get(depIndex).setRowEnabled(downloadOn)
-            depIndex++
-        }
-    }
-
     private fun addMisc(page: LinearLayout) {
         addMoreTweaks(page)
         page.addView(SectionHeader.create(context, "Display"))
@@ -1678,6 +1592,15 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
                 ),
             ),
         )
+    }
+
+    private fun buildDownloadPage(content: LinearLayout): DownloadController {
+        val view = DownloadPageView(context, content)
+        val controller = DownloadController(context)
+        view.build(controller)
+        controller.attach(view)
+        controller.start()
+        return controller
     }
 
     private fun buildPrivacyPage(content: LinearLayout): PrivacyController {
