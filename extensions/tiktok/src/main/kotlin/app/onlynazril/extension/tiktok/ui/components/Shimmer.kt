@@ -26,6 +26,8 @@ object Shimmer {
     private const val DURATION_MS = 900L
     /** Band width as a fraction of the row width. */
     private const val BAND = 0.45f
+    /** Horizontal lean of the band over the row height, as a fraction of height. */
+    private const val SLANT = 0.35f
 
     @JvmStatic
     fun play(view: View?) {
@@ -65,13 +67,15 @@ object Shimmer {
             val height = area.height()
             if (width == 0 || height == 0) return
             val band = width * BAND
-            val left = -band + progress * (width + band)
+            val slant = height * SLANT
+            val left = -band + progress * (width + band + slant)
+            // Leaning the gradient's end points makes the highlighted band diagonal.
             paint.setShader(
                 LinearGradient(
                     left,
-                    0f,
+                    height.toFloat(),
                     left + band,
-                    0f,
+                    height - band * SLANT,
                     intArrayOf(0x00FFFFFF, 0x33FFFFFF, 0x00FFFFFF),
                     floatArrayOf(0f, 0.5f, 1f),
                     Shader.TileMode.CLAMP,
