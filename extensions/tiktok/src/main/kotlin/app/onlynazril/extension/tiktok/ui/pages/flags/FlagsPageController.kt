@@ -15,6 +15,7 @@ import java.util.LinkedHashMap
 import java.util.concurrent.Future
 
 import app.onlynazril.extension.tiktok.internal.Debug
+import app.onlynazril.extension.tiktok.ui.shell.PageSession
 import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
 import app.onlynazril.extension.tiktok.ui.support.trimText
 import app.onlynazril.extension.tiktok.settings.clearOverrides as clearAllFlagOverrides
@@ -33,7 +34,7 @@ internal class FlagsPageController(
     private val context: Context,
     header: LinearLayout,
     list: ListView,
-) : FlagsViewListener {
+) : FlagsViewListener, PageSession {
     private val handler = Handler(Looper.getMainLooper())
     private val generation = FlagSearchGeneration()
     private val view = FlagsPageView(context, header, list, this)
@@ -55,7 +56,7 @@ internal class FlagsPageController(
         loadIndex()
     }
 
-    fun close() {
+    override fun close() {
         closing = true
         generation.next()
         cancelPendingSearch()

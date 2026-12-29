@@ -49,11 +49,12 @@ internal fun rememberPendingListScroll(list: ListView, position: Int) {
     if (position > 0) list.setTag(PendingListScroll(position))
 }
 
-internal fun restorePendingListScroll(list: ListView) {
+internal fun restorePendingListScroll(list: ListView): Boolean {
     val tag = list.getTag()
-    if (tag !is PendingListScroll) return
+    if (tag !is PendingListScroll) return false
     list.setTag(null)
     list.setSelection(tag.position)
+    return true
 }
 
 internal fun longText(value: Long): String = JavaLong.toString(value)

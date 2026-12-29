@@ -3,22 +3,11 @@
 package app.onlynazril.extension.tiktok.ui
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
-
-import java.util.ArrayList
-import java.util.Collections
-import java.util.Comparator
 
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
@@ -39,6 +28,10 @@ import app.onlynazril.extension.tiktok.ui.pages.misc.MiscPageView
 import app.onlynazril.extension.tiktok.ui.pages.misc.miscRateIndex
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyController
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyPageView
+import app.onlynazril.extension.tiktok.ui.pages.search.SearchController
+import app.onlynazril.extension.tiktok.ui.pages.search.SearchEntry
+import app.onlynazril.extension.tiktok.ui.pages.search.SearchPageView
+import app.onlynazril.extension.tiktok.ui.pages.search.SearchResultListener
 import app.onlynazril.extension.tiktok.ui.shell.Page
 import app.onlynazril.extension.tiktok.ui.shell.PageScaffold
 import app.onlynazril.extension.tiktok.ui.shell.PageSession
@@ -51,36 +44,27 @@ import app.onlynazril.extension.tiktok.ui.components.ChevronView
 import app.onlynazril.extension.tiktok.ui.components.PageHeader
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
-import app.onlynazril.extension.tiktok.ui.components.StateRow
 import app.onlynazril.extension.tiktok.ui.components.Shimmer
-import app.onlynazril.extension.tiktok.ui.components.TextField
 import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
-import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
-import app.onlynazril.extension.tiktok.ui.support.compareRanked
-import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
-import app.onlynazril.extension.tiktok.ui.support.trimText
+import app.onlynazril.extension.tiktok.ui.support.CATEGORY_ABOUT
+import app.onlynazril.extension.tiktok.ui.support.CATEGORY_CONTENT
+import app.onlynazril.extension.tiktok.ui.support.CATEGORY_DOWNLOAD
+import app.onlynazril.extension.tiktok.ui.support.CATEGORY_FEED
+import app.onlynazril.extension.tiktok.ui.support.CATEGORY_MISC
+import app.onlynazril.extension.tiktok.ui.support.CATEGORY_PRIVACY
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 private class CategoryInfo(val title: String, val summary: String)
 
 private object Category {
-    @JvmField val FEED = CategoryInfo("Feed", "Handle, region, post time, feed filters and pause search.")
-    @JvmField val CONTENT = CategoryInfo("Content & appearance", "Comment copy, custom font and profile background.")
-    @JvmField val PRIVACY = CategoryInfo("Privacy", "The risk-control CAPTCHA puzzle.")
-    @JvmField val DOWNLOAD = CategoryInfo("Download", "Watermark, share sheets and quality.")
-    @JvmField val MISC = CategoryInfo("Misc", "More tweaks, display refresh rate, feature flags and the settings backup.")
-    @JvmField val ABOUT = CategoryInfo("About", "Build, diagnostics and restart.")
+    @JvmField val FEED = CategoryInfo(CATEGORY_FEED, "Handle, region, post time, feed filters and pause search.")
+    @JvmField val CONTENT = CategoryInfo(CATEGORY_CONTENT, "Comment copy, custom font and profile background.")
+    @JvmField val PRIVACY = CategoryInfo(CATEGORY_PRIVACY, "The risk-control CAPTCHA puzzle.")
+    @JvmField val DOWNLOAD = CategoryInfo(CATEGORY_DOWNLOAD, "Watermark, share sheets and quality.")
+    @JvmField val MISC = CategoryInfo(CATEGORY_MISC, "More tweaks, display refresh rate, feature flags and the settings backup.")
+    @JvmField val ABOUT = CategoryInfo(CATEGORY_ABOUT, "Build, diagnostics and restart.")
     @JvmField val ALL: Array<CategoryInfo> = arrayOf(FEED, CONTENT, PRIVACY, DOWNLOAD, MISC, ABOUT)
 }
-
-/** A search never needs more rows than the screen holds; the cap keeps a bad query cheap. */
-private const val MAX_SEARCH_ROWS = 80
-
-/** Search rows added before yielding a frame, so a broad query does not stall the transition. */
-private const val SEARCH_CHUNK = 10
-
-/** One render per pause in typing, not one per keystroke. */
-private const val SEARCH_DEBOUNCE_MS = 200L
 
 private const val PAGE_KEY_ROOT = "root"
 private const val PAGE_KEY_SEARCH = "search"
@@ -93,32 +77,19 @@ private const val PAGE_KEY_FLAGS = "flags"
  * scroll. {@link #goBack()} returns to the root before the activity handles back.
  */
 class TweaksScreen(context: Context) : TweaksShell(context) {
-    private val searchHandler = Handler(Looper.getMainLooper())
     private var current: CategoryInfo? = null
     /** The flag picker is a leaf page under Misc, so back returns to Misc rather than to the root. */
     private var flagsPage = false
-    private var flagPage: FlagsPageController? = null
     private var activePage: PageSession? = null
     private var searching = false
-    private var pendingSearch: Runnable? = null
-    /** Bumped on every search render and page change, so a queued row fill stops. */
-    private var searchGeneration = 0
 
     init {
         showRoot(false)
     }
 
     override fun onDetachedFromWindow() {
-        cancelPendingSearch()
-        closeFlagsPage()
         closeActivePage()
         super.onDetachedFromWindow()
-    }
-
-    private fun closeFlagsPage() {
-        val page = flagPage
-        flagPage = null
-        if (page != null) page.close()
     }
 
     private fun closeActivePage() {
@@ -129,6 +100,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
 
     /** Returns one page; false when the root is already showing. */
     override fun goBack(): Boolean {
+        if (isTransitioning()) return true
         if (flagsPage) {
             showCategory(Category.MISC, null, false)
             return true
@@ -139,13 +111,11 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     }
 
     private fun showRoot(animateBack: Boolean) {
+        if (isTransitioning()) return
         current = null
         flagsPage = false
-        closeFlagsPage()
         closeActivePage()
         searching = false
-        searchGeneration++
-        cancelPendingSearch()
         val page = PageScaffold.page(context, topBar("Tweaks", true, true))
         page.content.addView(PageHeader.create(context, "Choose a group. Every change is saved as you make it."))
 
@@ -178,13 +148,11 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     }
 
     private fun showCategory(category: CategoryInfo, highlight: String?, forward: Boolean) {
+        if (isTransitioning()) return
         current = category
         flagsPage = false
-        closeFlagsPage()
-        closeActivePage()
         searching = false
-        searchGeneration++
-        cancelPendingSearch()
+        closeActivePage()
         val page = PageScaffold.page(context, topBar(category.title, false, false))
         page.content.addView(PageHeader.create(context, category.summary))
         activePage = addCategoryContent(page.content, category)
@@ -251,7 +219,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         return null
     }
 
-    /** Search results built from the real rows, filtered as the field changes. */
+    /** Opens the recycled settings search page; a build failure falls back to the root. */
     private fun showSearch() {
         try {
             openSearch()
@@ -264,206 +232,56 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     }
 
     private fun openSearch() {
-        if (searching) return
+        if (searching || isTransitioning()) return
         closeActivePage()
+        current = null
+        flagsPage = false
         searching = true
-        val page = PageScaffold.page(context, topBar("Search", false, false))
-        page.content.addView(
-            PageHeader.create(context, "Find a row by its name or what it does. Hold a row to open its group."),
-        )
-
-        val field = searchField()
-        val fieldParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            Tokens.dp(context, 44),
-        )
-        fieldParams.setMargins(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_2),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-        )
-        page.content.addView(field, fieldParams)
-
-        val results = LinearLayout(context)
-        results.setOrientation(LinearLayout.VERTICAL)
-        page.content.addView(results)
-
-        val hits = buildHits()
-        val outerField = field
-        val outerHits = hits
-        field.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-
-            override fun afterTextChanged(s: Editable?) {
-                cancelPendingSearch()
-                val query = if (s == null) "" else s.toString()
-                val job = object : Runnable {
-                    override fun run() {
-                        renderHits(results, outerHits, query)
-                    }
-                }
-                pendingSearch = job
-                searchHandler.postDelayed(job, SEARCH_DEBOUNCE_MS)
-            }
-        })
-        renderHits(results, hits, "")
-        show(page, true, PAGE_KEY_SEARCH, null)
-
-        field.post(object : Runnable {
-            override fun run() {
-                outerField.requestFocus()
-                val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE)
-                    as? InputMethodManager
-                if (keyboard != null) {
-                    keyboard.showSoftInput(outerField, InputMethodManager.SHOW_IMPLICIT)
-                }
-            }
-        })
-    }
-
-    private fun cancelPendingSearch() {
-        val pending = pendingSearch ?: return
-        searchHandler.removeCallbacks(pending)
-        pendingSearch = null
-    }
-
-    private fun searchField(): EditText {
-        return TextField.create(context)
-            .hint("Search settings")
-            .imeOptions(EditorInfo.IME_ACTION_SEARCH)
-            .horizontalPaddingDp(Tokens.SPACE_4)
-            .alignStart()
-            .build()
-    }
-
-    /**
-     * Lays every group out once, in a detached container, and keeps the real rows. The same views
-     * the pages build are moved into the result list, so a setting is changed right there instead
-     * of in a copy of itself.
-     */
-    private fun buildHits(): List<RowHit> {
-        val hits = ArrayList<RowHit>()
-        var categoryIndex = 0
-        while (categoryIndex < Category.ALL.size) {
-            val category = Category.ALL[categoryIndex]
-            categoryIndex++
-            val scratch = LinearLayout(context)
-            scratch.setOrientation(LinearLayout.VERTICAL)
-            addCategoryContent(scratch, category)
-            collectHits(scratch, category, hits)
-        }
-        return hits
-    }
-
-    private fun collectHits(group: ViewGroup, category: CategoryInfo, out: MutableList<RowHit>) {
-        var index = 0
-        while (index < group.getChildCount()) {
-            val child = group.getChildAt(index)
-            if (child is RowView) {
-                val title = child.title()
-                if (title.length > 0) out.add(RowHit(category, title, child.summary(), child))
-            } else if (child is ViewGroup) {
-                collectHits(child, category, out)
-            }
-            index++
-        }
-    }
-
-    private fun renderHits(results: LinearLayout, hits: List<RowHit>, query: String) {
-        try {
-            renderHitsUnsafe(results, hits, query)
-        } catch (t: Throwable) {
-            Debug.print("search: could not render results: " + t)
-        }
-    }
-
-    private fun renderHitsUnsafe(results: LinearLayout, hits: List<RowHit>, query: String) {
-        val generation = ++searchGeneration
-        results.removeAllViews()
-        val needle = FuzzySearch.normalizeQuery(query)
-        if (needle.length == 0) {
-            results.addView(StateRow.create(context, "Type a name, or a word from a description."))
+        val page = PageScaffold.pageWithList(context, topBar("Search", false, false))
+        val list = page.scroll as? ListView
+        if (list == null) {
+            searching = false
+            showRoot(true)
             return
         }
-        val ranked = ArrayList<ScoredRowHit>()
-        var index = 0
-        while (index < hits.size) {
-            val hit = hits.get(index)
-            val score = hit.score(needle)
-            if (score >= 0) ranked.add(ScoredRowHit(hit, score, index))
-            index++
-        }
-        Collections.sort(ranked, object : Comparator<ScoredRowHit> {
-            override fun compare(left: ScoredRowHit, right: ScoredRowHit): Int {
-                return compareRanked(left.score, left.order, right.score, right.order)
-            }
-        })
-        if (ranked.isEmpty()) {
-            results.addView(StateRow.create(context, "No setting matches \"" + trimText(query) + "\"."))
-            return
-        }
-        val limit = Math.min(ranked.size, MAX_SEARCH_ROWS)
-        fillSearchHits(results, ranked, generation, 0, limit)
-    }
-
-    private fun fillSearchHits(
-        results: LinearLayout,
-        ranked: List<ScoredRowHit>,
-        generation: Int,
-        from: Int,
-        end: Int,
-    ) {
-        if (generation != searchGeneration) return
-        val next = Math.min(from + SEARCH_CHUNK, end)
-        var index = from
-        while (index < next) {
-            val hit = ranked.get(index).hit
-            hit.row.setOnLongClickListener(object : View.OnLongClickListener {
-                override fun onLongClick(view: View?): Boolean {
-                    showCategory(hit.category, hit.title)
-                    return true
+        val controller = SearchController(context)
+        val view = SearchPageView(
+            context,
+            page.content,
+            list,
+            controller,
+            object : SearchResultListener {
+                override fun onSearchResultClicked(entry: SearchEntry) {
+                    val category = categoryForTitle(entry.category)
+                    if (category != null) showCategory(category, entry.title)
                 }
-            })
-            // A row still lives in the scratch container it was built in, or in a nested group
-            // there; a view can only have one parent, so it is detached before it is reused.
-            val parent = hit.row.parent
-            if (parent is ViewGroup) parent.removeView(hit.row)
-            results.addView(hit.row)
-            results.addView(SettingRow.divider(context))
-            index++
-        }
-        if (next < end) {
-            results.postOnAnimation(object : Runnable {
+            },
+        )
+        controller.attach(view)
+        view.render(controller.snapshot())
+        activePage = controller
+        show(
+            page,
+            true,
+            PAGE_KEY_SEARCH,
+            object : Runnable {
                 override fun run() {
-                    fillSearchHits(results, ranked, generation, next, end)
+                    controller.start()
+                    view.focusField()
                 }
-            })
-        }
+            },
+        )
     }
 
-    /** A real row, and the group it was built for. */
-    private class RowHit(
-        val category: CategoryInfo,
-        val title: String,
-        val summary: String?,
-        val row: RowView,
-    ) {
-        private val lowerTitle = lowerAsciiText(title)
-        private val lowerSummary = if (summary == null) null else lowerAsciiText(summary)
-
-        fun score(needle: String): Int {
-            return FuzzySearch.scoreNormalized(needle, lowerTitle, lowerSummary)
-        }
+    private fun categoryForTitle(title: String): CategoryInfo? {
+        if (CATEGORY_FEED.equals(title)) return Category.FEED
+        if (CATEGORY_CONTENT.equals(title)) return Category.CONTENT
+        if (CATEGORY_PRIVACY.equals(title)) return Category.PRIVACY
+        if (CATEGORY_DOWNLOAD.equals(title)) return Category.DOWNLOAD
+        if (CATEGORY_MISC.equals(title)) return Category.MISC
+        if (CATEGORY_ABOUT.equals(title)) return Category.ABOUT
+        return null
     }
-
-    private class ScoredRowHit(
-        val hit: RowHit,
-        val score: Int,
-        val order: Int,
-    )
 
     private fun finishScreen() {
         val activity = Activities.of(context)
@@ -652,12 +470,10 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
     /** The flag picker: every flag TikTok asked for, with its override. */
     private fun showFlags() {
         if (isTransitioning()) return
-        cancelPendingSearch()
         current = Category.MISC
         flagsPage = true
         searching = false
         flushSeenFlags(context)
-        closeFlagsPage()
         closeActivePage()
 
         val bar = topBar(
@@ -673,9 +489,13 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         )
         val page = PageScaffold.pageWithList(context, bar)
         val list = page.scroll as? ListView
-        if (list == null) return
+        if (list == null) {
+            flagsPage = false
+            showCategory(Category.MISC, null, false)
+            return
+        }
         val controller = FlagsPageController(context, page.content, list)
-        flagPage = controller
+        activePage = controller
         // The header is already built; async data work waits until the transition finishes.
         show(
             page,

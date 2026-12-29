@@ -16,6 +16,7 @@ internal interface StateSink<S> {
  */
 internal abstract class StateController<S>(protected val context: Context) : PageSession {
     private var sink: StateSink<S>? = null
+    private var started = false
 
     @Volatile
     protected var closing = false
@@ -27,9 +28,14 @@ internal abstract class StateController<S>(protected val context: Context) : Pag
     fun snapshot(): S = readState()
 
     fun start() {
-        if (closing) return
+        if (closing || started) return
+        started = true
         publish(readState())
+        onStarted()
     }
+
+    /** Optional page-scoped work that starts once, right after the first render. */
+    protected open fun onStarted() {}
 
     override fun close() {
         closing = true
