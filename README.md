@@ -29,7 +29,7 @@ off. More apps are planned.
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.0-dev.5](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.9.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
+> **[v1.9.0-dev.6](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.9.0-dev.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
 <details open>
 <summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;26 patches</summary>
 <br>
@@ -41,7 +41,7 @@ off. More apps are planned.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description |
 |----------|----------------|
-| [AMOLED theme](#amoled-theme) | Full AMOLED: every dark resource colour and code-held constant becomes black, alpha kept. Borders and controls lose their separation too; repatch to undo. |
+| [AMOLED theme](#amoled-theme) | Full AMOLED: every dark resource colour and code-held constant becomes black, alpha kept, with guarded runtime hooks for Lynx/Spark and WebView pages. Borders and controls lose their separation too; repatch to undo. |
 | [Always auto-translate comments](#always-auto-translate-comments) | Translates comments as they load with TikTok's own translator. On by default; the switch is in Tweaks. |
 | [Always show seekbar](#always-show-seekbar) | Shows the seekbar on every video, not only long ones. On by default; the switch is in Tweaks. |
 | [App refresh rate](#app-refresh-rate) | Sets the app's preferred display refresh rate. In Tweaks: Default (system), 60 fps, 90 fps or 120 fps. On by default; Default leaves the rate to Android. |

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T17:47:45",
-  "description": "## [1.9.0-dev.5](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* **release:** require uppercase GH- issue prefix ([7f9e432](https://github.com/na-x-ril/onlynazril-patches/commit/7f9e432ac9eef30009942787c8f4659f15d0d5eb))\n\n\n### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)",
-  "download_url": "https://github.com/na-x-ril/onlynazril-patches/releases/download/v1.9.0-dev.5/patches-1.9.0-dev.5.mpp",
+  "created_at": "2026-12-29T16:58:18",
+  "description": "## [1.9.0-dev.6](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* **TikTok:** align flags reset button and prompt spacing ([a7a4811](https://github.com/na-x-ril/onlynazril-patches/commit/a7a4811bb7be737046ac1453835492ef1bd03b84))\n* **tiktok:** keep flags header stable while loading ([416cdb1](https://github.com/na-x-ril/onlynazril-patches/commit/416cdb160e7cfdc3cfdd65cb483a88824a69f82a))\n* **TikTok:** smooth parallax transition start ([9b862f6](https://github.com/na-x-ril/onlynazril-patches/commit/9b862f6f1e218fe48d9c3a73107007d773ebd544))\n* **TikTok:** unify page overscroll behavior ([d0aef22](https://github.com/na-x-ril/onlynazril-patches/commit/d0aef223ad04dcb434169bd1e067ad8f4e872ff7))\n\n### ✨ New Features\n\n* **TikTok:** add cross-framework AMOLED and update Morphe ([65b0485](https://github.com/na-x-ril/onlynazril-patches/commit/65b04852e3b80c344bde7b0f073420b18db4ad2a))\n* **TikTok:** refactor flags picker into state-driven recycled UI ([a83aea2](https://github.com/na-x-ril/onlynazril-patches/commit/a83aea22c6e4c865cc31a2f638f91396819e2507))\n* **TikTok:** slant reveal shimmer band ([dcedf99](https://github.com/na-x-ril/onlynazril-patches/commit/dcedf998b7b8e5784c9080f9ca28bd9924f2b9f3))\n\n\n### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)",
+  "download_url": "https://github.com/na-x-ril/onlynazril-patches/releases/download/v1.9.0-dev.6/patches-1.9.0-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.9.0-dev.5"
+  "version": "1.9.0-dev.6"
 }

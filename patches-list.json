@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.9.0-dev.5",
+  "version": "1.9.0-dev.6",
   "patches": [
     {
       "name": "AMOLED theme",
-      "description": "Full AMOLED: every dark resource colour and code-held constant becomes black, alpha kept. Borders and controls lose their separation too; repatch to undo.",
+      "description": "Full AMOLED: every dark resource colour and code-held constant becomes black, alpha kept, with guarded runtime hooks for Lynx/Spark and WebView pages. Borders and controls lose their separation too; repatch to undo.",
       "default": true,
       "category": null,
       "dependencies": [],
