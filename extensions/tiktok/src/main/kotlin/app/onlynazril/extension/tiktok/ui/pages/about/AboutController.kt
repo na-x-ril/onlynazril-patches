@@ -11,7 +11,7 @@ import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.settings.DebugSettings
-import app.onlynazril.extension.tiktok.ui.shell.PageSession
+import app.onlynazril.extension.tiktok.ui.pages.support.StateController
 import app.onlynazril.extension.tiktok.ui.support.replaceChar
 
 internal interface AboutEvents {
@@ -20,41 +20,15 @@ internal interface AboutEvents {
     fun onRestartClicked()
 }
 
-internal interface AboutStateSink {
-    fun render(state: AboutUiState)
-}
-
 /**
  * Owns the About page's settings reads/writes and side effects. The view only binds a snapshot
  * and forwards user events here.
  */
-internal class AboutController(private val context: Context) : AboutEvents, PageSession {
-    private var sink: AboutStateSink? = null
+internal class AboutController(context: Context) :
+    StateController<AboutUiState>(context),
+    AboutEvents {
 
-    @Volatile private var closing = false
-
-    fun attach(listener: AboutStateSink) {
-        sink = listener
-    }
-
-    fun snapshot(): AboutUiState = readState()
-
-    override fun start() {
-        if (closing) return
-        publish(readState())
-    }
-
-    override fun pause() {}
-
-    override fun resume() {
-        if (closing) return
-        publish(readState())
-    }
-
-    override fun close() {
-        closing = true
-        sink = null
-    }
+    private var cachedVersionSuffix: String? = null
 
     override fun onVerboseChanged(checked: Boolean) {
         if (closing) return
@@ -75,21 +49,25 @@ internal class AboutController(private val context: Context) : AboutEvents, Page
         RestartPrompt.restartNow(context)
     }
 
-    private fun publish(state: AboutUiState) {
-        val listener = sink
-        if (listener != null) listener.render(state)
-    }
-
-    private fun readState(): AboutUiState {
+    override fun readState(): AboutUiState {
         val sinkFile = Debug.sink()
         return aboutUiState(
             DebugSettings.isVerbose(context),
-            appVersionSuffix(context),
+            versionSuffix(),
             Debug.BUILD,
             FeedFilterStats.summary(),
             ResumePlayback.summary(),
             if (sinkFile == null) null else sinkFile.absolutePath,
         )
+    }
+
+    private fun versionSuffix(): String {
+        val cached = cachedVersionSuffix
+        if (cached != null) return cached
+        val version = appVersion(context)
+        val suffix = if (version.length == 0) "" else " " + version
+        cachedVersionSuffix = suffix
+        return suffix
     }
 
     private fun copy(text: String) {
@@ -98,12 +76,12 @@ internal class AboutController(private val context: Context) : AboutEvents, Page
         manager.setPrimaryClip(ClipData.newPlainText("Tweaks", text))
     }
 
-    /** " 48.0.2" from the installed package, or "" when the name cannot be read. */
-    private fun appVersionSuffix(context: Context): String {
+    /** "48.0.2" from the installed package, or "" when the name cannot be read. */
+    private fun appVersion(context: Context): String {
         try {
             val version = context.getPackageManager()
                 .getPackageInfo(context.getPackageName(), 0).versionName
-            return if (version == null || version.length == 0) "" else " " + version
+            return if (version == null || version.length == 0) "" else version
         } catch (_: Throwable) {
             return ""
         }

@@ -13,6 +13,7 @@ import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
 import app.onlynazril.extension.tiktok.ui.components.ToggleView
+import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.theme.Fonts
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
@@ -20,7 +21,7 @@ import app.onlynazril.extension.tiktok.ui.theme.Tokens
 internal class AboutPageView(
     private val context: Context,
     private val content: LinearLayout,
-) : AboutStateSink {
+) : StateSink<AboutUiState> {
     private var events: AboutEvents? = null
     private var verboseToggle: ToggleView? = null
     private var versionView: TextView? = null

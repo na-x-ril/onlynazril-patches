@@ -72,6 +72,7 @@ internal class FlagListAdapter(
     }
 
     fun showEmpty(text: String) {
+        if (state == STATE_EMPTY && stateText.equals(text)) return
         state = STATE_EMPTY
         stateText = text
         items = Collections.emptyList()

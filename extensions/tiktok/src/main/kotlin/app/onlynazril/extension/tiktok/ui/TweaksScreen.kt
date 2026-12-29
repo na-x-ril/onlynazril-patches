@@ -11,10 +11,8 @@ import android.widget.ScrollView
 
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.ui.components.ChevronView
 import app.onlynazril.extension.tiktok.ui.components.PageHeader
 import app.onlynazril.extension.tiktok.ui.components.RowView
-import app.onlynazril.extension.tiktok.ui.components.SettingRow
 import app.onlynazril.extension.tiktok.ui.components.Shimmer
 import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
 import app.onlynazril.extension.tiktok.ui.navigation.CategoryRoute
@@ -34,13 +32,15 @@ import app.onlynazril.extension.tiktok.ui.pages.feed.FeedController
 import app.onlynazril.extension.tiktok.ui.pages.feed.FeedHost
 import app.onlynazril.extension.tiktok.ui.pages.feed.FeedPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
-import app.onlynazril.extension.tiktok.ui.pages.misc.MISC_RATE_LABELS
+import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageView
 import app.onlynazril.extension.tiktok.ui.pages.misc.MiscController
 import app.onlynazril.extension.tiktok.ui.pages.misc.MiscHost
 import app.onlynazril.extension.tiktok.ui.pages.misc.MiscPageView
-import app.onlynazril.extension.tiktok.ui.pages.misc.miscRateIndex
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyController
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyPageView
+import app.onlynazril.extension.tiktok.ui.pages.root.RootController
+import app.onlynazril.extension.tiktok.ui.pages.root.RootListener
+import app.onlynazril.extension.tiktok.ui.pages.root.RootPageView
 import app.onlynazril.extension.tiktok.ui.pages.search.SearchController
 import app.onlynazril.extension.tiktok.ui.pages.search.SearchEntry
 import app.onlynazril.extension.tiktok.ui.pages.search.SearchPageView
@@ -57,9 +57,6 @@ import app.onlynazril.extension.tiktok.ui.support.CATEGORY_PRIVACY
 import app.onlynazril.extension.tiktok.ui.support.Category
 import app.onlynazril.extension.tiktok.ui.support.CategoryInfo
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
-import app.onlynazril.extension.tiktok.settings.CaptchaSettings
-import app.onlynazril.extension.tiktok.settings.DownloadSettings
-import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
 import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
 
 /**
@@ -84,44 +81,19 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
 
     private fun buildRootEntry(id: Long, route: NavRoute): NavEntry {
         val page = PageScaffold.page(context, topBar("Tweaks", true, true))
-        page.content.addView(
-            PageHeader.create(context, "Choose a group. Every change is saved as you make it."),
+        val controller = RootController(context)
+        val view = RootPageView(
+            context,
+            page.content,
+            object : RootListener {
+                override fun openCategory(category: CategoryInfo) {
+                    navigate(CategoryRoute(category, null), true, false)
+                }
+            },
         )
-
-        val feedRow = categoryRow(Category.FEED, feedSummary())
-        val firstParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        )
-        firstParams.topMargin = Tokens.dp(context, Tokens.SPACE_3)
-        page.content.addView(feedRow, firstParams)
-        page.content.addView(SettingRow.divider(context))
-        val contentRow = categoryRow(Category.CONTENT, Category.CONTENT.summary)
-        page.content.addView(contentRow)
-        page.content.addView(SettingRow.divider(context))
-        val privacyRow = categoryRow(Category.PRIVACY, privacySummary())
-        page.content.addView(privacyRow)
-        page.content.addView(SettingRow.divider(context))
-        val downloadRow = categoryRow(Category.DOWNLOAD, downloadSummary())
-        page.content.addView(downloadRow)
-        page.content.addView(SettingRow.divider(context))
-        val miscRow = categoryRow(Category.MISC, miscSummary())
-        page.content.addView(miscRow)
-        page.content.addView(SettingRow.divider(context))
-        val aboutRow = categoryRow(Category.ABOUT, Category.ABOUT.summary)
-        page.content.addView(aboutRow)
-
-        val refresh = object : Runnable {
-            override fun run() {
-                feedRow.bind(Category.FEED.title, feedSummary())
-                contentRow.bind(Category.CONTENT.title, Category.CONTENT.summary)
-                privacyRow.bind(Category.PRIVACY.title, privacySummary())
-                downloadRow.bind(Category.DOWNLOAD.title, downloadSummary())
-                miscRow.bind(Category.MISC.title, miscSummary())
-                aboutRow.bind(Category.ABOUT.title, Category.ABOUT.summary)
-            }
-        }
-        return NavEntry(id, route, page, null, null, refresh)
+        controller.attach(view)
+        view.render(controller.snapshot())
+        return NavEntry(id, route, page, controller, null, null)
     }
 
     private fun buildCategoryEntry(id: Long, route: CategoryRoute): NavEntry? {
@@ -194,7 +166,10 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
         )
         val list = page.scroll as? ListView
         if (list == null) return null
-        val controller = FlagsPageController(context, page.content, list)
+        val controller = FlagsPageController(context)
+        val view = FlagsPageView(context, page.content, list, controller)
+        controller.attach(view)
+        view.render(controller.snapshot())
         return NavEntry(id, route, page, controller, null, null)
     }
 
@@ -338,18 +313,6 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
         )
     }
 
-    private fun categoryRow(category: CategoryInfo, summary: String): RowView {
-        val row = RowView(context, category.title, summary, chevron())
-        row.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                showCategory(category)
-            }
-        })
-        return row
-    }
-
-    private fun chevron(): View = ChevronView(context)
-
     private fun buildFeedPage(content: LinearLayout): FeedController {
         val controller = FeedController(
             context,
@@ -420,24 +383,5 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
         controller.attach(view)
         view.render(controller.snapshot())
         return controller
-    }
-
-    private fun feedSummary(): String = Category.FEED.summary
-
-    private fun privacySummary(): String {
-        return if (CaptchaSettings.isEnabled(context)) "CAPTCHA hidden." else "CAPTCHA shown."
-    }
-
-    private fun downloadSummary(): String {
-        return if (DownloadSettings.isEnabled(context)) {
-            "On. Watermark, share sheets and quality."
-        } else {
-            "Off. Nothing is downloaded unless the share sheet asks for it."
-        }
-    }
-
-    private fun miscSummary(): String {
-        return "Refresh rate: " +
-            MISC_RATE_LABELS[miscRateIndex(RefreshRateSettings.fps(context))]
     }
 }

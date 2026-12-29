@@ -58,7 +58,7 @@ class ActionView(
             Tokens.dp(context, horizontal),
             Tokens.dp(context, vertical),
         )
-        val normal = actionOutline(context, fill)
+        val normal = actionOutline(context, fill, Tokens.SURFACE_PRESSED)
         normalBackground = normal
         setBackground(normal)
         setClickable(true)
@@ -77,14 +77,15 @@ class ActionView(
         if (selected) {
             var cached = selectedBackground
             if (cached == null) {
-                cached = actionOutline(context, Tokens.BG_WHITE)
+                // Selected chips use the same dark ripple as the white dialog buttons.
+                cached = actionOutline(context, Tokens.BG_WHITE, Tokens.RIPPLE_DARK)
                 selectedBackground = cached
             }
             background = cached
         } else {
             var cached = normalBackground
             if (cached == null) {
-                cached = actionOutline(context, Tokens.SURFACE)
+                cached = actionOutline(context, Tokens.SURFACE, Tokens.SURFACE_PRESSED)
                 normalBackground = cached
             }
             background = cached
@@ -106,7 +107,7 @@ private fun actionStateList(enabledColor: Int): ColorStateList {
     )
 }
 
-private fun actionOutline(context: Context, fill: Int): Drawable {
+private fun actionOutline(context: Context, fill: Int, rippleColor: Int): Drawable {
     // A capsule, named as one: the value is above half any button's height, so GradientDrawable
     // clamps it to the capsule shape the design wants.
     val radius = Tokens.dp(context, Tokens.ACTION_RADIUS_DP)
@@ -121,5 +122,5 @@ private fun actionOutline(context: Context, fill: Int): Drawable {
     mask.setCornerRadius(radius.toFloat())
     mask.setColor(-1)
 
-    return RippleDrawable(ColorStateList.valueOf(Tokens.SURFACE_PRESSED), shape, mask)
+    return RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
 }

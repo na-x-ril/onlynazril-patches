@@ -26,6 +26,8 @@ internal class FeedUiState(
     val seekBarAlwaysOn: Boolean,
     val zoomOutEnabled: Boolean,
     val zoomScalePercent: Int,
+    val zoomScaleMin: Long,
+    val zoomScaleMax: Long,
     val zoomPositionIndex: Int,
     val resumeEnabled: Boolean,
     val resumeStartSeconds: Int,

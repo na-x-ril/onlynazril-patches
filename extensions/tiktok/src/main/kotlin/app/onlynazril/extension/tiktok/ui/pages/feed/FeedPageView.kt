@@ -7,7 +7,6 @@ import android.view.View
 import android.widget.LinearLayout
 
 import app.onlynazril.extension.tiktok.settings.PostDateFormat
-import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 import app.onlynazril.extension.tiktok.ui.components.ActionView
 import app.onlynazril.extension.tiktok.ui.components.ChoiceAction
 import app.onlynazril.extension.tiktok.ui.components.NumberAction
@@ -480,8 +479,8 @@ internal class FeedPageView(
                         if (current != null) current.onZoomScaleChanged(value)
                     }
                 },
-                ZoomOutSettings.MIN_SCALE_PERCENT.toLong(),
-                ZoomOutSettings.MAX_SCALE_PERCENT.toLong(),
+                initial.zoomScaleMin,
+                initial.zoomScaleMax,
             ),
         )
         zoomScaleRow = RowEnabledSlot(scale)

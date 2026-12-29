@@ -5,8 +5,6 @@ package app.onlynazril.extension.tiktok.ui.pages.flags
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.widget.LinearLayout
-import android.widget.ListView
 
 import java.util.ArrayList
 import java.util.Collections
@@ -15,7 +13,7 @@ import java.util.LinkedHashMap
 import java.util.concurrent.Future
 
 import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.ui.shell.PageSession
+import app.onlynazril.extension.tiktok.ui.pages.support.StateController
 import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
 import app.onlynazril.extension.tiktok.ui.support.trimText
 import app.onlynazril.extension.tiktok.settings.clearOverrides as clearAllFlagOverrides
@@ -31,16 +29,12 @@ private const val FLAG_SEARCH_CACHE_MAX = 32
  * [FlagsUiState] snapshot that [FlagsPageView] renders.
  */
 internal class FlagsPageController(
-    private val context: Context,
-    header: LinearLayout,
-    list: ListView,
-) : FlagsViewListener, PageSession {
+    context: Context,
+) : StateController<FlagsUiState>(context), FlagsViewListener {
     private val handler = Handler(Looper.getMainLooper())
     private val generation = FlagSearchGeneration()
-    private val view = FlagsPageView(context, header, list, this)
     private val searchCache = LinkedHashMap<String, List<FlagEntry>>(16, 0.75f, true)
 
-    @Volatile private var closing = false
     private var pendingSearch: Runnable? = null
     private var searchTask: Future<*>? = null
     private var indexTask: Future<*>? = null
@@ -48,17 +42,14 @@ internal class FlagsPageController(
     private var entriesByType: HashMap<String, ArrayList<FlagEntry>>? = null
     private var overrideCount = 0
     private var uiState = flagsLoadingState("", "", 0)
-    private var started = false
 
-    override fun start() {
-        if (closing || started) return
-        started = true
+    override fun onStarted() {
         overrideCount = flagOverrideCount()
-        render(flagsLoadingState(uiState.query, uiState.type, overrideCount))
+        setState(flagsLoadingState(uiState.query, uiState.type, overrideCount))
         loadIndex()
     }
 
-    override fun pause() {
+    override fun onPaused() {
         if (closing) return
         cancelWork()
         val load = indexTask
@@ -66,22 +57,25 @@ internal class FlagsPageController(
         if (load != null) load.cancel(false)
     }
 
-    override fun resume() {
+    override fun onResumed() {
         if (closing) return
         if (entriesCache == null) {
             loadIndex()
-            render(uiState)
             return
         }
-        if (uiState.phase == FLAGS_PHASE_LOADING) {
-            onFlagQueryChanged(uiState.query)
-            return
-        }
-        render(uiState)
+        if (uiState.phase == FLAGS_PHASE_LOADING) onFlagQueryChanged(uiState.query)
+    }
+
+    override fun readState(): FlagsUiState = uiState
+
+    private fun setState(state: FlagsUiState) {
+        if (closing) return
+        uiState = state
+        publish(state)
     }
 
     override fun close() {
-        closing = true
+        super.close()
         generation.next()
         cancelPendingSearch()
         val search = searchTask
@@ -93,17 +87,12 @@ internal class FlagsPageController(
         handler.removeCallbacksAndMessages(null)
     }
 
-    private fun render(state: FlagsUiState) {
-        uiState = state
-        view.render(state)
-    }
-
     override fun onFlagTypeSelected(type: String) {
         if (closing) return
         val query = uiState.query
         val token = cancelWork()
         if (entriesCache == null) {
-            render(flagsLoadingState(query, type, overrideCount))
+            setState(flagsLoadingState(query, type, overrideCount))
             return
         }
         if (query.length == 0) {
@@ -115,7 +104,7 @@ internal class FlagsPageController(
             applyMatches(query, type, cached)
             return
         }
-        render(flagsLoadingState(query, type, overrideCount))
+        setState(flagsLoadingState(query, type, overrideCount))
         submitSearch(query, type, token)
     }
 
@@ -124,7 +113,7 @@ internal class FlagsPageController(
         val type = uiState.type
         val token = cancelWork()
         if (entriesCache == null) {
-            render(flagsLoadingState(query, type, overrideCount))
+            setState(flagsLoadingState(query, type, overrideCount))
             return
         }
         if (query.length == 0) {
@@ -136,7 +125,7 @@ internal class FlagsPageController(
             applyMatches(query, type, cached)
             return
         }
-        render(flagsLoadingState(query, type, overrideCount))
+        setState(flagsLoadingState(query, type, overrideCount))
         val job = object : Runnable {
             override fun run() {
                 pendingSearch = null
@@ -204,7 +193,7 @@ internal class FlagsPageController(
         entriesByType = null
         searchCache.clear()
         overrideCount = flagOverrideCount()
-        render(flagsLoadingState(uiState.query, uiState.type, overrideCount))
+        setState(flagsLoadingState(uiState.query, uiState.type, overrideCount))
         loadIndex()
     }
 
@@ -227,7 +216,7 @@ internal class FlagsPageController(
             applyMatches(query, type, cached)
             return
         }
-        render(flagsLoadingState(query, type, overrideCount))
+        setState(flagsLoadingState(query, type, overrideCount))
         submitSearch(query, type, token)
     }
 
@@ -238,7 +227,7 @@ internal class FlagsPageController(
     ) {
         val entries = entriesCache
         if (entries == null) {
-            render(flagsLoadingState(query, wantedType, overrideCount))
+            setState(flagsLoadingState(query, wantedType, overrideCount))
             return
         }
         val task = FLAG_WORKER.submit(object : Runnable {
@@ -279,10 +268,10 @@ internal class FlagsPageController(
             } else {
                 "No flag matches \"" + trimText(query) + "\"."
             }
-            render(flagsEmptyState(query, type, message, overrideCount))
+            setState(flagsEmptyState(query, type, message, overrideCount))
             return
         }
-        render(flagsContentState(query, type, matches, overrideCount))
+        setState(flagsContentState(query, type, matches, overrideCount))
     }
 
     private fun searchKey(type: String, query: String): String = type + "\u0000" + query
@@ -360,10 +349,10 @@ internal class FlagsPageController(
         }
         val current = uiState.matches
         if (current.isEmpty()) {
-            render(flagsEmptyState(query, type, uiState.message, overrideCount))
+            setState(flagsEmptyState(query, type, uiState.message, overrideCount))
         } else {
             val matches = replaceMatchEntry(current, entry.key, updated)
-            render(flagsContentState(query, type, matches, overrideCount))
+            setState(flagsContentState(query, type, matches, overrideCount))
         }
         submitSearch(query, type, token)
     }

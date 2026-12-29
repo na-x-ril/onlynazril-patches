@@ -292,6 +292,8 @@ internal class FeedController(
             AlwaysShowSeekBarSettings.isEnabled(context),
             ZoomOutSettings.isEnabled(context),
             ZoomOutSettings.scalePercent(context),
+            ZoomOutSettings.MIN_SCALE_PERCENT.toLong(),
+            ZoomOutSettings.MAX_SCALE_PERCENT.toLong(),
             feedZoomPositionIndex(ZoomOutSettings.verticalPosition(context)),
             ResumePlaybackSettings.isEnabled(context),
             ResumePlaybackSettings.startSeconds(context),

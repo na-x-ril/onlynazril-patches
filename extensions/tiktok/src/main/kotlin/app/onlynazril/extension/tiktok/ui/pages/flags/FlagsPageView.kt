@@ -26,6 +26,7 @@ import app.onlynazril.extension.tiktok.ui.components.PillChip
 import app.onlynazril.extension.tiktok.ui.components.StateRow
 import app.onlynazril.extension.tiktok.ui.components.TextField
 import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
+import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.support.restorePendingListScroll
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
 private val CHIP_TYPES = arrayOf("", "b", "i", "j", "f", "d", "s", "o")
@@ -49,12 +50,15 @@ internal class FlagsPageView(
     private val header: LinearLayout,
     private val list: ListView,
     private val listener: FlagsViewListener,
-) : FlagRowListener {
+) : StateSink<FlagsUiState>, FlagRowListener {
     private val adapter = FlagListAdapter(context, this)
     private val chips = ArrayList<ActionView>()
     private val count: TextView
     private val resetRow: View
     private var paintedType: String? = null
+    private var boundResetVisible = false
+    private var hasBoundReset = false
+    private var boundCountText: String? = null
 
     init {
         header.setPadding(0, 0, 0, Tokens.dp(context, Tokens.SPACE_1))
@@ -225,11 +229,16 @@ internal class FlagsPageView(
         list.setAdapter(adapter)
     }
 
-    fun render(state: FlagsUiState) {
-        resetRow.setVisibility(if (state.overrideCount > 0) View.VISIBLE else View.GONE)
+    override fun render(state: FlagsUiState) {
+        val resetVisible = state.overrideCount > 0
+        if (!hasBoundReset || boundResetVisible != resetVisible) {
+            resetRow.setVisibility(if (resetVisible) View.VISIBLE else View.GONE)
+            boundResetVisible = resetVisible
+            hasBoundReset = true
+        }
         paintChips(state.type)
         if (state.phase == FLAGS_PHASE_LOADING) {
-            count.setText("Loading flags...")
+            setCountText("Loading flags...")
             adapter.showLoading()
             return
         }
@@ -243,10 +252,17 @@ internal class FlagsPageView(
         restorePendingListScroll(list)
     }
 
-    private fun updateCount(total: Int) {
-        val text = total.toString() + " flag" + (if (total == 1) "" else "s") + "."
+    private fun setCountText(text: String) {
+        val previous = boundCountText
+        if (previous != null && previous.equals(text)) return
+        boundCountText = text
         count.setText(text)
         count.setVisibility(View.VISIBLE)
+    }
+
+    private fun updateCount(total: Int) {
+        val text = total.toString() + " flag" + (if (total == 1) "" else "s") + "."
+        setCountText(text)
     }
 
     override fun onFlagClicked(entry: FlagEntry) {
