@@ -102,97 +102,109 @@ internal class FlagsPageView(
         header.addView(buildChips())
 
         searchField.onTextChanged { query ->
-            listener.onFlagQueryChanged(query) }
-    return HeaderParts(countView, reset)
-}
-private fun buildResetRow(): View {
-    val row = context.horizontalLayout(Gravity.END)
-    row.setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_1)
-    row.addView(
-        ActionView(
-            context,
-            "Reset all overrides",
-            {
-                Prompt.show(
-                    context,
-                    "Reset overrides",
-                    "Every override is cleared and TikTok's own values return.",
-                    "Reset",
-                    { listener.onResetOverridesConfirmed() },
-                )
-            },
-        ),
-    )
-    return row
-}
-private fun buildChips(): View {
-    val scroller = HorizontalScrollView(context)
-    scroller.isHorizontalScrollBarEnabled = false
-    val row = context.horizontalLayout()
-    row.setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_1)
-    var chipIndex = 0
-    while (chipIndex < CHIP_TYPES.size) {
-        val type = CHIP_TYPES[chipIndex]
-        val label = CHIP_LABELS[chipIndex]
-        chipIndex++
-        val view = PillChip.create(
-            context,
-            label,
-            { listener.onFlagTypeSelected(type) },
-        )
-        chips.add(view)
-        row.addView(view, PillChip.rowParams(context))
-    }
-    scroller.addView(row)
-    return scroller
-}
-private fun paintChips(type: String) {
-    val previous = paintedType
-    if (previous != null && previous == type) return
-    paintedType = type
-    var index = 0
-    while (index < chips.size) {
-        paintChip(chips.get(index), CHIP_TYPES[index] == type)
-        index++
-    }
-}
-private fun paintChip(chip: ActionView, selected: Boolean) {
-    chip.setPillSelected(selected)
-}
-override fun render(state: FlagsUiState) {
-    val resetVisible = state.overrideCount > 0
-    if (!hasBoundReset || boundResetVisible != resetVisible) {
-        resetRow.visibility = if (resetVisible) View.VISIBLE else View.GONE
-        boundResetVisible = resetVisible
-        hasBoundReset = true
-    }
-    paintChips(state.type)
-    if (state.phase == FLAGS_PHASE_LOADING) {
-        setCountText("Loading flags...")
-        adapter.showLoading()
-        return
-    }
-    if (state.phase == FLAGS_PHASE_EMPTY) {
-        updateCount(0)
-        adapter.showEmpty(state.message)
-        return
-    }
-    updateCount(state.total)
-    adapter.showMatches(state.matches)
-    restorePendingListScroll(list)
-}
-private fun setCountText(text: String) {
-    val previous = boundCountText
-    if (previous != null && previous == text) return
-    boundCountText = text
-    count.text = text
-    count.visibility = View.VISIBLE
-}
-private fun updateCount(total: Int) {
-    val text = "$total flag${if (total == 1) "" else "s"}."
-    setCountText(text)
-}
-override fun onFlagClicked(entry: FlagEntry) {
-    listener.onFlagClicked(entry)
-}
+            listener.onFlagQueryChanged(query)
         }
+        return HeaderParts(countView, reset)
+    }
+
+    private fun buildResetRow(): View {
+        val row = context.horizontalLayout(Gravity.END)
+        row.setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_1)
+        row.addView(
+            ActionView(
+                context,
+                "Reset all overrides",
+                {
+                    Prompt.show(
+                        context,
+                        "Reset overrides",
+                        "Every override is cleared and TikTok's own values return.",
+                        "Reset",
+                        { listener.onResetOverridesConfirmed() },
+                    )
+                },
+            ),
+        )
+        // Keep the slot in the header even while hidden: loading and reset both change the
+        // override count, and removing the row would move the search field and list under it.
+        row.visibility = View.INVISIBLE
+        return row
+    }
+
+    private fun buildChips(): View {
+        val scroller = HorizontalScrollView(context)
+        scroller.isHorizontalScrollBarEnabled = false
+        val row = context.horizontalLayout()
+        row.setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_1)
+        var chipIndex = 0
+        while (chipIndex < CHIP_TYPES.size) {
+            val type = CHIP_TYPES[chipIndex]
+            val label = CHIP_LABELS[chipIndex]
+            chipIndex++
+            val view = PillChip.create(
+                context,
+                label,
+                { listener.onFlagTypeSelected(type) },
+            )
+            chips.add(view)
+            row.addView(view, PillChip.rowParams(context))
+        }
+        scroller.addView(row)
+        return scroller
+    }
+
+    private fun paintChips(type: String) {
+        val previous = paintedType
+        if (previous != null && previous == type) return
+        paintedType = type
+        var index = 0
+        while (index < chips.size) {
+            paintChip(chips.get(index), CHIP_TYPES[index] == type)
+            index++
+        }
+    }
+
+    private fun paintChip(chip: ActionView, selected: Boolean) {
+        chip.setPillSelected(selected)
+    }
+
+    override fun render(state: FlagsUiState) {
+        val resetVisible = state.overrideCount > 0
+        if (!hasBoundReset || boundResetVisible != resetVisible) {
+            resetRow.visibility = if (resetVisible) View.VISIBLE else View.INVISIBLE
+            boundResetVisible = resetVisible
+            hasBoundReset = true
+        }
+        paintChips(state.type)
+        if (state.phase == FLAGS_PHASE_LOADING) {
+            setCountText("Loading flags...")
+            adapter.showLoading()
+            return
+        }
+        if (state.phase == FLAGS_PHASE_EMPTY) {
+            updateCount(0)
+            adapter.showEmpty(state.message)
+            return
+        }
+        updateCount(state.total)
+        adapter.showMatches(state.matches)
+        restorePendingListScroll(list)
+    }
+
+    private fun setCountText(text: String) {
+        val previous = boundCountText
+        if (previous != null && previous == text) return
+        boundCountText = text
+        count.text = text
+        count.visibility = View.VISIBLE
+    }
+
+    private fun updateCount(total: Int) {
+        val text = "$total flag${if (total == 1) "" else "s"}."
+        setCountText(text)
+    }
+
+    override fun onFlagClicked(entry: FlagEntry) {
+        listener.onFlagClicked(entry)
+    }
+}

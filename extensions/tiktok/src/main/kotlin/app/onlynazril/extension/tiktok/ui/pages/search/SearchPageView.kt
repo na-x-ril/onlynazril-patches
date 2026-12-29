@@ -65,32 +65,36 @@ internal class SearchPageView(
             ),
         )
         field.onTextChanged { query ->
-            queryListener.onQueryChanged(query) }
-    return field
-}
-fun focusField() {
-    searchField.post {
-        searchField.requestFocus()
-        val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE)
-            as? InputMethodManager
-        keyboard?.showSoftInput(searchField, 0)
-    }
-}
-/** Consumes a pending list scroll saved before the search page was covered. */
-fun restoreScroll() {
-    restorePendingListScroll(list)
-}
-override fun render(state: SearchUiState) {
-    if (state.phase != SEARCH_PHASE_RESULTS) {
-        renderedQuery = null
-        adapter.showNote(state.phase, state.message)
-        return
-    }
-    adapter.showResults(state.results)
-    val restored = restorePendingListScroll(list)
-    val previousQuery = renderedQuery
-    val queryChanged = previousQuery == null || previousQuery != state.query
-    renderedQuery = state.query
-    if (!restored && queryChanged) list.setSelection(0)
-}
+            queryListener.onQueryChanged(query)
         }
+        return field
+    }
+
+    fun focusField() {
+        searchField.post {
+            searchField.requestFocus()
+            val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE)
+                as? InputMethodManager
+            keyboard?.showSoftInput(searchField, 0)
+        }
+    }
+
+    /** Consumes a pending list scroll saved before the search page was covered. */
+    fun restoreScroll() {
+        restorePendingListScroll(list)
+    }
+
+    override fun render(state: SearchUiState) {
+        if (state.phase != SEARCH_PHASE_RESULTS) {
+            renderedQuery = null
+            adapter.showNote(state.phase, state.message)
+            return
+        }
+        adapter.showResults(state.results)
+        val restored = restorePendingListScroll(list)
+        val previousQuery = renderedQuery
+        val queryChanged = previousQuery == null || previousQuery != state.query
+        renderedQuery = state.query
+        if (!restored && queryChanged) list.setSelection(0)
+    }
+}
