@@ -201,10 +201,9 @@ object Prompt {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             )
-            // The gap between the title and what follows it: the same measure as the panel's own
-            // inset, so the dialog has one spacing and not a different one per edge.
+            // Keep the title-to-body gap equal to the body-to-actions gap below.
             bodyParams.topMargin = if (title != null && title.length > 0) {
-                Tokens.dp(activity, Tokens.SPACE_2)
+                Tokens.dp(activity, Tokens.SPACE_4)
             } else {
                 0
             }
@@ -230,8 +229,7 @@ object Prompt {
             }
         }
 
-        // The action row sits a full step below the content, so the button reads as the panel's own
-        // footer rather than as the last line of the message.
+        // Match the title-to-body gap so the panel reads with one vertical rhythm.
         val actions = LinearLayout(activity)
         actions.setOrientation(LinearLayout.HORIZONTAL)
         actions.setLayoutParams(
@@ -240,7 +238,7 @@ object Prompt {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ),
         )
-        actions.setPadding(0, Tokens.dp(activity, Tokens.SPACE_8), 0, 0)
+        actions.setPadding(0, Tokens.dp(activity, Tokens.SPACE_4), 0, 0)
 
         val confirm = ActionView(
             activity,

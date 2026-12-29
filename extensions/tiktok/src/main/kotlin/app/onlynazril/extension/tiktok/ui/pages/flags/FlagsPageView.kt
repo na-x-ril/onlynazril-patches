@@ -152,7 +152,6 @@ internal class FlagsPageView(
                         )
                     }
                 },
-                true,
             ),
         )
         return row
