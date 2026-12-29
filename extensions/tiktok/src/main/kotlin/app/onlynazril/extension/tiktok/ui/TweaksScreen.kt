@@ -11,6 +11,19 @@ import android.widget.ScrollView
 
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
+import app.onlynazril.extension.tiktok.ui.components.ChevronView
+import app.onlynazril.extension.tiktok.ui.components.PageHeader
+import app.onlynazril.extension.tiktok.ui.components.RowView
+import app.onlynazril.extension.tiktok.ui.components.SettingRow
+import app.onlynazril.extension.tiktok.ui.components.Shimmer
+import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
+import app.onlynazril.extension.tiktok.ui.navigation.CategoryRoute
+import app.onlynazril.extension.tiktok.ui.navigation.FlagsRoute
+import app.onlynazril.extension.tiktok.ui.navigation.NavEntry
+import app.onlynazril.extension.tiktok.ui.navigation.NavHost
+import app.onlynazril.extension.tiktok.ui.navigation.NavRoute
+import app.onlynazril.extension.tiktok.ui.navigation.RootRoute
+import app.onlynazril.extension.tiktok.ui.navigation.SearchRoute
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutController
 import app.onlynazril.extension.tiktok.ui.pages.about.AboutPageView
 import app.onlynazril.extension.tiktok.ui.pages.content.ContentController
@@ -35,135 +48,158 @@ import app.onlynazril.extension.tiktok.ui.pages.search.SearchResultListener
 import app.onlynazril.extension.tiktok.ui.shell.Page
 import app.onlynazril.extension.tiktok.ui.shell.PageScaffold
 import app.onlynazril.extension.tiktok.ui.shell.PageSession
-import app.onlynazril.extension.tiktok.ui.shell.TweaksShell
-import app.onlynazril.extension.tiktok.settings.CaptchaSettings
-import app.onlynazril.extension.tiktok.settings.DownloadSettings
-import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
-import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
-import app.onlynazril.extension.tiktok.ui.components.ChevronView
-import app.onlynazril.extension.tiktok.ui.components.PageHeader
-import app.onlynazril.extension.tiktok.ui.components.RowView
-import app.onlynazril.extension.tiktok.ui.components.SettingRow
-import app.onlynazril.extension.tiktok.ui.components.Shimmer
-import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_ABOUT
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_CONTENT
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_DOWNLOAD
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_FEED
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_MISC
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_PRIVACY
+import app.onlynazril.extension.tiktok.ui.support.Category
+import app.onlynazril.extension.tiktok.ui.support.CategoryInfo
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
-
-private class CategoryInfo(val title: String, val summary: String)
-
-private object Category {
-    @JvmField val FEED = CategoryInfo(CATEGORY_FEED, "Handle, region, post time, feed filters and pause search.")
-    @JvmField val CONTENT = CategoryInfo(CATEGORY_CONTENT, "Comment copy, custom font and profile background.")
-    @JvmField val PRIVACY = CategoryInfo(CATEGORY_PRIVACY, "The risk-control CAPTCHA puzzle.")
-    @JvmField val DOWNLOAD = CategoryInfo(CATEGORY_DOWNLOAD, "Watermark, share sheets and quality.")
-    @JvmField val MISC = CategoryInfo(CATEGORY_MISC, "More tweaks, display refresh rate, feature flags and the settings backup.")
-    @JvmField val ABOUT = CategoryInfo(CATEGORY_ABOUT, "Build, diagnostics and restart.")
-    @JvmField val ALL: Array<CategoryInfo> = arrayOf(FEED, CONTENT, PRIVACY, DOWNLOAD, MISC, ABOUT)
-}
-
-private const val PAGE_KEY_ROOT = "root"
-private const val PAGE_KEY_SEARCH = "search"
-private const val PAGE_KEY_FLAGS = "flags"
+import app.onlynazril.extension.tiktok.settings.CaptchaSettings
+import app.onlynazril.extension.tiktok.settings.DownloadSettings
+import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
+import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
 
 /**
- * Tweaks screen: a root category list and one full page per category.
- * <p>
- * Each page is one unit: its top bar, arrow and content slide together, while only the rows
- * scroll. {@link #goBack()} returns to the root before the activity handles back.
+ * Tweaks screen: a root category list and one full page per category, all held by a typed
+ * backstack. Each page keeps its view and state while covered, so returning restores it.
  */
-class TweaksScreen(context: Context) : TweaksShell(context) {
-    private var current: CategoryInfo? = null
-    /** The flag picker is a leaf page under Misc, so back returns to Misc rather than to the root. */
-    private var flagsPage = false
-    private var activePage: PageSession? = null
-    private var searching = false
-
+internal class TweaksScreen(context: Context) : NavHost(context) {
     init {
-        showRoot(false)
-    }
-
-    override fun onDetachedFromWindow() {
-        closeActivePage()
-        super.onDetachedFromWindow()
-    }
-
-    private fun closeActivePage() {
-        val page = activePage
-        activePage = null
-        if (page != null) page.close()
+        navigate(RootRoute(), true, true)
     }
 
     /** Returns one page; false when the root is already showing. */
-    override fun goBack(): Boolean {
-        if (isTransitioning()) return true
-        if (flagsPage) {
-            showCategory(Category.MISC, null, false)
-            return true
-        }
-        if (current == null && !searching) return false
-        showRoot(true)
-        return true
+    fun goBack(): Boolean = popBack()
+
+    override fun createEntry(id: Long, route: NavRoute): NavEntry? {
+        if (route is RootRoute) return buildRootEntry(id, route)
+        if (route is SearchRoute) return buildSearchEntry(id, route)
+        if (route is CategoryRoute) return buildCategoryEntry(id, route)
+        if (route is FlagsRoute) return buildFlagsEntry(id, route)
+        return null
     }
 
-    private fun showRoot(animateBack: Boolean) {
-        if (isTransitioning()) return
-        current = null
-        flagsPage = false
-        closeActivePage()
-        searching = false
+    private fun buildRootEntry(id: Long, route: NavRoute): NavEntry {
         val page = PageScaffold.page(context, topBar("Tweaks", true, true))
-        page.content.addView(PageHeader.create(context, "Choose a group. Every change is saved as you make it."))
+        page.content.addView(
+            PageHeader.create(context, "Choose a group. Every change is saved as you make it."),
+        )
 
-        val first = categoryRow(Category.FEED, feedSummary())
+        val feedRow = categoryRow(Category.FEED, feedSummary())
         val firstParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         )
         firstParams.topMargin = Tokens.dp(context, Tokens.SPACE_3)
-        page.content.addView(first, firstParams)
+        page.content.addView(feedRow, firstParams)
         page.content.addView(SettingRow.divider(context))
-        page.content.addView(categoryRow(Category.CONTENT, Category.CONTENT.summary))
+        val contentRow = categoryRow(Category.CONTENT, Category.CONTENT.summary)
+        page.content.addView(contentRow)
         page.content.addView(SettingRow.divider(context))
-        page.content.addView(categoryRow(Category.PRIVACY, privacySummary()))
+        val privacyRow = categoryRow(Category.PRIVACY, privacySummary())
+        page.content.addView(privacyRow)
         page.content.addView(SettingRow.divider(context))
-        page.content.addView(categoryRow(Category.DOWNLOAD, downloadSummary()))
+        val downloadRow = categoryRow(Category.DOWNLOAD, downloadSummary())
+        page.content.addView(downloadRow)
         page.content.addView(SettingRow.divider(context))
-        page.content.addView(categoryRow(Category.MISC, miscSummary()))
+        val miscRow = categoryRow(Category.MISC, miscSummary())
+        page.content.addView(miscRow)
         page.content.addView(SettingRow.divider(context))
-        page.content.addView(categoryRow(Category.ABOUT, Category.ABOUT.summary))
-        show(page, !animateBack, PAGE_KEY_ROOT, null)
+        val aboutRow = categoryRow(Category.ABOUT, Category.ABOUT.summary)
+        page.content.addView(aboutRow)
+
+        val refresh = object : Runnable {
+            override fun run() {
+                feedRow.bind(Category.FEED.title, feedSummary())
+                contentRow.bind(Category.CONTENT.title, Category.CONTENT.summary)
+                privacyRow.bind(Category.PRIVACY.title, privacySummary())
+                downloadRow.bind(Category.DOWNLOAD.title, downloadSummary())
+                miscRow.bind(Category.MISC.title, miscSummary())
+                aboutRow.bind(Category.ABOUT.title, Category.ABOUT.summary)
+            }
+        }
+        return NavEntry(id, route, page, null, null, refresh)
+    }
+
+    private fun buildCategoryEntry(id: Long, route: CategoryRoute): NavEntry? {
+        val category = route.category
+        val page = PageScaffold.page(context, topBar(category.title, false, false))
+        page.content.addView(PageHeader.create(context, category.summary))
+        val session = addCategoryContent(page.content, category)
+        val highlight = route.highlight
+        var started: Runnable? = null
+        if (highlight != null) {
+            val target = highlight
+            started = object : Runnable {
+                override fun run() {
+                    page.root.post(object : Runnable {
+                        override fun run() {
+                            reveal(page, target)
+                        }
+                    })
+                }
+            }
+        }
+        return NavEntry(id, route, page, session, started, null)
+    }
+
+    private fun buildSearchEntry(id: Long, route: SearchRoute): NavEntry? {
+        try {
+            val page = PageScaffold.pageWithList(context, topBar("Search", false, false))
+            val list = page.scroll as? ListView
+            if (list == null) return null
+            val controller = SearchController(context)
+            val view = SearchPageView(
+                context,
+                page.content,
+                list,
+                controller,
+                object : SearchResultListener {
+                    override fun onSearchResultClicked(entry: SearchEntry) {
+                        val category = categoryForTitle(entry.category)
+                        if (category != null) {
+                            navigate(CategoryRoute(category, entry.title), true, false)
+                        }
+                    }
+                },
+            )
+            controller.attach(view)
+            view.render(controller.snapshot())
+            val onStarted = object : Runnable {
+                override fun run() {
+                    view.focusField()
+                }
+            }
+            val onResumed = object : Runnable {
+                override fun run() {
+                    view.restoreScroll()
+                }
+            }
+            return NavEntry(id, route, page, controller, onStarted, onResumed)
+        } catch (t: Throwable) {
+            // A search screen that cannot be built must not take the app down with it.
+            Debug.print("search: could not open: " + t)
+            return null
+        }
+    }
+
+    private fun buildFlagsEntry(id: Long, route: FlagsRoute): NavEntry? {
+        flushSeenFlags(context)
+        val page = PageScaffold.pageWithList(
+            context,
+            topBar("Feature flags", false, false),
+        )
+        val list = page.scroll as? ListView
+        if (list == null) return null
+        val controller = FlagsPageController(context, page.content, list)
+        return NavEntry(id, route, page, controller, null, null)
     }
 
     private fun showCategory(category: CategoryInfo) {
-        showCategory(category, null)
-    }
-
-    private fun showCategory(category: CategoryInfo, highlight: String?) {
-        showCategory(category, highlight, true)
-    }
-
-    private fun showCategory(category: CategoryInfo, highlight: String?, forward: Boolean) {
-        if (isTransitioning()) return
-        current = category
-        flagsPage = false
-        searching = false
-        closeActivePage()
-        val page = PageScaffold.page(context, topBar(category.title, false, false))
-        page.content.addView(PageHeader.create(context, category.summary))
-        activePage = addCategoryContent(page.content, category)
-        show(page, forward, "category:" + category.title, null)
-        if (highlight != null && forward) {
-            page.root.post(object : Runnable {
-                override fun run() {
-                    reveal(page, highlight)
-                }
-            })
-        }
+        navigate(CategoryRoute(category, null), true, false)
     }
 
     /** Scrolls the named row into view and runs one shimmer across it. */
@@ -221,56 +257,10 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
 
     /** Opens the recycled settings search page; a build failure falls back to the root. */
     private fun showSearch() {
-        try {
-            openSearch()
-        } catch (t: Throwable) {
-            // A search screen that cannot be built must not take the app down with it.
-            searching = false
-            Debug.print("search: could not open: " + t)
-            showRoot(true)
+        if (!navigate(SearchRoute(), true, false)) {
+            Debug.print("search: could not open")
+            navigate(RootRoute(), true, true)
         }
-    }
-
-    private fun openSearch() {
-        if (searching || isTransitioning()) return
-        closeActivePage()
-        current = null
-        flagsPage = false
-        searching = true
-        val page = PageScaffold.pageWithList(context, topBar("Search", false, false))
-        val list = page.scroll as? ListView
-        if (list == null) {
-            searching = false
-            showRoot(true)
-            return
-        }
-        val controller = SearchController(context)
-        val view = SearchPageView(
-            context,
-            page.content,
-            list,
-            controller,
-            object : SearchResultListener {
-                override fun onSearchResultClicked(entry: SearchEntry) {
-                    val category = categoryForTitle(entry.category)
-                    if (category != null) showCategory(category, entry.title)
-                }
-            },
-        )
-        controller.attach(view)
-        view.render(controller.snapshot())
-        activePage = controller
-        show(
-            page,
-            true,
-            PAGE_KEY_SEARCH,
-            object : Runnable {
-                override fun run() {
-                    controller.start()
-                    view.focusField()
-                }
-            },
-        )
     }
 
     private fun categoryForTitle(title: String): CategoryInfo? {
@@ -320,19 +310,21 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         titleText: String,
         root: Boolean,
         search: Boolean,
-        onBack: Runnable? = null,
     ): LinearLayout {
-        val back = onBack ?: object : Runnable {
-            override fun run() {
-                if (root) finishScreen() else showRoot(true)
-            }
-        }
         return PageScaffold.topBar(
             context,
             titleText,
             root,
             search,
-            back,
+            object : Runnable {
+                override fun run() {
+                    if (root) {
+                        finishScreen()
+                    } else {
+                        popBack()
+                    }
+                }
+            },
             object : Runnable {
                 override fun run() {
                     showDisclaimer()
@@ -346,7 +338,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         )
     }
 
-    private fun categoryRow(category: CategoryInfo, summary: String): View {
+    private fun categoryRow(category: CategoryInfo, summary: String): RowView {
         val row = RowView(context, category.title, summary, chevron())
         row.setOnClickListener(object : View.OnClickListener {
             override fun onClick(view: View?) {
@@ -367,11 +359,10 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
                 }
             },
         )
-        val state = controller.snapshot()
         val view = FeedPageView(context, content)
-        view.build(controller, state)
+        view.build(controller, controller.snapshot())
         controller.attach(view)
-        controller.start()
+        view.render(controller.snapshot())
         return controller
     }
 
@@ -380,7 +371,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         val controller = ContentController(context)
         view.build(controller)
         controller.attach(view)
-        controller.start()
+        view.render(controller.snapshot())
         return controller
     }
 
@@ -389,19 +380,18 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
             context,
             object : MiscHost {
                 override fun openFlags() {
-                    showFlags()
+                    navigate(FlagsRoute(), true, false)
                 }
 
                 override fun settingsReset() {
-                    showRoot(false)
+                    navigate(RootRoute(), true, true)
                 }
             },
         )
-        val state = controller.snapshot()
         val view = MiscPageView(context, content)
-        view.build(controller, state)
+        view.build(controller, controller.snapshot())
         controller.attach(view)
-        controller.start()
+        view.render(controller.snapshot())
         return controller
     }
 
@@ -410,7 +400,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         val controller = DownloadController(context)
         view.build(controller)
         controller.attach(view)
-        controller.start()
+        view.render(controller.snapshot())
         return controller
     }
 
@@ -419,7 +409,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         val controller = PrivacyController(context)
         view.build(controller)
         controller.attach(view)
-        controller.start()
+        view.render(controller.snapshot())
         return controller
     }
 
@@ -428,7 +418,7 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         val controller = AboutController(context)
         view.build(controller)
         controller.attach(view)
-        controller.start()
+        view.render(controller.snapshot())
         return controller
     }
 
@@ -450,63 +440,4 @@ class TweaksScreen(context: Context) : TweaksShell(context) {
         return "Refresh rate: " +
             MISC_RATE_LABELS[miscRateIndex(RefreshRateSettings.fps(context))]
     }
-
-    /**
-     * The imported fonts, one row each, the one in use named in
-     * its summary. Tapping a row picks that face, rebuilds the
-     * list, and asks for the restart the text already on screen
-     * needs. A name runs at most seven tenths of the row's width,
-     * so a long one cannot push the trailing controls out of view.
-     * Each row carries its own way out, and the bottom of the list
-     * carries the way out of all of it.
-     */
-    /** What a font row carries on its right: the way out of the list for this one font. */
-    /** The bottom of the list: the way out of every imported font at once. */
-    /**
-     * The system's document picker, filtered to font files. The
-     * picked file's answer comes back through the hooked
-     * activity result, not through a callback here.
-     */
-    /** The flag picker: every flag TikTok asked for, with its override. */
-    private fun showFlags() {
-        if (isTransitioning()) return
-        current = Category.MISC
-        flagsPage = true
-        searching = false
-        flushSeenFlags(context)
-        closeActivePage()
-
-        val bar = topBar(
-            "Feature flags",
-            false,
-            false,
-            object : Runnable {
-                // The arrow goes back to the group that opened this page, not to the category list.
-                override fun run() {
-                    showCategory(Category.MISC, null, false)
-                }
-            },
-        )
-        val page = PageScaffold.pageWithList(context, bar)
-        val list = page.scroll as? ListView
-        if (list == null) {
-            flagsPage = false
-            showCategory(Category.MISC, null, false)
-            return
-        }
-        val controller = FlagsPageController(context, page.content, list)
-        activePage = controller
-        // The header is already built; async data work waits until the transition finishes.
-        show(
-            page,
-            true,
-            PAGE_KEY_FLAGS,
-            object : Runnable {
-                override fun run() {
-                    controller.start()
-                }
-            },
-        )
-    }
-
 }

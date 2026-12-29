@@ -53,6 +53,23 @@ internal class SearchController(context: Context) :
         loadIndex()
     }
 
+    override fun onPaused() {
+        if (closing) return
+        cancelWork()
+        val load = indexTask
+        indexTask = null
+        if (load != null) load.cancel(false)
+    }
+
+    override fun onResumed() {
+        if (closing) return
+        if (index == null) {
+            loadIndex()
+            return
+        }
+        if (uiState.phase == SEARCH_PHASE_LOADING) onQueryChanged(uiState.query)
+    }
+
     override fun close() {
         super.close()
         generation.next()

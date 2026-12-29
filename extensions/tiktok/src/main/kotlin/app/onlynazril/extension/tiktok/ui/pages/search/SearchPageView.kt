@@ -116,6 +116,11 @@ internal class SearchPageView(
         })
     }
 
+    /** Consumes a pending list scroll saved before the search page was covered. */
+    fun restoreScroll() {
+        restorePendingListScroll(list)
+    }
+
     override fun render(state: SearchUiState) {
         if (state.phase != SEARCH_PHASE_RESULTS) {
             renderedQuery = null

@@ -43,17 +43,24 @@ internal fun dismissAction(dialog: Dialog): Runnable {
 }
 
 /** Saved list row handed from the shell; the page consumes it once real rows exist. */
-internal class PendingListScroll(val position: Int)
+internal class PendingListScroll(val position: Int, val offset: Int)
 
-internal fun rememberPendingListScroll(list: ListView, position: Int) {
-    if (position > 0) list.setTag(PendingListScroll(position))
+internal fun rememberPendingListScroll(list: ListView, position: Int, offset: Int) {
+    if (position > 0 || offset != 0) list.setTag(PendingListScroll(position, offset))
 }
 
 internal fun restorePendingListScroll(list: ListView): Boolean {
     val tag = list.getTag()
     if (tag !is PendingListScroll) return false
     list.setTag(null)
-    list.setSelection(tag.position)
+    val position = tag.position
+    val offset = tag.offset
+    // Apply after the current attach/layout pass so a freshly bound adapter cannot lose it.
+    list.post(object : Runnable {
+        override fun run() {
+            list.setSelectionFromTop(position, offset)
+        }
+    })
     return true
 }
 

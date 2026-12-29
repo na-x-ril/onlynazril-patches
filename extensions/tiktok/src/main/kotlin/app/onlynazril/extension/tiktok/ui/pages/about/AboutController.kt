@@ -37,7 +37,16 @@ internal class AboutController(private val context: Context) : AboutEvents, Page
         sink = listener
     }
 
-    fun start() {
+    fun snapshot(): AboutUiState = readState()
+
+    override fun start() {
+        if (closing) return
+        publish(readState())
+    }
+
+    override fun pause() {}
+
+    override fun resume() {
         if (closing) return
         publish(readState())
     }

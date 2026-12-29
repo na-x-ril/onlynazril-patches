@@ -48,12 +48,36 @@ internal class FlagsPageController(
     private var entriesByType: HashMap<String, ArrayList<FlagEntry>>? = null
     private var overrideCount = 0
     private var uiState = flagsLoadingState("", "", 0)
+    private var started = false
 
-    fun start() {
-        if (closing) return
+    override fun start() {
+        if (closing || started) return
+        started = true
         overrideCount = flagOverrideCount()
         render(flagsLoadingState(uiState.query, uiState.type, overrideCount))
         loadIndex()
+    }
+
+    override fun pause() {
+        if (closing) return
+        cancelWork()
+        val load = indexTask
+        indexTask = null
+        if (load != null) load.cancel(false)
+    }
+
+    override fun resume() {
+        if (closing) return
+        if (entriesCache == null) {
+            loadIndex()
+            render(uiState)
+            return
+        }
+        if (uiState.phase == FLAGS_PHASE_LOADING) {
+            onFlagQueryChanged(uiState.query)
+            return
+        }
+        render(uiState)
     }
 
     override fun close() {

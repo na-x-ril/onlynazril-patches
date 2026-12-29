@@ -27,15 +27,32 @@ internal abstract class StateController<S>(protected val context: Context) : Pag
 
     fun snapshot(): S = readState()
 
-    fun start() {
+    override fun start() {
         if (closing || started) return
         started = true
         publish(readState())
         onStarted()
     }
 
+    override fun pause() {
+        if (closing || !started) return
+        onPaused()
+    }
+
+    override fun resume() {
+        if (closing || !started) return
+        publish(readState())
+        onResumed()
+    }
+
     /** Optional page-scoped work that starts once, right after the first render. */
     protected open fun onStarted() {}
+
+    /** Cancels page work while another page covers this one. */
+    protected open fun onPaused() {}
+
+    /** Restores page work after a covered page becomes visible again. */
+    protected open fun onResumed() {}
 
     override fun close() {
         closing = true
