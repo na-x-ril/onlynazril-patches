@@ -175,7 +175,9 @@ internal abstract class NavHost(context: Context) : FrameLayout(context) {
     }
 
     private fun pageDistance(): Int {
-        return if (width > 0) width else resources.displayMetrics.widthPixels
+        val hostWidth = host.width
+        if (hostWidth > 0) return hostWidth
+        return resources.displayMetrics.widthPixels
     }
 
     private fun closeStackEntries() {
