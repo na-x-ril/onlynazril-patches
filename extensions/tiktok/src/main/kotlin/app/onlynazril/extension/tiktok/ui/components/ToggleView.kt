@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.animation.ValueAnimator
@@ -9,7 +7,10 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
 import android.view.animation.PathInterpolator
+
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.dpFloat
 
 /**
  * A toggle drawn from scratch rather than styled platform chrome: one pill and one dot, no
@@ -19,10 +20,9 @@ import app.onlynazril.extension.tiktok.ui.theme.Tokens
  * its own track, thumb and state colours that have to be fought with tint lists.
  */
 class ToggleView(context: Context) : View(context) {
-    interface OnCheckedChangeListener {
+    fun interface OnCheckedChangeListener {
         fun onCheckedChanged(checked: Boolean)
     }
-
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val track = RectF()
@@ -54,8 +54,8 @@ class ToggleView(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(
-            resolveSize(Tokens.dp(context, TRACK_WIDTH_DP), widthMeasureSpec),
-            resolveSize(Tokens.dp(context, TRACK_HEIGHT_DP), heightMeasureSpec),
+            resolveSize(context.dp(TRACK_WIDTH_DP), widthMeasureSpec),
+            resolveSize(context.dp(TRACK_HEIGHT_DP), heightMeasureSpec),
         )
     }
 
@@ -75,13 +75,11 @@ class ToggleView(context: Context) : View(context) {
         animator = created
         created.setDuration(ANIMATION_MS)
         created.setInterpolator(PathInterpolator(0.2f, 0f, 0f, 1f))
-        created.addUpdateListener(object : ValueAnimator.AnimatorUpdateListener {
-            override fun onAnimationUpdate(animation: ValueAnimator) {
-                val value = animation.animatedValue
-                if (value is Float) position = value
-                invalidate()
-            }
-        })
+        created.addUpdateListener { animation ->
+            val value = animation.animatedValue
+            if (value is Float) position = value
+            invalidate()
+        }
         created.start()
     }
 
@@ -112,7 +110,7 @@ class ToggleView(context: Context) : View(context) {
         }
         canvas.drawRoundRect(track, radius, radius, paint)
 
-        val thumbRadius = Tokens.dpFloat(context, THUMB_DP) / 2f
+        val thumbRadius = context.dpFloat(THUMB_DP) / 2f
         val inset = (height - thumbRadius * 2f) / 2f
         val travel = width - height
         val centerX = inset + thumbRadius + travel * clamp(position)

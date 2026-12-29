@@ -1,12 +1,7 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.content
 
 import android.content.Context
 import android.content.Intent
-
-import java.util.ArrayList
-import java.util.Collections
 
 import app.onlynazril.extension.tiktok.REQUEST_PICK_FONT
 import app.onlynazril.extension.tiktok.internal.Activities
@@ -113,15 +108,13 @@ internal class ContentController(context: Context) :
             "Clear all fonts",
             "Remove every imported font? The app then draws with its own faces.",
             "Remove all",
-            object : Runnable {
-                override fun run() {
-                    if (closing) return
+            {
+                    if (closing) return@show
                     clearFontFiles(context)
                     fontsLoaded = false
                     RestartPrompt.askNow(context)
                     publish(readState())
-                }
-            },
+                },
         )
     }
 
@@ -132,9 +125,9 @@ internal class ContentController(context: Context) :
         }
         val names = fontNames(context)
         val frozen: List<String> = if (names.isEmpty()) {
-            Collections.emptyList<String>()
+            emptyList<String>()
         } else {
-            Collections.unmodifiableList(ArrayList<String>(names))
+            names.toList()
         }
         return ContentUiState(
             CommentCopySettings.isEnabled(context),

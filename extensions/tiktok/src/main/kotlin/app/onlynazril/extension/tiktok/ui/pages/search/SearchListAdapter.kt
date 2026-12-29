@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.search
 
 import android.content.Context
@@ -8,8 +6,6 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.TextView
 
-import java.util.Collections
-
 import app.onlynazril.extension.tiktok.ui.components.ChevronView
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.StateRow
@@ -17,7 +13,7 @@ import app.onlynazril.extension.tiktok.ui.components.StateRow
 private const val ROW_RESULT = 0
 private const val ROW_NOTE = 1
 
-internal interface SearchResultListener {
+internal fun interface SearchResultListener {
     fun onSearchResultClicked(entry: SearchEntry)
 }
 
@@ -57,7 +53,7 @@ internal class SearchListAdapter(
     private val listener: SearchResultListener,
 ) : BaseAdapter() {
     private var phase = SEARCH_PHASE_IDLE
-    private var items: List<SearchEntry> = Collections.emptyList<SearchEntry>()
+    private var items: List<SearchEntry> = emptyList<SearchEntry>()
     private var message = ""
 
     fun showResults(results: List<SearchEntry>) {
@@ -71,7 +67,7 @@ internal class SearchListAdapter(
     fun showNote(nextPhase: Int, nextMessage: String) {
         if (phase == nextPhase && items.isEmpty() && sameText(message, nextMessage)) return
         phase = nextPhase
-        items = Collections.emptyList<SearchEntry>()
+        items = emptyList<SearchEntry>()
         message = nextMessage
         notifyDataSetChanged()
     }
@@ -139,5 +135,5 @@ internal class SearchListAdapter(
 }
 
 private fun sameText(first: String, second: String): Boolean {
-    return first.equals(second)
+    return first == second
 }

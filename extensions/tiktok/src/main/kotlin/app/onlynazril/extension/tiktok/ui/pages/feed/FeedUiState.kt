@@ -1,9 +1,7 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.feed
 
 /** Immutable snapshot the Feed page renders; the controller owns all transitions. */
-internal class FeedUiState(
+internal data class FeedUiState(
     val handleEnabled: Boolean,
     val copyOnHold: Boolean,
     val feedSurface: Boolean,

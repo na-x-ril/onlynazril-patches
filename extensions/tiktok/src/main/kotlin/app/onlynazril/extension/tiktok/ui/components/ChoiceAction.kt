@@ -1,8 +1,7 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
+
 import app.onlynazril.extension.tiktok.ui.dialogs.ChoiceDialog
 
 /**
@@ -13,7 +12,7 @@ import app.onlynazril.extension.tiktok.ui.dialogs.ChoiceDialog
  * its own copy could disagree with what the feature reads.
  */
 object ChoiceAction {
-    interface OnChoiceChangeListener {
+    fun interface OnChoiceChangeListener {
         fun onChoiceChanged(index: Int)
     }
 
@@ -21,7 +20,7 @@ object ChoiceAction {
      * The example lines, resolved when the dialog opens rather than when the page was built, so a
      * sample can follow a switch that changed after the row was drawn.
      */
-    interface Details {
+    fun interface Details {
         fun get(): Array<String>?
     }
 
@@ -80,28 +79,24 @@ object ChoiceAction {
     ): ActionView {
         val current = intArrayOf(selected)
         val button = arrayOfNulls<ActionView>(1)
-        val action = object : Runnable {
-            override fun run() {
-                val shown = if (details != null) details.get() else detailLines
-                ChoiceDialog.show(
-                    context,
-                    title,
-                    hint,
-                    labels,
-                    shown,
-                    current[0],
-                    object : ChoiceDialog.OnChoiceListener {
-                        override fun onChoice(index: Int) {
-                            current[0] = index
-                            val target = button[0]
-                            if (target != null) target.setText(labels[index])
-                            save.onChoiceChanged(index)
-                        }
-                    },
-                )
+        val view = ActionView(
+            context,
+            labels[current[0]],
+        ) {
+            val shown = if (details != null) details.get() else detailLines
+            ChoiceDialog.show(
+                context,
+                title,
+                hint,
+                labels,
+                shown,
+                current[0],
+            ) { index ->
+                current[0] = index
+                button[0]?.text = labels[index]
+                save.onChoiceChanged(index)
             }
         }
-        val view = ActionView(context, labels[current[0]], action)
         button[0] = view
         return view
     }

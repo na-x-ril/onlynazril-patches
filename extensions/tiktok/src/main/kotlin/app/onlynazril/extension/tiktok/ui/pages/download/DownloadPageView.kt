@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.download
 
 import android.content.Context
@@ -8,7 +6,6 @@ import android.widget.LinearLayout
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
-import app.onlynazril.extension.tiktok.ui.components.ToggleView
 import app.onlynazril.extension.tiktok.ui.pages.support.RowEnabledSlot
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.pages.support.ToggleSlot
@@ -32,13 +29,9 @@ internal class DownloadPageView(
         events = listener
 
         content.addView(SectionHeader.create(context, "Download"))
-        val master = ToggleView(context)
-        master.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onDownloadChanged(checked)
-            }
-        })
+        val master = SettingRow.toggle(context, false) { checked ->
+            events?.onDownloadChanged(checked)
+        }
         masterSlot = ToggleSlot(master)
         content.addView(
             RowView(
@@ -50,14 +43,9 @@ internal class DownloadPageView(
         )
 
         content.addView(SettingRow.divider(context))
-        val noWatermark = toggle(
-            object : ToggleView.OnCheckedChangeListener {
-                override fun onCheckedChanged(checked: Boolean) {
-                    val current = events
-                    if (current != null) current.onNoWatermarkChanged(checked)
-                }
-            },
-        )
+        val noWatermark = SettingRow.toggle(context, false) { checked ->
+            events?.onNoWatermarkChanged(checked)
+        }
         noWatermarkSlot = ToggleSlot(noWatermark)
         val noWatermarkRow = RowView(
             context,
@@ -69,14 +57,9 @@ internal class DownloadPageView(
         content.addView(noWatermarkRow)
 
         content.addView(SettingRow.divider(context))
-        val everySheet = toggle(
-            object : ToggleView.OnCheckedChangeListener {
-                override fun onCheckedChanged(checked: Boolean) {
-                    val current = events
-                    if (current != null) current.onEverySheetChanged(checked)
-                }
-            },
-        )
+        val everySheet = SettingRow.toggle(context, false) { checked ->
+            events?.onEverySheetChanged(checked)
+        }
         everySheetSlot = ToggleSlot(everySheet)
         val everySheetRow = RowView(
             context,
@@ -88,14 +71,9 @@ internal class DownloadPageView(
         content.addView(everySheetRow)
 
         content.addView(SettingRow.divider(context))
-        val bestQuality = toggle(
-            object : ToggleView.OnCheckedChangeListener {
-                override fun onCheckedChanged(checked: Boolean) {
-                    val current = events
-                    if (current != null) current.onBestQualityChanged(checked)
-                }
-            },
-        )
+        val bestQuality = SettingRow.toggle(context, false) { checked ->
+            events?.onBestQualityChanged(checked)
+        }
         bestQualitySlot = ToggleSlot(bestQuality)
         val bestQualityRow = RowView(
             context,
@@ -108,26 +86,13 @@ internal class DownloadPageView(
         content.addView(bestQualityRow)
     }
 
-    private fun toggle(listener: ToggleView.OnCheckedChangeListener): ToggleView {
-        val view = ToggleView(context)
-        view.setOnCheckedChangeListener(listener)
-        return view
-    }
-
     override fun render(state: DownloadUiState) {
-        val master = masterSlot
-        if (master != null) master.bind(state.downloadEnabled)
-        val noWatermark = noWatermarkSlot
-        if (noWatermark != null) noWatermark.bind(state.noWatermark)
-        val noWatermarkRow = noWatermarkRowSlot
-        if (noWatermarkRow != null) noWatermarkRow.bind(state.downloadEnabled)
-        val everySheet = everySheetSlot
-        if (everySheet != null) everySheet.bind(state.everySheet)
-        val everySheetRow = everySheetRowSlot
-        if (everySheetRow != null) everySheetRow.bind(state.downloadEnabled)
-        val bestQuality = bestQualitySlot
-        if (bestQuality != null) bestQuality.bind(state.bestQuality)
-        val bestQualityRow = bestQualityRowSlot
-        if (bestQualityRow != null) bestQualityRow.bind(state.downloadEnabled)
+        masterSlot?.bind(state.downloadEnabled)
+        noWatermarkSlot?.bind(state.noWatermark)
+        noWatermarkRowSlot?.bind(state.downloadEnabled)
+        everySheetSlot?.bind(state.everySheet)
+        everySheetRowSlot?.bind(state.downloadEnabled)
+        bestQualitySlot?.bind(state.bestQuality)
+        bestQualityRowSlot?.bind(state.downloadEnabled)
     }
 }

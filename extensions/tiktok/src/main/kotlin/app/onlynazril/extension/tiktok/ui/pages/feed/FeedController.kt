@@ -1,10 +1,6 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.feed
 
 import android.content.Context
-
-import java.util.Locale
 
 import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.CountryName
@@ -19,7 +15,8 @@ import app.onlynazril.extension.tiktok.settings.SpeedOnlySettings
 import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 import app.onlynazril.extension.tiktok.ui.dialogs.PatternDialog
 import app.onlynazril.extension.tiktok.ui.pages.support.StateController
-import app.onlynazril.extension.tiktok.ui.support.trimText
+
+import java.util.Locale
 
 internal interface FeedEvents {
     fun onHandleEnabledChanged(checked: Boolean)
@@ -53,7 +50,7 @@ internal interface FeedEvents {
     fun dateDetails(): Array<String>
 }
 
-internal interface FeedHost {
+internal fun interface FeedHost {
     fun showFeedFilterInfo()
 }
 
@@ -115,15 +112,12 @@ internal class FeedController(
             "Custom pattern",
             "Letters: d day, M month, y year, H hour, m minute. Quote text with '...'.",
             HandleSettings.customDatePattern(context),
-            object : PatternDialog.OnPatternListener {
-                override fun onPatternChanged(pattern: String) {
-                    if (closing) return
-                    HandleSettings.setCustomDatePattern(context, pattern)
-                    HandleSettings.setDateFormat(context, PostDateFormat.CUSTOM)
-                    publish(readState())
-                }
-            },
-        )
+        ) { pattern ->
+            if (closing) return@show
+            HandleSettings.setCustomDatePattern(context, pattern)
+            HandleSettings.setDateFormat(context, PostDateFormat.CUSTOM)
+            publish(readState())
+        }
     }
 
     override fun onClockChanged(checked: Boolean) {
@@ -252,7 +246,7 @@ internal class FeedController(
     override fun dateDetails(): Array<String> {
         val locale: Locale = AppLocale.of(context)
         val custom = HandleSettings.customDatePattern(context)
-        val usable = if (PostDateFormat.isValidPattern(custom, locale)) trimText(custom) else null
+        val usable = if (PostDateFormat.isValidPattern(custom, locale)) custom.trim { it <= ' ' } else null
         val examples = PostDateFormat.examples(
             locale,
             System.currentTimeMillis() - 400L * 24L * 60L * 60L * 1000L,

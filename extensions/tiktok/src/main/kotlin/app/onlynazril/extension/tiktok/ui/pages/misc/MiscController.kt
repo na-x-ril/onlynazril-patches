@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.misc
 
 import android.content.Context
@@ -15,10 +13,10 @@ import app.onlynazril.extension.tiktok.settings.KeepScreenSettings
 import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
 import app.onlynazril.extension.tiktok.settings.SettingsBackup
 import app.onlynazril.extension.tiktok.settings.SettingsReset
-import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
-import app.onlynazril.extension.tiktok.ui.pages.support.StateController
 import app.onlynazril.extension.tiktok.settings.overrideCount as flagOverrideCount
 import app.onlynazril.extension.tiktok.settings.seenCount as seenFlagCount
+import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
+import app.onlynazril.extension.tiktok.ui.pages.support.StateController
 
 internal interface MiscEvents {
     fun onHoldTargetChanged(index: Int)
@@ -160,14 +158,12 @@ internal class MiscController(
             "Every switch goes back to its default. Imported filters, the chosen font "
                 + "and the saved surfaces are cleared too.",
             "Reset",
-            object : Runnable {
-                override fun run() {
-                    if (closing) return
+            {
+                    if (closing) return@show
                     SettingsReset.reset(context)
                     host.settingsReset()
                     RestartPrompt.askNow(context)
-                }
-            },
+                },
         )
     }
 

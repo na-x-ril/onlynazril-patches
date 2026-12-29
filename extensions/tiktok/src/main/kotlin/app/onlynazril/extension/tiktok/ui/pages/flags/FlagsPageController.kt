@@ -1,25 +1,18 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.flags
 
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 
-import java.util.ArrayList
-import java.util.Collections
-import java.util.HashMap
-import java.util.LinkedHashMap
-import java.util.concurrent.Future
-
 import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.ui.pages.support.StateController
-import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
-import app.onlynazril.extension.tiktok.ui.support.trimText
 import app.onlynazril.extension.tiktok.settings.clearOverrides as clearAllFlagOverrides
 import app.onlynazril.extension.tiktok.settings.overrideCount as flagOverrideCount
 import app.onlynazril.extension.tiktok.settings.removeOverride as removeFlagOverride
 import app.onlynazril.extension.tiktok.settings.setOverride as setFlagOverride
+import app.onlynazril.extension.tiktok.ui.pages.support.StateController
+import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
+
+import java.util.concurrent.Future
 
 private const val FLAG_SEARCH_DEBOUNCE_MS = 300L
 private const val FLAG_SEARCH_CACHE_MAX = 32
@@ -126,13 +119,11 @@ internal class FlagsPageController(
             return
         }
         setState(flagsLoadingState(query, type, overrideCount))
-        val job = object : Runnable {
-            override fun run() {
+        val job = Runnable {
                 pendingSearch = null
-                if (closing || !generation.matches(token)) return
+                if (closing || !generation.matches(token)) return@Runnable
                 submitSearch(query, type, token)
             }
-        }
         pendingSearch = job
         handler.postDelayed(job, FLAG_SEARCH_DEBOUNCE_MS)
     }
@@ -152,8 +143,7 @@ internal class FlagsPageController(
     }
 
     private fun loadIndex() {
-        val task = FLAG_WORKER.submit(object : Runnable {
-            override fun run() {
+        val task = FLAG_WORKER.submit(Runnable {
                 var index: FlagIndex? = null
                 try {
                     index = buildFlagIndex()
@@ -161,16 +151,13 @@ internal class FlagsPageController(
                     Debug.print("flags: index failed: " + t)
                 }
                 val built = index
-                handler.post(object : Runnable {
-                    override fun run() {
-                        if (closing) return
+                handler.post({
+                        if (closing) return@post
                         indexTask = null
                         installIndex(built)
                         onIndexReady()
-                    }
-                })
-            }
-        })
+                    })
+            })
         indexTask = task
     }
 
@@ -203,7 +190,7 @@ internal class FlagsPageController(
         val type = uiState.type
         val entries = entriesCache
         if (entries == null || entries.isEmpty()) {
-            applyMatches(query, type, Collections.emptyList<FlagEntry>())
+            applyMatches(query, type, emptyList<FlagEntry>())
             return
         }
         val token = cancelWork()
@@ -230,8 +217,7 @@ internal class FlagsPageController(
             setState(flagsLoadingState(query, wantedType, overrideCount))
             return
         }
-        val task = FLAG_WORKER.submit(object : Runnable {
-            override fun run() {
+        val task = FLAG_WORKER.submit(Runnable {
                 var matches: List<FlagEntry>? = null
                 try {
                     matches = computeFlagMatches(entries, query, wantedType, token, generation)
@@ -239,17 +225,14 @@ internal class FlagsPageController(
                     Debug.print("flags: search failed: " + t)
                 }
                 val found = matches
-                if (found == null) return
-                handler.post(object : Runnable {
-                    override fun run() {
-                        if (closing || !generation.matches(token)) return
+                if (found == null) return@Runnable
+                handler.post({
+                        if (closing || !generation.matches(token)) return@post
                         searchTask = null
                         rememberSearch(searchKey(wantedType, query), found)
                         applyMatches(query, wantedType, found)
-                    }
-                })
-            }
-        })
+                    })
+            })
         searchTask = task
     }
 
@@ -266,7 +249,7 @@ internal class FlagsPageController(
                     "No flag of this type recorded yet."
                 }
             } else {
-                "No flag matches \"" + trimText(query) + "\"."
+                "No flag matches \"" + query.trim { it <= ' ' } + "\"."
             }
             setState(flagsEmptyState(query, type, message, overrideCount))
             return
@@ -289,7 +272,7 @@ internal class FlagsPageController(
 
     private fun flagEntriesOfType(type: String): List<FlagEntry> {
         val entries: List<FlagEntry>? = entriesByType?.get(type)
-        return entries ?: Collections.emptyList<FlagEntry>()
+        return entries ?: emptyList<FlagEntry>()
     }
 
     override fun onFlagClicked(entry: FlagEntry) {
@@ -300,18 +283,15 @@ internal class FlagsPageController(
             entry.type,
             entry.appValue,
             entry.override,
-            object : FlagDialog.OnValueListener {
-                override fun onValue(value: String?) {
-                    if (closing) return
-                    if (value == null) {
-                        removeFlagOverride(context, entry.key)
-                    } else {
-                        setFlagOverride(context, entry.key, value)
-                    }
-                    onOverrideChanged(entry, value)
-                }
-            },
-        )
+        ) { value ->
+            if (closing) return@show
+            if (value == null) {
+                removeFlagOverride(context, entry.key)
+            } else {
+                setFlagOverride(context, entry.key, value)
+            }
+            onOverrideChanged(entry, value)
+        }
     }
 
     override fun onResetOverridesConfirmed() {

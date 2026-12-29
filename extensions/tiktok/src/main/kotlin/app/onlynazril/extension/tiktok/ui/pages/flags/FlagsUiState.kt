@@ -1,15 +1,11 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.flags
-
-import java.util.Collections
 
 internal const val FLAGS_PHASE_LOADING = 0
 internal const val FLAGS_PHASE_CONTENT = 1
 internal const val FLAGS_PHASE_EMPTY = 2
 
 /** Immutable snapshot the flags renderer reads; the controller owns all transitions. */
-internal class FlagsUiState(
+internal data class FlagsUiState(
     val phase: Int,
     val query: String,
     val type: String,
@@ -20,8 +16,8 @@ internal class FlagsUiState(
 )
 
 private fun immutableMatches(matches: List<FlagEntry>): List<FlagEntry> {
-    if (matches.isEmpty()) return Collections.emptyList<FlagEntry>()
-    return Collections.unmodifiableList(matches)
+    if (matches.isEmpty()) return emptyList<FlagEntry>()
+    return matches.toList()
 }
 
 internal fun flagsLoadingState(
@@ -33,7 +29,7 @@ internal fun flagsLoadingState(
         FLAGS_PHASE_LOADING,
         query,
         type,
-        Collections.emptyList<FlagEntry>(),
+        emptyList<FlagEntry>(),
         "",
         0,
         overrideCount,
@@ -67,7 +63,7 @@ internal fun flagsEmptyState(
         FLAGS_PHASE_EMPTY,
         query,
         type,
-        Collections.emptyList<FlagEntry>(),
+        emptyList<FlagEntry>(),
         message,
         0,
         overrideCount,

@@ -1,17 +1,18 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
+
+import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
 import app.onlynazril.extension.tiktok.ui.theme.Fonts
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.roundedShape
 
 /**
  * A text field, built through a small builder.
@@ -94,21 +95,16 @@ object TextField {
             )
             field.setInputType(inputType)
             field.setImeOptions(imeOptions)
-            field.setPadding(
-                Tokens.dp(context, horizontalPaddingDp.toFloat()),
-                0,
-                Tokens.dp(context, horizontalPaddingDp.toFloat()),
-                0,
-            )
+            field.setPaddingDp(horizontalPaddingDp, 0)
             field.setBackground(outline(context))
             field.setLayoutParams(
                 LinearLayout.LayoutParams(
                     if (widthDp > 0) {
-                        Tokens.dp(context, widthDp.toFloat())
+                        context.dp(widthDp)
                     } else {
                         LinearLayout.LayoutParams.MATCH_PARENT
                     },
-                    Tokens.dp(context, heightDp.toFloat()),
+                    context.dp(heightDp),
                 ),
             )
             return field
@@ -117,11 +113,11 @@ object TextField {
 
     /** The field's shape without a ripple: a background, not a pressable control. */
     private fun outline(context: Context): Drawable {
-        val shape = GradientDrawable()
-        shape.setShape(GradientDrawable.RECTANGLE)
-        shape.setCornerRadius(Tokens.dp(context, Tokens.PANEL_RADIUS_DP).toFloat())
-        shape.setColor(Tokens.PANEL)
-        shape.setStroke(Tokens.dp(context, 1f), Tokens.HAIRLINE)
-        return shape
+        return roundedShape(
+            Tokens.PANEL,
+            context.dp(Tokens.PANEL_RADIUS_DP).toFloat(),
+            context.dp(1f),
+            Tokens.HAIRLINE,
+        )
     }
 }

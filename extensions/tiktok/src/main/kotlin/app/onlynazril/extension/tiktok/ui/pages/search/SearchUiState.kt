@@ -1,9 +1,4 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.search
-
-import java.util.ArrayList
-import java.util.Collections
 
 internal const val SEARCH_PHASE_IDLE = 0
 internal const val SEARCH_PHASE_LOADING = 1
@@ -12,7 +7,7 @@ internal const val SEARCH_PHASE_EMPTY = 3
 internal const val SEARCH_PHASE_ERROR = 4
 
 /** Immutable snapshot the search renderer reads; the controller owns all transitions. */
-internal class SearchUiState(
+internal data class SearchUiState(
     val phase: Int,
     val query: String,
     val results: List<SearchEntry>,
@@ -20,15 +15,15 @@ internal class SearchUiState(
 )
 
 private fun immutableResults(results: List<SearchEntry>): List<SearchEntry> {
-    if (results.isEmpty()) return Collections.emptyList()
-    return Collections.unmodifiableList(ArrayList<SearchEntry>(results))
+    if (results.isEmpty()) return emptyList()
+    return results.toList()
 }
 
 internal fun searchIdleState(query: String): SearchUiState {
     return SearchUiState(
         SEARCH_PHASE_IDLE,
         query,
-        Collections.emptyList(),
+        emptyList(),
         "Type a name, or a word from a description.",
     )
 }
@@ -37,7 +32,7 @@ internal fun searchLoadingState(query: String): SearchUiState {
     return SearchUiState(
         SEARCH_PHASE_LOADING,
         query,
-        Collections.emptyList(),
+        emptyList(),
         "Searching...",
     )
 }
@@ -55,7 +50,7 @@ internal fun searchEmptyState(query: String, message: String): SearchUiState {
     return SearchUiState(
         SEARCH_PHASE_EMPTY,
         query,
-        Collections.emptyList(),
+        emptyList(),
         message,
     )
 }
@@ -64,7 +59,7 @@ internal fun searchErrorState(query: String, message: String): SearchUiState {
     return SearchUiState(
         SEARCH_PHASE_ERROR,
         query,
-        Collections.emptyList(),
+        emptyList(),
         message,
     )
 }

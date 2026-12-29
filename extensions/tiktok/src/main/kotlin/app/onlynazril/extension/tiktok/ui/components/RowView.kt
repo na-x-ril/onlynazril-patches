@@ -1,20 +1,21 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import app.onlynazril.extension.tiktok.ui.theme.Fonts
+
+import app.onlynazril.extension.tiktok.ui.support.linearParams
+import app.onlynazril.extension.tiktok.ui.support.onClick
+import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
+import app.onlynazril.extension.tiktok.ui.support.textView
+import app.onlynazril.extension.tiktok.ui.support.verticalLayout
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.flatRipple
 
 /**
  * A settings row: title, optional summary, one trailing control. Flat by construction - the only
@@ -31,81 +32,72 @@ class RowView(
     private val trailing: View? = trailing
 
     init {
-        setOrientation(HORIZONTAL)
-        setGravity(Gravity.CENTER_VERTICAL)
-        setMinimumHeight(Tokens.dp(context, 64f))
-        setPadding(
-            Tokens.dp(context, Tokens.SPACE_4.toFloat()),
-            Tokens.dp(context, Tokens.SPACE_3.toFloat()),
-            Tokens.dp(context, Tokens.SPACE_4.toFloat()),
-            Tokens.dp(context, Tokens.SPACE_3.toFloat()),
-        )
-        setBackground(ripple())
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = context.dp(64f)
+        setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_3)
+        setBackground(flatRipple(Tokens.SURFACE, Tokens.SURFACE_PRESSED))
 
-        val text = LinearLayout(context)
-        text.setOrientation(VERTICAL)
-        titleView = line(context, title, Tokens.ROW_TITLE_SP, Tokens.TEXT_PRIMARY, true)
-        text.addView(titleView)
-        summaryView = line(
-            context,
-            summary,
-            Tokens.ROW_SUMMARY_SP,
-            Tokens.TEXT_SECONDARY,
-            false,
+        val textColumn = context.verticalLayout()
+        titleView = context.textView(
+            text = title,
+            sizeSp = Tokens.ROW_TITLE_SP,
+            bold = true,
         )
-        val summaryParams = LinearLayout.LayoutParams(
-            LayoutParams.WRAP_CONTENT,
-            LayoutParams.WRAP_CONTENT,
+        textColumn.addView(titleView)
+        summaryView = context.textView(
+            text = summary,
+            sizeSp = Tokens.ROW_SUMMARY_SP,
+            color = Tokens.TEXT_SECONDARY,
         )
-        summaryParams.topMargin = Tokens.dp(context, Tokens.SPACE_1.toFloat())
-        summaryView.setLayoutParams(summaryParams)
-        if (summary != null && summary.length > 0) {
-            summaryView.setVisibility(VISIBLE)
-        } else {
-            summaryView.setVisibility(GONE)
-        }
-        text.addView(summaryView)
-        addView(text, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        textColumn.addView(
+            summaryView,
+            context.linearParams(
+                width = LayoutParams.WRAP_CONTENT,
+                topDp = Tokens.SPACE_1,
+            ),
+        )
+        summaryView.visibility = if (!summary.isNullOrEmpty()) VISIBLE else GONE
+        addView(textColumn, context.linearParams(width = 0, weight = 1f))
 
         val trailingView = trailing
         if (trailingView != null) {
-            val params = LinearLayout.LayoutParams(
-                LayoutParams.WRAP_CONTENT,
-                LayoutParams.WRAP_CONTENT,
+            addView(
+                trailingView,
+                context.linearParams(
+                    width = LayoutParams.WRAP_CONTENT,
+                    leftDp = Tokens.SPACE_4,
+                ),
             )
-            params.leftMargin = Tokens.dp(context, Tokens.SPACE_4.toFloat())
-            addView(trailingView, params)
             // The whole row is the target: a tap anywhere does what the control on the right does.
             // A row with its own action replaces this listener when it is built.
-            setClickable(true)
-            setFocusable(true)
-            setOnClickListener(object : View.OnClickListener {
-                override fun onClick(view: View?) {
-                    if (trailingView.isEnabled) trailingView.performClick()
-                }
-            })
+            isClickable = true
+            isFocusable = true
+            onClick {
+                if (trailingView.isEnabled) trailingView.performClick()
+            }
         }
     }
 
     /** Rebinds a recycled row without rebuilding its child views. */
     fun bind(titleText: String?, summaryText: String?) {
-        titleView.setText(titleText)
-        if (summaryText != null && summaryText.length > 0) {
-            summaryView.setText(summaryText)
-            summaryView.setVisibility(VISIBLE)
+        titleView.text = titleText
+        if (!summaryText.isNullOrEmpty()) {
+            summaryView.text = summaryText
+            summaryView.visibility = VISIBLE
         } else {
-            summaryView.setText("")
-            summaryView.setVisibility(GONE)
+            summaryView.text = ""
+            summaryView.visibility = GONE
         }
     }
 
     /** The row's own title, for the search index. */
-    fun title(): String = titleView.getText().toString()
+    fun title(): String = titleView.text.toString()
 
     /** The row's summary, or null when it has none. */
     fun summary(): String? {
         if (summaryView.visibility != VISIBLE) return null
-        return summaryView.getText().toString()
+        return summaryView.text.toString()
     }
 
     /**
@@ -122,7 +114,7 @@ class RowView(
         )
         val trailingView = trailing
         if (trailingView != null) {
-            trailingView.setEnabled(enabled)
+            trailingView.isEnabled = enabled
             if (trailingView is ViewGroup) {
                 setDeepEnabled(trailingView, enabled)
             }
@@ -134,8 +126,8 @@ class RowView(
      * into an ellipsis, so a long name leaves the trailing control its room.
      */
     fun capTitleWidth(fraction: Float) {
-        titleView.setMaxLines(1)
-        titleView.setEllipsize(TextUtils.TruncateAt.END)
+        titleView.maxLines = 1
+        titleView.ellipsize = TextUtils.TruncateAt.END
         addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
             override fun onLayoutChange(
                 v: View?,
@@ -160,32 +152,11 @@ class RowView(
         var index = 0
         while (index < group.childCount) {
             val child = group.getChildAt(index)
-            child.setEnabled(enabled)
+            child.isEnabled = enabled
             if (child is ViewGroup) {
                 setDeepEnabled(child, enabled)
             }
             index++
         }
-    }
-
-    private fun line(
-        context: Context,
-        text: String?,
-        sizeSp: Float,
-        color: Int,
-        bold: Boolean,
-    ): TextView {
-        val view = TextView(context)
-        view.setText(text)
-        view.setTextSize(sizeSp)
-        view.setTextColor(color)
-        view.setTypeface(Fonts.face(bold))
-        return view
-    }
-
-    private fun ripple(): Drawable {
-        val content = ColorDrawable(Tokens.SURFACE)
-        val mask = ColorDrawable(-1)
-        return RippleDrawable(ColorStateList.valueOf(Tokens.SURFACE_PRESSED), content, mask)
     }
 }

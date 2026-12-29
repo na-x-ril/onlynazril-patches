@@ -1,17 +1,8 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.search
 
 import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.InsetDrawable
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.AbsListView
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -19,8 +10,13 @@ import android.widget.ListView
 import app.onlynazril.extension.tiktok.ui.components.PageHeader
 import app.onlynazril.extension.tiktok.ui.components.TextField
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
+import app.onlynazril.extension.tiktok.ui.support.configureList
+import app.onlynazril.extension.tiktok.ui.support.linearParams
+import app.onlynazril.extension.tiktok.ui.support.onTextChanged
 import app.onlynazril.extension.tiktok.ui.support.restorePendingListScroll
+import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
 
 /**
  * Renders [SearchUiState] into the fixed header and recycled result list. It forwards queries
@@ -38,14 +34,14 @@ internal class SearchPageView(
     private var renderedQuery: String? = null
 
     init {
-        configureList()
+        list.configureList(context, adapter)
     }
 
     private fun buildHeader(
         header: LinearLayout,
         queryListener: SearchQueryListener,
     ): EditText {
-        header.setPadding(0, 0, 0, Tokens.dp(context, Tokens.SPACE_1))
+        header.setPaddingDp(0, 0, 0, Tokens.SPACE_1)
         header.addView(
             PageHeader.create(
                 context,
@@ -58,80 +54,43 @@ internal class SearchPageView(
             .horizontalPaddingDp(Tokens.SPACE_4)
             .alignStart()
             .build()
-        val fieldParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            Tokens.dp(context, 44),
-        )
-        fieldParams.setMargins(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_2),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-        )
-        header.addView(field, fieldParams)
-        field.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-
-            override fun afterTextChanged(s: Editable?) {
-                queryListener.onQueryChanged(if (s == null) "" else s.toString())
-            }
-        })
-        return field
-    }
-
-    private fun configureList() {
-        val divider = InsetDrawable(
-            ColorDrawable(Tokens.HAIRLINE),
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-            Tokens.dp(context, Tokens.SPACE_4),
-            0,
-        )
-        list.setDivider(divider)
-        list.setDividerHeight(Math.max(1, Tokens.dp(context, 0.5f)))
-        list.setSelector(ColorDrawable(Color.TRANSPARENT))
-        list.setBackgroundColor(Tokens.BACKGROUND)
-        list.setVerticalScrollBarEnabled(false)
-        val footer = View(context)
-        footer.setLayoutParams(
-            AbsListView.LayoutParams(
-                AbsListView.LayoutParams.MATCH_PARENT,
-                Tokens.dp(context, Tokens.SPACE_8),
+        header.addView(
+            field,
+            context.linearParams(
+                height = context.dp(44),
+                leftDp = Tokens.SPACE_4,
+                topDp = Tokens.SPACE_2,
+                rightDp = Tokens.SPACE_4,
+                bottomDp = Tokens.SPACE_1,
             ),
         )
-        list.addFooterView(footer, null, false)
-        list.setAdapter(adapter)
-    }
-
-    fun focusField() {
-        searchField.post(object : Runnable {
-            override fun run() {
-                searchField.requestFocus()
-                val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE)
-                    as? InputMethodManager
-                if (keyboard != null) keyboard.showSoftInput(searchField, 0)
-            }
-        })
-    }
-
-    /** Consumes a pending list scroll saved before the search page was covered. */
-    fun restoreScroll() {
-        restorePendingListScroll(list)
-    }
-
-    override fun render(state: SearchUiState) {
-        if (state.phase != SEARCH_PHASE_RESULTS) {
-            renderedQuery = null
-            adapter.showNote(state.phase, state.message)
-            return
-        }
-        adapter.showResults(state.results)
-        val restored = restorePendingListScroll(list)
-        val previousQuery = renderedQuery
-        val queryChanged = previousQuery == null || !previousQuery.equals(state.query)
-        renderedQuery = state.query
-        if (!restored && queryChanged) list.setSelection(0)
+        field.onTextChanged { query ->
+            queryListener.onQueryChanged(query) }
+    return field
+}
+fun focusField() {
+    searchField.post {
+        searchField.requestFocus()
+        val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE)
+            as? InputMethodManager
+        keyboard?.showSoftInput(searchField, 0)
     }
 }
+/** Consumes a pending list scroll saved before the search page was covered. */
+fun restoreScroll() {
+    restorePendingListScroll(list)
+}
+override fun render(state: SearchUiState) {
+    if (state.phase != SEARCH_PHASE_RESULTS) {
+        renderedQuery = null
+        adapter.showNote(state.phase, state.message)
+        return
+    }
+    adapter.showResults(state.results)
+    val restored = restorePendingListScroll(list)
+    val previousQuery = renderedQuery
+    val queryChanged = previousQuery == null || previousQuery != state.query
+    renderedQuery = state.query
+    if (!restored && queryChanged) list.setSelection(0)
+}
+        }

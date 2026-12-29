@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.navigation
 
 import android.content.Context
@@ -86,9 +84,8 @@ internal abstract class NavHost(context: Context) : FrameLayout(context) {
             false,
             pageDistance(),
             pageAnimationMs,
-            object : Runnable {
-                override fun run() {
-                    if (disposed) return
+            {
+                    if (disposed) return@slide
                     host.removeView(outgoing)
                     outgoing.translationX = 0f
                     currentView = target.page.root
@@ -98,8 +95,7 @@ internal abstract class NavHost(context: Context) : FrameLayout(context) {
                     val resumed = target.onResumed
                     if (resumed != null) resumed.run()
                     runPending()
-                }
-            },
+                },
         )
         return true
     }
@@ -144,17 +140,15 @@ internal abstract class NavHost(context: Context) : FrameLayout(context) {
             forward,
             pageDistance(),
             pageAnimationMs,
-            object : Runnable {
-                override fun run() {
-                    if (disposed) return
+            {
+                    if (disposed) return@slide
                     host.removeView(outgoing)
                     outgoing.translationX = 0f
                     currentView = incoming
                     transitioning = false
                     activateNewEntry(entry)
                     runPending()
-                }
-            },
+                },
         )
         return true
     }

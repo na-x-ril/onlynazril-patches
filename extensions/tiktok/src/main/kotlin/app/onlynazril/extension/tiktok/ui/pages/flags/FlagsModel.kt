@@ -1,28 +1,20 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.flags
 
-import java.util.ArrayList
-import java.util.Collections
-import java.util.Comparator
-import java.util.HashMap
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-
-import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
-import app.onlynazril.extension.tiktok.ui.support.compareIgnoreCaseText
-import app.onlynazril.extension.tiktok.ui.support.compareRanked
-import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
 import app.onlynazril.extension.tiktok.settings.overrides as overrideFlags
 import app.onlynazril.extension.tiktok.settings.seen as seenFlags
 import app.onlynazril.extension.tiktok.settings.split as splitFlag
+import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
+import app.onlynazril.extension.tiktok.ui.support.compareRanked
+
+import java.util.Comparator
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 internal val FLAG_WORKER: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
     val thread = Thread(runnable, "tiktokhandle-flag-search")
     thread.isDaemon = true
     thread
 }
-
 
 private fun flagSummary(type: String, appValue: String, override: String?): String {
     return FlagDialog.typeName(type) + " \u00b7 default " +
@@ -42,9 +34,7 @@ internal class FlagEntry(
 
     /** Returns this entry when the override is unchanged, else a new immutable entry. */
     fun withOverride(value: String?): FlagEntry {
-        val current = override
-        if (current === value) return this
-        if (current != null && value != null && current.equals(value)) return this
+        if (override == value) return this
         return FlagEntry(key, type, appValue, value)
     }
 
@@ -60,7 +50,7 @@ internal class FlagEntry(
     fun lowerKey(): String {
         var value = loweredKey
         if (value == null) {
-            value = lowerAsciiText(key)
+            value = key.lowercase()
             loweredKey = value
         }
         return value
@@ -69,7 +59,7 @@ internal class FlagEntry(
     fun lowerSummary(): String {
         var value = loweredSummary
         if (value == null) {
-            value = lowerAsciiText(summary())
+            value = summary().lowercase()
             loweredSummary = value
         }
         return value
@@ -83,12 +73,12 @@ private class ScoredFlagEntry(
     val overridden: Boolean,
 )
 
-private val FLAG_ENTRY_ORDER: Comparator<FlagEntry> = object : Comparator<FlagEntry> {
-    override fun compare(left: FlagEntry, right: FlagEntry): Int {
-        val leftSet = left.override != null
-        val rightSet = right.override != null
-        if (leftSet != rightSet) return if (leftSet) -1 else 1
-        return compareIgnoreCaseText(left.key, right.key)
+private val FLAG_ENTRY_ORDER = Comparator<FlagEntry> { left, right ->
+    val leftSet = left.override != null
+    val rightSet = right.override != null
+    when {
+        leftSet != rightSet -> if (leftSet) -1 else 1
+        else -> left.key.compareTo(right.key, ignoreCase = true)
     }
 }
 
@@ -102,7 +92,7 @@ internal fun buildFlagIndex(): FlagIndex {
         val override = overrides.get(item.key)
         entries.add(FlagEntry(item.key, parts[0], parts[1], override))
     }
-    Collections.sort(entries, FLAG_ENTRY_ORDER)
+    entries.sortWith(FLAG_ENTRY_ORDER)
     val byType = HashMap<String, ArrayList<FlagEntry>>()
     byType[""] = entries
     var entryIndex = 0
@@ -125,7 +115,7 @@ internal class FlagIndex(
 )
 
 internal fun sortedInsert(entries: ArrayList<FlagEntry>, entry: FlagEntry) {
-    val found = Collections.binarySearch(entries, entry, FLAG_ENTRY_ORDER)
+    val found = entries.binarySearch(entry, FLAG_ENTRY_ORDER)
     val index = if (found < 0) -found - 1 else found
     entries.add(index, entry)
 }
@@ -140,7 +130,7 @@ internal fun replaceSortedEntry(
     var index = 0
     while (index < entries.size) {
         val item = entries.get(index)
-        if (!item.key.equals(previous.key)) copy.add(item)
+        if (item.key != previous.key) copy.add(item)
         index++
     }
     sortedInsert(copy, updated)
@@ -157,7 +147,7 @@ internal fun replaceMatchEntry(
     var index = 0
     while (index < matches.size) {
         val item = matches.get(index)
-        copy.add(if (item.key.equals(key)) updated else item)
+        copy.add(if (item.key == key) updated else item)
         index++
     }
     return copy
@@ -165,7 +155,7 @@ internal fun replaceMatchEntry(
 
 private fun flagTypeMatches(wanted: String, actual: String): Boolean {
     if (wanted.length == 0) return true
-    return wanted.equals(actual)
+    return wanted == actual
 }
 
 internal fun computeFlagMatches(
@@ -205,14 +195,13 @@ internal fun computeFlagMatches(
         index++
     }
     if (!isCurrent.matches(generation)) return null
-    Collections.sort(ranked, object : Comparator<ScoredFlagEntry> {
-        override fun compare(left: ScoredFlagEntry, right: ScoredFlagEntry): Int {
-            if (left.overridden != right.overridden) {
-                return if (left.overridden) -1 else 1
-            }
-            return compareRanked(left.score, left.order, right.score, right.order)
+    ranked.sortWith { left, right ->
+        if (left.overridden != right.overridden) {
+            if (left.overridden) -1 else 1
+        } else {
+            compareRanked(left.score, left.order, right.score, right.order)
         }
-    })
+    }
     index = 0
     while (index < ranked.size) {
         matches.add(ranked.get(index).entry)

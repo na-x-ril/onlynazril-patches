@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.animation.Animator
@@ -38,13 +36,11 @@ object Shimmer {
             val animator = ValueAnimator.ofFloat(0f, 1f)
             animator.setDuration(DURATION_MS)
             animator.setInterpolator(LinearInterpolator())
-            animator.addUpdateListener(object : ValueAnimator.AnimatorUpdateListener {
-                override fun onAnimationUpdate(animation: ValueAnimator) {
-                    val value = animation.animatedValue
-                    if (value is Float) band.progress = value
-                    view.invalidate()
-                }
-            })
+            animator.addUpdateListener { animation ->
+                val value = animation.animatedValue
+                if (value is Float) band.progress = value
+                view.invalidate()
+            }
             animator.addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     view.setForeground(null)

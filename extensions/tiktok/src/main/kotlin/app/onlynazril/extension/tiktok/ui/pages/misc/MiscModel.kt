@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.misc
 
 import app.onlynazril.extension.tiktok.settings.HoldTweaksSettings

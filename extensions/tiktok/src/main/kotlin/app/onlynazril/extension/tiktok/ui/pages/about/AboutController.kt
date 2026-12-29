@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.about
 
 import android.content.ClipData
@@ -12,7 +10,6 @@ import app.onlynazril.extension.tiktok.internal.RestartPrompt
 import app.onlynazril.extension.tiktok.playback.ResumePlayback
 import app.onlynazril.extension.tiktok.settings.DebugSettings
 import app.onlynazril.extension.tiktok.ui.pages.support.StateController
-import app.onlynazril.extension.tiktok.ui.support.replaceChar
 
 internal interface AboutEvents {
     fun onVerboseChanged(checked: Boolean)
@@ -40,7 +37,7 @@ internal class AboutController(context: Context) :
     override fun onDiagnosticsClicked() {
         if (closing) return
         val report = readState().diagnostics
-        Debug.print("state: " + replaceChar(report, '\n', ' '))
+        Debug.print("state: " + report.replace('\n', ' '))
         copy(report)
     }
 

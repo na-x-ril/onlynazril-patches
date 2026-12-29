@@ -1,10 +1,9 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 import android.widget.LinearLayout
 
+import app.onlynazril.extension.tiktok.ui.support.linearParams
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /** Compact selectable pill used by filter rows. */
@@ -12,7 +11,7 @@ internal object PillChip {
     fun create(
         context: Context,
         label: String,
-        onSelected: Runnable,
+        onSelected: () -> Unit,
     ): ActionView {
         return ActionView(
             context,
@@ -24,11 +23,9 @@ internal object PillChip {
     }
 
     fun rowParams(context: Context): LinearLayout.LayoutParams {
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
+        return context.linearParams(
+            width = LinearLayout.LayoutParams.WRAP_CONTENT,
+            rightDp = Tokens.SPACE_2,
         )
-        params.rightMargin = Tokens.dp(context, Tokens.SPACE_2)
-        return params
     }
 }

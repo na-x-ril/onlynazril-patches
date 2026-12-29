@@ -1,12 +1,13 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.view.View
+
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.dpFloat
 
 /**
  * The magnifier in the app bar.
@@ -25,7 +26,7 @@ class SearchIconView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = Tokens.dp(context, SIZE_DP)
+        val size = context.dp(SIZE_DP)
         setMeasuredDimension(
             resolveSize(size, widthMeasureSpec),
             resolveSize(size, heightMeasureSpec),
@@ -34,7 +35,7 @@ class SearchIconView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         paint.setColor(if (isEnabled) Tokens.TEXT_PRIMARY else Tokens.TEXT_DISABLED)
-        paint.setStrokeWidth(Tokens.dpFloat(context, STROKE_DP))
+        paint.setStrokeWidth(context.dpFloat(STROKE_DP))
         val scale = Math.min(width, height) / VIEWPORT
         canvas.drawCircle(CENTER_X * scale, CENTER_Y * scale, RADIUS * scale, paint)
         canvas.drawLine(

@@ -1,21 +1,17 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.search
 
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 
-import java.util.LinkedHashMap
+import app.onlynazril.extension.tiktok.internal.Debug
+import app.onlynazril.extension.tiktok.settings.list as fontNames
+import app.onlynazril.extension.tiktok.ui.pages.support.StateController
+import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
+
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-
-import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.ui.pages.support.StateController
-import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
-import app.onlynazril.extension.tiktok.ui.support.trimText
-import app.onlynazril.extension.tiktok.settings.list as fontNames
 
 private const val SEARCH_DEBOUNCE_MS = 200L
 private const val SEARCH_CACHE_MAX = 32
@@ -26,7 +22,7 @@ private val SEARCH_WORKER: ExecutorService = Executors.newSingleThreadExecutor {
     thread
 }
 
-internal interface SearchQueryListener {
+internal fun interface SearchQueryListener {
     fun onQueryChanged(query: String)
 }
 
@@ -110,8 +106,7 @@ internal class SearchController(context: Context) :
 
     private fun loadIndex() {
         if (closing || index != null || indexTask != null) return
-        val task = SEARCH_WORKER.submit(object : Runnable {
-            override fun run() {
+        val task = SEARCH_WORKER.submit(Runnable {
                 var built: List<SearchEntry>? = null
                 try {
                     built = buildSearchIndex(fontNames(context))
@@ -119,16 +114,13 @@ internal class SearchController(context: Context) :
                     Debug.print("search: index failed: " + t)
                 }
                 val ready = built
-                handler.post(object : Runnable {
-                    override fun run() {
-                        if (closing) return
+                handler.post({
+                        if (closing) return@post
                         indexTask = null
                         installIndex(ready)
                         onIndexReady()
-                    }
-                })
-            }
-        })
+                    })
+            })
         indexTask = task
     }
 
@@ -172,13 +164,11 @@ internal class SearchController(context: Context) :
             submitSearch(query, token)
             return
         }
-        val job = object : Runnable {
-            override fun run() {
+        val job = Runnable {
                 pendingSearch = null
-                if (closing || !generation.matches(token)) return
+                if (closing || !generation.matches(token)) return@Runnable
                 submitSearch(query, token)
             }
-        }
         pendingSearch = job
         handler.postDelayed(job, delayMs)
     }
@@ -189,8 +179,7 @@ internal class SearchController(context: Context) :
             render(searchLoadingState(query))
             return
         }
-        val task = SEARCH_WORKER.submit(object : Runnable {
-            override fun run() {
+        val task = SEARCH_WORKER.submit(Runnable {
                 var matches: List<SearchEntry>? = null
                 try {
                     matches = computeSearchResults(
@@ -204,24 +193,21 @@ internal class SearchController(context: Context) :
                     Debug.print("search: search failed: " + t)
                 }
                 val found = matches
-                if (found == null) return
-                handler.post(object : Runnable {
-                    override fun run() {
-                        if (closing || !generation.matches(token)) return
+                if (found == null) return@Runnable
+                handler.post({
+                        if (closing || !generation.matches(token)) return@post
                         searchTask = null
                         rememberSearch(FuzzySearch.normalizeQuery(query), found)
                         applyResults(query, found)
-                    }
-                })
-            }
-        })
+                    })
+            })
         searchTask = task
     }
 
     private fun applyResults(query: String, results: List<SearchEntry>) {
         if (closing) return
         if (results.isEmpty()) {
-            render(searchEmptyState(query, "No setting matches \"" + trimText(query) + "\"."))
+            render(searchEmptyState(query, "No setting matches \"" + query.trim { it <= ' ' } + "\"."))
             return
         }
         render(searchResultsState(query, results))

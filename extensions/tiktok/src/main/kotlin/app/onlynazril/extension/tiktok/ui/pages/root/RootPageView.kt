@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.root
 
 import android.content.Context
@@ -13,9 +11,11 @@ import app.onlynazril.extension.tiktok.ui.components.SettingRow
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.support.Category
 import app.onlynazril.extension.tiktok.ui.support.CategoryInfo
+import app.onlynazril.extension.tiktok.ui.support.linearParams
+import app.onlynazril.extension.tiktok.ui.support.onClick
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
-internal interface RootListener {
+internal fun interface RootListener {
     fun openCategory(category: CategoryInfo)
 }
 
@@ -24,7 +24,7 @@ private class RowBinding(val row: RowView, val title: String) {
 
     fun bind(summary: String) {
         val previous = boundSummary
-        if (previous != null && previous.equals(summary)) return
+        if (previous != null && previous == summary) return
         row.bind(title, summary)
         boundSummary = summary
     }
@@ -47,12 +47,7 @@ internal class RootPageView(
         content.addView(
             PageHeader.create(context, "Choose a group. Every change is saved as you make it."),
         )
-        val firstParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        )
-        firstParams.topMargin = Tokens.dp(context, Tokens.SPACE_3)
-        content.addView(feed.row, firstParams)
+        content.addView(feed.row, context.linearParams(topDp = Tokens.SPACE_3))
         addDividerAnd(contentRow.row)
         addDividerAnd(privacy.row)
         addDividerAnd(download.row)
@@ -73,11 +68,7 @@ internal class RootPageView(
             category.summary,
             ChevronView(context),
         )
-        row.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                listener.openCategory(category)
-            }
-        })
+        row.onClick { listener.openCategory(category) }
         return RowBinding(row, category.title)
     }
 

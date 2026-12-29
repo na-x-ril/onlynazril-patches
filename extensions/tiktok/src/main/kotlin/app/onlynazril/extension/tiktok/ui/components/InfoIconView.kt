@@ -1,13 +1,14 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.view.View
+
 import app.onlynazril.extension.tiktok.ui.theme.Fonts
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.dpFloat
 
 /**
  * The information mark in the app bar: an "i" inside a circle.
@@ -24,7 +25,7 @@ class InfoIconView(context: Context) : View(context) {
 
     init {
         stroke.setStyle(Paint.Style.STROKE)
-        stroke.setStrokeWidth(Tokens.dpFloat(context, STROKE_DP))
+        stroke.setStrokeWidth(context.dpFloat(STROKE_DP))
         glyph.setStyle(Paint.Style.FILL)
         glyph.setTextAlign(Paint.Align.CENTER)
         glyph.setTypeface(Fonts.face(true))
@@ -32,7 +33,7 @@ class InfoIconView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = Tokens.dp(context, SIZE_DP)
+        val size = context.dp(SIZE_DP)
         setMeasuredDimension(
             resolveSize(size, widthMeasureSpec),
             resolveSize(size, heightMeasureSpec),

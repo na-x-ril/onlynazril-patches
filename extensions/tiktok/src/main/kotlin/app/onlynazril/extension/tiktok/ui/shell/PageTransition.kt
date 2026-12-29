@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.shell
 
 import android.animation.Animator
@@ -72,14 +70,13 @@ internal object PageTransition {
         val animator = ValueAnimator.ofFloat(0f, 1f)
         animator.setDuration(durationMs.toLong())
         animator.setInterpolator(PAGE_EASE)
-        animator.addUpdateListener(object : ValueAnimator.AnimatorUpdateListener {
-            override fun onAnimationUpdate(animation: ValueAnimator) {
-                val value = animation.animatedValue
-                if (value !is Float) return
+        animator.addUpdateListener { animation ->
+            val value = animation.animatedValue
+            if (value is Float) {
                 outgoing.translationX = outgoingEnd * value
                 incoming.translationX = incomingStart + (0f - incomingStart) * value
             }
-        })
+        }
         animator.addListener(object : AnimatorListenerAdapter() {
             private var cancelled = false
 

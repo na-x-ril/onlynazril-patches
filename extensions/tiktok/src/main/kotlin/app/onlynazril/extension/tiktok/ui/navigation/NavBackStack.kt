@@ -1,8 +1,4 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.navigation
-
-import java.util.ArrayList
 
 /**
  * Pure ordered page stack. Entries are stored by reference, so identity comes from the live

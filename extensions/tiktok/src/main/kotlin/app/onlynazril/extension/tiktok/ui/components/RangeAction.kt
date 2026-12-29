@@ -1,10 +1,7 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
 
-import java.lang.Long as JavaLong
 import app.onlynazril.extension.tiktok.ui.dialogs.RangeDialog
 
 /**
@@ -16,7 +13,7 @@ import app.onlynazril.extension.tiktok.ui.dialogs.RangeDialog
  * last saved; a control keeping its own copy could disagree with what the filter reads.
  */
 object RangeAction {
-    interface OnRangeChangeListener {
+    fun interface OnRangeChangeListener {
         fun onRangeChanged(min: Long, max: Long)
     }
 
@@ -30,26 +27,14 @@ object RangeAction {
     ): ActionView {
         val current = longArrayOf(min, max)
         val button = arrayOfNulls<ActionView>(1)
-        val action = object : Runnable {
-            override fun run() {
-                RangeDialog.show(
-                    context,
-                    title,
-                    current[0],
-                    current[1],
-                    object : RangeDialog.OnRangeChangeListener {
-                        override fun onRangeChanged(newMin: Long, newMax: Long) {
-                            current[0] = newMin
-                            current[1] = newMax
-                            val target = button[0]
-                            if (target != null) target.setText(label(newMin, newMax))
-                            save.onRangeChanged(newMin, newMax)
-                        }
-                    },
-                )
+        val view = ActionView(context, label(min, max)) {
+            RangeDialog.show(context, title, current[0], current[1]) { newMin, newMax ->
+                current[0] = newMin
+                current[1] = newMax
+                button[0]?.text = label(newMin, newMax)
+                save.onRangeChanged(newMin, newMax)
             }
         }
-        val view = ActionView(context, label(min, max), action)
         button[0] = view
         return view
     }
@@ -57,6 +42,6 @@ object RangeAction {
     /** "off" for the whole range, else the bounds, with an open maximum written as infinity. */
     private fun label(min: Long, max: Long): String {
         if (min == 0L && max == Long.MAX_VALUE) return "off"
-        return min.toString() + " \u2013 " + (if (max == Long.MAX_VALUE) "\u221e" else JavaLong.toString(max))
+        return "$min \u2013 ${if (max == Long.MAX_VALUE) "\u221e" else max.toString()}"
     }
 }

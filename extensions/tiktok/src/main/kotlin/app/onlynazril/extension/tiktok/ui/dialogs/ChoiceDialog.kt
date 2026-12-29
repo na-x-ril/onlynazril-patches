@@ -1,30 +1,27 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.dialogs
 
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
-import android.view.Window
-import android.view.WindowManager
 import android.widget.LinearLayout
-import android.widget.TextView
 
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.ui.components.ActionView
 import app.onlynazril.extension.tiktok.ui.components.CHECK_SIZE_DP
 import app.onlynazril.extension.tiktok.ui.components.CheckView
-import app.onlynazril.extension.tiktok.ui.support.dismissAction
-import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.support.horizontalLayout
+import app.onlynazril.extension.tiktok.ui.support.linearParams
+import app.onlynazril.extension.tiktok.ui.support.onClick
+import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
+import app.onlynazril.extension.tiktok.ui.support.textView
+import app.onlynazril.extension.tiktok.ui.support.verticalLayout
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.rippleShape
 
 /**
  * The dialog behind a choice row: one button per option, the current one marked, and Cancel.
@@ -34,7 +31,7 @@ import app.onlynazril.extension.tiktok.ui.theme.Tokens
  * all three.
  */
 object ChoiceDialog {
-    interface OnChoiceListener {
+    fun interface OnChoiceListener {
         fun onChoice(index: Int)
     }
 
@@ -65,27 +62,11 @@ object ChoiceDialog {
         val activity = Activities.of(context)
         if (activity == null || activity.isFinishing) return
 
-        val dialog = Dialog(activity)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val dialog = DialogKit.create(activity)
         dialog.setContentView(
             panel(activity, dialog, title, hintText, labels, details, selected, save),
         )
-
-        val window = dialog.getWindow()
-        if (window != null) {
-            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            val attributes = window.getAttributes()
-            attributes.dimAmount = 0.6f
-            window.setAttributes(attributes)
-            val width = Math.min(
-                Tokens.dp(activity, Tokens.PANEL_WIDTH_DP),
-                (activity.getResources().getDisplayMetrics().widthPixels
-                    * Tokens.PANEL_WIDTH_FRACTION).toInt(),
-            )
-            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
-        }
-        dialog.show()
+        DialogKit.show(dialog, activity)
     }
 
     private fun panel(
@@ -98,158 +79,96 @@ object ChoiceDialog {
         selected: Int,
         save: OnChoiceListener,
     ): View {
-        val column = LinearLayout(activity)
-        column.setOrientation(LinearLayout.VERTICAL)
-        column.setBackground(panelBackground(activity))
-        column.setPadding(
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+        val column = DialogKit.column(activity)
+
+        column.addView(
+            activity.textView(
+                text = title,
+                sizeSp = Tokens.PANEL_TITLE_SP,
+                bold = true,
+                gravity = Gravity.CENTER,
+            ),
         )
 
-        val heading = TextView(activity)
-        heading.setText(title)
-        heading.setTextSize(Tokens.PANEL_TITLE_SP)
-        heading.setTypeface(Fonts.face(true))
-        heading.setTextColor(Tokens.TEXT_PRIMARY)
-        heading.setGravity(Gravity.CENTER)
-        column.addView(heading)
-
-        if (hintText != null && hintText.length > 0) {
-            val hint = TextView(activity)
-            hint.setText(hintText)
-            hint.setTextSize(Tokens.SUBTITLE_SP)
-            hint.setTextColor(Tokens.TEXT_SECONDARY)
-            hint.setTypeface(Fonts.face(false))
-            hint.setGravity(Gravity.CENTER)
-            val hintParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
+        if (!hintText.isNullOrEmpty()) {
+            column.addView(
+                activity.textView(
+                    text = hintText,
+                    sizeSp = Tokens.SUBTITLE_SP,
+                    color = Tokens.TEXT_SECONDARY,
+                    gravity = Gravity.CENTER,
+                ),
+                activity.linearParams(
+                    topDp = Tokens.SPACE_2,
+                    bottomDp = Tokens.SPACE_4,
+                ),
             )
-            hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_2)
-            hintParams.bottomMargin = Tokens.dp(activity, Tokens.SPACE_4)
-            hint.setLayoutParams(hintParams)
-            column.addView(hint)
         }
 
         var i = 0
         while (i < labels.size) {
             val index = i
-            val option = LinearLayout(activity)
-            option.setOrientation(LinearLayout.HORIZONTAL)
-            option.setGravity(Gravity.CENTER_VERTICAL)
-            option.setPadding(
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_2),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_2),
-            )
+            val option = activity.horizontalLayout(Gravity.CENTER_VERTICAL)
+            option.setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_2)
             option.setBackground(optionBackground(activity, i == selected))
-            option.setClickable(true)
-            option.setFocusable(true)
-            option.setContentDescription(labels[i])
-            option.setOnClickListener(object : View.OnClickListener {
-                override fun onClick(view: View?) {
-                    save.onChoice(index)
-                    dialog.dismiss()
-                }
-            })
+            option.isClickable = true
+            option.isFocusable = true
+            option.contentDescription = labels[i]
+            option.onClick {
+                save.onChoice(index)
+                dialog.dismiss()
+            }
 
             val mark: View
             if (i == selected) {
                 mark = CheckView(activity)
             } else {
                 mark = View(activity)
-                mark.setVisibility(View.INVISIBLE)
+                mark.visibility = View.INVISIBLE
             }
-            val markSize = Tokens.dp(activity, CHECK_SIZE_DP)
-            val markParams = LinearLayout.LayoutParams(markSize, markSize)
-            markParams.rightMargin = Tokens.dp(activity, Tokens.SPACE_2)
-            option.addView(mark, markParams)
+            val markSize = activity.dp(CHECK_SIZE_DP)
+            option.addView(
+                mark,
+                LinearLayout.LayoutParams(markSize, markSize).apply {
+                    rightMargin = activity.dp(Tokens.SPACE_2)
+                },
+            )
 
-            val label = TextView(activity)
-            label.setText(labels[i])
-            label.setTextSize(Tokens.ACTION_SP)
-            label.setTextColor(if (i == selected) Tokens.ACCENT else Tokens.TEXT_PRIMARY)
-            label.setTypeface(Fonts.face(false))
+            val label = activity.textView(
+                text = labels[i],
+                color = if (i == selected) Tokens.ACCENT else Tokens.TEXT_PRIMARY,
+            )
 
             val detail = if (details != null && i < details.size) details[i] else null
-            if (detail == null || detail.length == 0) {
-                option.addView(
-                    label,
-                    LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        1f,
-                    ),
-                )
+            if (detail.isNullOrEmpty()) {
+                option.addView(label, activity.linearParams(width = 0, weight = 1f))
             } else {
-                val textColumn = LinearLayout(activity)
-                textColumn.setOrientation(LinearLayout.VERTICAL)
+                val textColumn = activity.verticalLayout()
+                textColumn.addView(label, activity.linearParams())
                 textColumn.addView(
-                    label,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    activity.textView(
+                        text = detail,
+                        sizeSp = Tokens.SUBTITLE_SP,
+                        color = Tokens.TEXT_SECONDARY,
                     ),
+                    activity.linearParams(),
                 )
-                val example = TextView(activity)
-                example.setText(detail)
-                example.setTextSize(Tokens.SUBTITLE_SP)
-                example.setTextColor(Tokens.TEXT_SECONDARY)
-                example.setTypeface(Fonts.face(false))
-                textColumn.addView(
-                    example,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                    ),
-                )
-                option.addView(
-                    textColumn,
-                    LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        1f,
-                    ),
-                )
+                option.addView(textColumn, activity.linearParams(width = 0, weight = 1f))
             }
 
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-            params.topMargin = Tokens.dp(activity, Tokens.SPACE_2)
-            column.addView(option, params)
+            column.addView(option, activity.linearParams(topDp = Tokens.SPACE_2))
             i++
         }
 
-        val fullRadius = Tokens.dp(activity, Tokens.ACTION_RADIUS_DP).toFloat()
         val cancel = ActionView(
             activity,
             "Cancel",
             Color.TRANSPARENT,
             Tokens.TEXT_DANGER,
-            dismissAction(dialog),
+            { dialog.dismiss() },
             true,
-        )
-        val cancelBg = GradientDrawable()
-        cancelBg.setColor(Color.TRANSPARENT)
-        cancelBg.setCornerRadius(fullRadius)
-        cancelBg.setStroke(Tokens.dp(activity, 1), Tokens.BORDER_DANGER)
-        val cancelMask = GradientDrawable()
-        cancelMask.setColor(Color.WHITE)
-        cancelMask.setCornerRadius(fullRadius)
-        cancel.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_ERROR), cancelBg, cancelMask),
-        )
-        val cancelParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        )
-        cancelParams.topMargin = Tokens.dp(activity, Tokens.SPACE_12)
-        column.addView(cancel, cancelParams)
+        ).apply { useDangerOutline() }
+        column.addView(cancel, activity.linearParams(topDp = Tokens.SPACE_12))
 
         return column
     }
@@ -262,28 +181,12 @@ object ChoiceDialog {
     private fun optionBackground(context: Context, selected: Boolean): Drawable {
         // The panel's radius: a choice row is a control inside the panel, and a capsule inside a
         // 24dp panel read as a different design.
-        val radius = Tokens.dp(context, Tokens.ACTION_RADIUS_DP).toFloat()
-        val shape = GradientDrawable()
-        shape.setShape(GradientDrawable.RECTANGLE)
-        shape.setCornerRadius(radius)
-        shape.setColor(if (selected) Tokens.CHOICE_SELECTED else Tokens.SURFACE)
-        shape.setStroke(
-            Tokens.dp(context, 1),
+        return rippleShape(
+            if (selected) Tokens.CHOICE_SELECTED else Tokens.SURFACE,
+            context.dp(Tokens.ACTION_RADIUS_DP).toFloat(),
+            Tokens.SURFACE_PRESSED,
+            context.dp(1),
             if (selected) Tokens.CHOICE_SELECTED_BORDER else Tokens.HAIRLINE,
         )
-        val mask = GradientDrawable()
-        mask.setShape(GradientDrawable.RECTANGLE)
-        mask.setCornerRadius(radius)
-        mask.setColor(Color.WHITE)
-        return RippleDrawable(ColorStateList.valueOf(Tokens.SURFACE_PRESSED), shape, mask)
-    }
-
-    private fun panelBackground(context: Context): Drawable {
-        val panel = GradientDrawable()
-        panel.setShape(GradientDrawable.RECTANGLE)
-        panel.setCornerRadius(Tokens.dp(context, Tokens.PANEL_RADIUS_DP).toFloat())
-        panel.setColor(Tokens.PANEL)
-        panel.setStroke(Tokens.dp(context, 1), Tokens.HAIRLINE)
-        return panel
     }
 }

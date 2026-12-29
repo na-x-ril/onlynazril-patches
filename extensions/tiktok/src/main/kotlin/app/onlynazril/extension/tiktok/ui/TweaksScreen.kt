@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui
 
 import android.content.Context
@@ -11,6 +9,7 @@ import android.widget.ScrollView
 
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.Debug
+import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
 import app.onlynazril.extension.tiktok.ui.components.PageHeader
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.Shimmer
@@ -29,7 +28,6 @@ import app.onlynazril.extension.tiktok.ui.pages.content.ContentPageView
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadController
 import app.onlynazril.extension.tiktok.ui.pages.download.DownloadPageView
 import app.onlynazril.extension.tiktok.ui.pages.feed.FeedController
-import app.onlynazril.extension.tiktok.ui.pages.feed.FeedHost
 import app.onlynazril.extension.tiktok.ui.pages.feed.FeedPageView
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageController
 import app.onlynazril.extension.tiktok.ui.pages.flags.FlagsPageView
@@ -39,12 +37,9 @@ import app.onlynazril.extension.tiktok.ui.pages.misc.MiscPageView
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyController
 import app.onlynazril.extension.tiktok.ui.pages.privacy.PrivacyPageView
 import app.onlynazril.extension.tiktok.ui.pages.root.RootController
-import app.onlynazril.extension.tiktok.ui.pages.root.RootListener
 import app.onlynazril.extension.tiktok.ui.pages.root.RootPageView
 import app.onlynazril.extension.tiktok.ui.pages.search.SearchController
-import app.onlynazril.extension.tiktok.ui.pages.search.SearchEntry
 import app.onlynazril.extension.tiktok.ui.pages.search.SearchPageView
-import app.onlynazril.extension.tiktok.ui.pages.search.SearchResultListener
 import app.onlynazril.extension.tiktok.ui.shell.Page
 import app.onlynazril.extension.tiktok.ui.shell.PageScaffold
 import app.onlynazril.extension.tiktok.ui.shell.PageSession
@@ -57,7 +52,7 @@ import app.onlynazril.extension.tiktok.ui.support.CATEGORY_PRIVACY
 import app.onlynazril.extension.tiktok.ui.support.Category
 import app.onlynazril.extension.tiktok.ui.support.CategoryInfo
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
-import app.onlynazril.extension.tiktok.settings.flushSeen as flushSeenFlags
+import app.onlynazril.extension.tiktok.ui.theme.dp
 
 /**
  * Tweaks screen: a root category list and one full page per category, all held by a typed
@@ -85,10 +80,8 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
         val view = RootPageView(
             context,
             page.content,
-            object : RootListener {
-                override fun openCategory(category: CategoryInfo) {
-                    navigate(CategoryRoute(category, null), true, false)
-                }
+            { category ->
+                navigate(CategoryRoute(category, null), true, false)
             },
         )
         controller.attach(view)
@@ -105,14 +98,8 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
         var started: Runnable? = null
         if (highlight != null) {
             val target = highlight
-            started = object : Runnable {
-                override fun run() {
-                    page.root.post(object : Runnable {
-                        override fun run() {
-                            reveal(page, target)
-                        }
-                    })
-                }
+            started = Runnable {
+                page.root.post { reveal(page, target) }
             }
         }
         return NavEntry(id, route, page, session, started, null)
@@ -129,27 +116,17 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
                 page.content,
                 list,
                 controller,
-                object : SearchResultListener {
-                    override fun onSearchResultClicked(entry: SearchEntry) {
-                        val category = categoryForTitle(entry.category)
-                        if (category != null) {
-                            navigate(CategoryRoute(category, entry.title), true, false)
-                        }
+                { entry ->
+                    val category = categoryForTitle(entry.category)
+                    if (category != null) {
+                        navigate(CategoryRoute(category, entry.title), true, false)
                     }
                 },
             )
             controller.attach(view)
             view.render(controller.snapshot())
-            val onStarted = object : Runnable {
-                override fun run() {
-                    view.focusField()
-                }
-            }
-            val onResumed = object : Runnable {
-                override fun run() {
-                    view.restoreScroll()
-                }
-            }
+            val onStarted = Runnable { view.focusField() }
+            val onResumed = Runnable { view.restoreScroll() }
             return NavEntry(id, route, page, controller, onStarted, onResumed)
         } catch (t: Throwable) {
             // A search screen that cannot be built must not take the app down with it.
@@ -190,7 +167,7 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
                 walk = if (parent is View) parent else null
             }
             val scroll = page.scroll as? ScrollView ?: return
-            scroll.smoothScrollTo(0, Math.max(0, top - Tokens.dp(context, Tokens.SPACE_12)))
+            scroll.smoothScrollTo(0, Math.max(0, top - context.dp(Tokens.SPACE_12)))
             Shimmer.play(row)
         } catch (t: Throwable) {
             Debug.print("search: could not reveal '" + title + "': " + t)
@@ -201,7 +178,7 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
         var index = 0
         while (index < group.getChildCount()) {
             val child = group.getChildAt(index)
-            if (child is RowView && title.equals(child.title())) {
+            if (child is RowView && title == child.title()) {
                 return child
             }
             if (child is ViewGroup) {
@@ -239,12 +216,12 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
     }
 
     private fun categoryForTitle(title: String): CategoryInfo? {
-        if (CATEGORY_FEED.equals(title)) return Category.FEED
-        if (CATEGORY_CONTENT.equals(title)) return Category.CONTENT
-        if (CATEGORY_PRIVACY.equals(title)) return Category.PRIVACY
-        if (CATEGORY_DOWNLOAD.equals(title)) return Category.DOWNLOAD
-        if (CATEGORY_MISC.equals(title)) return Category.MISC
-        if (CATEGORY_ABOUT.equals(title)) return Category.ABOUT
+        if (CATEGORY_FEED == title) return Category.FEED
+        if (CATEGORY_CONTENT == title) return Category.CONTENT
+        if (CATEGORY_PRIVACY == title) return Category.PRIVACY
+        if (CATEGORY_DOWNLOAD == title) return Category.DOWNLOAD
+        if (CATEGORY_MISC == title) return Category.MISC
+        if (CATEGORY_ABOUT == title) return Category.ABOUT
         return null
     }
 
@@ -291,37 +268,16 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
             titleText,
             root,
             search,
-            object : Runnable {
-                override fun run() {
-                    if (root) {
-                        finishScreen()
-                    } else {
-                        popBack()
-                    }
-                }
+            {
+                if (root) finishScreen() else popBack()
             },
-            object : Runnable {
-                override fun run() {
-                    showDisclaimer()
-                }
-            },
-            object : Runnable {
-                override fun run() {
-                    showSearch()
-                }
-            },
+            { showDisclaimer() },
+            { showSearch() },
         )
     }
 
     private fun buildFeedPage(content: LinearLayout): FeedController {
-        val controller = FeedController(
-            context,
-            object : FeedHost {
-                override fun showFeedFilterInfo() {
-                    showDisclaimer()
-                }
-            },
-        )
+        val controller = FeedController(context) { showDisclaimer() }
         val view = FeedPageView(context, content)
         view.build(controller, controller.snapshot())
         controller.attach(view)

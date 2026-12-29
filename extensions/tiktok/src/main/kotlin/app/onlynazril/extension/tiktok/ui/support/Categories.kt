@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.support
 
 /** Category titles shared by the root page and the settings search index. */
@@ -18,7 +16,7 @@ internal const val CATEGORY_ID_MISC = "misc"
 internal const val CATEGORY_ID_ABOUT = "about"
 
 /** Stable id for routing, with a display title that may change without breaking keys. */
-internal class CategoryInfo(val id: String, val title: String, val summary: String)
+internal data class CategoryInfo(val id: String, val title: String, val summary: String)
 
 internal object Category {
     @JvmField val FEED = CategoryInfo(

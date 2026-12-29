@@ -1,9 +1,6 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.feed
 
 import android.content.Context
-import android.view.View
 import android.widget.LinearLayout
 
 import app.onlynazril.extension.tiktok.settings.PostDateFormat
@@ -14,12 +11,10 @@ import app.onlynazril.extension.tiktok.ui.components.RangeAction
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
-import app.onlynazril.extension.tiktok.ui.components.ToggleView
 import app.onlynazril.extension.tiktok.ui.pages.support.RowEnabledSlot
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.pages.support.ToggleSlot
 import app.onlynazril.extension.tiktok.ui.pages.support.VisibilitySlot
-import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /** Renders [FeedUiState] into the Feed page rows; it never reads settings or runs actions. */
 internal class FeedPageView(
@@ -70,28 +65,11 @@ internal class FeedPageView(
         buildOtherToggles()
     }
 
-    private interface ToggleAction {
-        fun onCheckedChanged(checked: Boolean)
-    }
-
-    private fun toggleWith(action: ToggleAction): ToggleView {
-        val view = ToggleView(context)
-        view.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                action.onCheckedChanged(checked)
-            }
-        })
-        return view
-    }
-
     private fun buildName(initial: FeedUiState) {
         content.addView(SectionHeader.create(context, "Name"))
-        val master = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onHandleEnabledChanged(checked)
-            }
-        })
+        val master = SettingRow.toggle(context) { checked ->
+            events?.onHandleEnabledChanged(checked)
+        }
         handleMaster = ToggleSlot(master)
         content.addView(
             RowView(
@@ -103,12 +81,9 @@ internal class FeedPageView(
         )
 
         content.addView(SettingRow.divider(context))
-        val copy = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onCopyOnHoldChanged(checked)
-            }
-        })
+        val copy = SettingRow.toggle(context) { checked ->
+            events?.onCopyOnHoldChanged(checked)
+        }
         copyOnHold = ToggleSlot(copy)
         content.addView(
             RowView(
@@ -124,12 +99,9 @@ internal class FeedPageView(
         while (surfaceIndex < FEED_SURFACE_ROWS.size) {
             val surfaceRow = FEED_SURFACE_ROWS[surfaceIndex]
             content.addView(SettingRow.divider(context))
-            val toggle = toggleWith(object : ToggleAction {
-                override fun onCheckedChanged(checked: Boolean) {
-                    val current = events
-                    if (current != null) current.onSurfaceChanged(surfaceRow[0], checked)
-                }
-            })
+            val toggle = SettingRow.toggle(context) { checked ->
+                events?.onSurfaceChanged(surfaceRow[0], checked)
+            }
             val row = RowView(
                 context,
                 surfaceRow[1],
@@ -161,30 +133,21 @@ internal class FeedPageView(
                     FEED_REGION_MODES,
                     regionDetails(),
                     initial.regionMode,
-                    object : ChoiceAction.OnChoiceChangeListener {
-                        override fun onChoiceChanged(index: Int) {
-                            val current = events
-                            if (current != null) current.onRegionModeChanged(index)
-                        }
+                    { index ->
+                        events?.onRegionModeChanged(index)
                     },
                 ),
             ),
         )
         content.addView(SettingRow.divider(context))
 
-        val postToggle = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onPostTimeChanged(checked)
-            }
-        })
+        val postToggle = SettingRow.toggle(context) { checked ->
+            events?.onPostTimeChanged(checked)
+        }
         postTime = ToggleSlot(postToggle)
-        val compactToggle = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onCompactTimeChanged(checked)
-            }
-        })
+        val compactToggle = SettingRow.toggle(context) { checked ->
+            events?.onCompactTimeChanged(checked)
+        }
         compactTime = ToggleSlot(compactToggle)
         val compact = RowView(
             context,
@@ -198,12 +161,9 @@ internal class FeedPageView(
         val patternEditor = ActionView(
             context,
             "Edit",
-            object : Runnable {
-                override fun run() {
-                    val current = events
-                    if (current != null) current.onEditPattern()
-                }
-            },
+            {
+                    events?.onEditPattern()
+                },
         )
         val pattern = RowView(
             context,
@@ -223,19 +183,10 @@ internal class FeedPageView(
             "Date format",
             "Auto adds the year for posts and comments from another year.",
             PostDateFormat.labels(),
-            object : ChoiceAction.Details {
-                override fun get(): Array<String>? {
-                    val current = events
-                    if (current == null) return null
-                    return current.dateDetails()
-                }
-            },
+            { events?.dateDetails() },
             initial.dateFormatIndex,
-            object : ChoiceAction.OnChoiceChangeListener {
-                override fun onChoiceChanged(index: Int) {
-                    val current = events
-                    if (current != null) current.onDateFormatChanged(index)
-                }
+            { index ->
+                events?.onDateFormatChanged(index)
             },
         )
         dateAction = dateChoice
@@ -249,12 +200,9 @@ internal class FeedPageView(
         )
         dateRow = RowEnabledSlot(date)
 
-        val clockToggle = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onClockChanged(checked)
-            }
-        })
+        val clockToggle = SettingRow.toggle(context) { checked ->
+            events?.onClockChanged(checked)
+        }
         clockTime = ToggleSlot(clockToggle)
         val clock = RowView(
             context,
@@ -297,20 +245,14 @@ internal class FeedPageView(
                 context,
                 "Feed filter",
                 "About the feed filter ranges",
-                object : Runnable {
-                    override fun run() {
-                        val current = events
-                        if (current != null) current.onFeedFilterInfo()
-                    }
-                },
+                {
+                        events?.onFeedFilterInfo()
+                    },
             ),
         )
-        val ads = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onAdsFilteredChanged(checked)
-            }
-        })
+        val ads = SettingRow.toggle(context) { checked ->
+            events?.onAdsFilteredChanged(checked)
+        }
         adsFiltered = ToggleSlot(ads)
         content.addView(
             RowView(
@@ -321,12 +263,9 @@ internal class FeedPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val survey = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onSurveyFilteredChanged(checked)
-            }
-        })
+        val survey = SettingRow.toggle(context) { checked ->
+            events?.onSurveyFilteredChanged(checked)
+        }
         surveyFiltered = ToggleSlot(survey)
         content.addView(
             RowView(
@@ -337,12 +276,9 @@ internal class FeedPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val live = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onLiveFilteredChanged(checked)
-            }
-        })
+        val live = SettingRow.toggle(context) { checked ->
+            events?.onLiveFilteredChanged(checked)
+        }
         liveFiltered = ToggleSlot(live)
         content.addView(
             RowView(
@@ -353,12 +289,9 @@ internal class FeedPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val drama = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onDramaFilteredChanged(checked)
-            }
-        })
+        val drama = SettingRow.toggle(context) { checked ->
+            events?.onDramaFilteredChanged(checked)
+        }
         dramaFiltered = ToggleSlot(drama)
         content.addView(
             RowView(
@@ -369,12 +302,9 @@ internal class FeedPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val shop = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onShopFilteredChanged(checked)
-            }
-        })
+        val shop = SettingRow.toggle(context) { checked ->
+            events?.onShopFilteredChanged(checked)
+        }
         shopFiltered = ToggleSlot(shop)
         content.addView(
             RowView(
@@ -395,11 +325,8 @@ internal class FeedPageView(
                     "Min/Max views",
                     initial.viewsMin,
                     initial.viewsMax,
-                    object : RangeAction.OnRangeChangeListener {
-                        override fun onRangeChanged(min: Long, max: Long) {
-                            val current = events
-                            if (current != null) current.onViewsRangeChanged(min, max)
-                        }
+                    { min, max ->
+                        events?.onViewsRangeChanged(min, max)
                     },
                 ),
             ),
@@ -415,11 +342,8 @@ internal class FeedPageView(
                     "Min/Max likes",
                     initial.likesMin,
                     initial.likesMax,
-                    object : RangeAction.OnRangeChangeListener {
-                        override fun onRangeChanged(min: Long, max: Long) {
-                            val current = events
-                            if (current != null) current.onLikesRangeChanged(min, max)
-                        }
+                    { min, max ->
+                        events?.onLikesRangeChanged(min, max)
                     },
                 ),
             ),
@@ -428,12 +352,9 @@ internal class FeedPageView(
 
     private fun buildVideo(initial: FeedUiState) {
         content.addView(SectionHeader.create(context, "Video"))
-        val seek = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onSeekBarChanged(checked)
-            }
-        })
+        val seek = SettingRow.toggle(context) { checked ->
+            events?.onSeekBarChanged(checked)
+        }
         seekBar = ToggleSlot(seek)
         content.addView(
             RowView(
@@ -445,12 +366,9 @@ internal class FeedPageView(
         )
 
         content.addView(SettingRow.divider(context))
-        val zoom = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onZoomOutChanged(checked)
-            }
-        })
+        val zoom = SettingRow.toggle(context) { checked ->
+            events?.onZoomOutChanged(checked)
+        }
         zoomOut = ToggleSlot(zoom)
         content.addView(
             RowView(
@@ -473,11 +391,8 @@ internal class FeedPageView(
                 "90 to 100 percent of the fitted frame. 90 makes it 0.9x the fitted size.",
                 "%",
                 initial.zoomScalePercent.toLong(),
-                object : NumberAction.OnValueChangeListener {
-                    override fun onValueChanged(value: Long) {
-                        val current = events
-                        if (current != null) current.onZoomScaleChanged(value)
-                    }
+                { value ->
+                    events?.onZoomScaleChanged(value)
                 },
                 initial.zoomScaleMin,
                 initial.zoomScaleMax,
@@ -497,11 +412,8 @@ internal class FeedPageView(
                 "Choose the vertical anchor for zoomed-out videos and photos.",
                 FEED_ZOOM_POSITION_LABELS,
                 initial.zoomPositionIndex,
-                object : ChoiceAction.OnChoiceChangeListener {
-                    override fun onChoiceChanged(index: Int) {
-                        val current = events
-                        if (current != null) current.onZoomPositionChanged(index)
-                    }
+                { index ->
+                    events?.onZoomPositionChanged(index)
                 },
             ),
         )
@@ -511,12 +423,9 @@ internal class FeedPageView(
 
     private fun buildResume(initial: FeedUiState) {
         content.addView(SectionHeader.create(context, "Resume playback"))
-        val resumeToggle = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onResumeChanged(checked)
-            }
-        })
+        val resumeToggle = SettingRow.toggle(context) { checked ->
+            events?.onResumeChanged(checked)
+        }
         resume = ToggleSlot(resumeToggle)
         val start = RowView(
             context,
@@ -528,11 +437,8 @@ internal class FeedPageView(
                 "Shorter watch does not resume; the video starts over.",
                 "s",
                 initial.resumeStartSeconds.toLong(),
-                object : NumberAction.OnValueChangeListener {
-                    override fun onValueChanged(value: Long) {
-                        val current = events
-                        if (current != null) current.onResumeStartChanged(value)
-                    }
+                { value ->
+                    events?.onResumeStartChanged(value)
                 },
             ),
         )
@@ -547,11 +453,8 @@ internal class FeedPageView(
                 "A video left this close to its end starts over.",
                 "s",
                 initial.resumeEndSeconds.toLong(),
-                object : NumberAction.OnValueChangeListener {
-                    override fun onValueChanged(value: Long) {
-                        val current = events
-                        if (current != null) current.onResumeEndChanged(value)
-                    }
+                { value ->
+                    events?.onResumeEndChanged(value)
                 },
             ),
         )
@@ -574,12 +477,9 @@ internal class FeedPageView(
 
     private fun buildOtherToggles() {
         content.addView(SectionHeader.create(context, "Speed up"))
-        val speed = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onSpeedUpOnlyChanged(checked)
-            }
-        })
+        val speed = SettingRow.toggle(context) { checked ->
+            events?.onSpeedUpOnlyChanged(checked)
+        }
         speedUpOnly = ToggleSlot(speed)
         content.addView(
             RowView(
@@ -592,12 +492,9 @@ internal class FeedPageView(
         )
 
         content.addView(SectionHeader.create(context, "Pause"))
-        val pause = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onPauseImageSearchChanged(checked)
-            }
-        })
+        val pause = SettingRow.toggle(context) { checked ->
+            events?.onPauseImageSearchChanged(checked)
+        }
         pauseImageSearch = ToggleSlot(pause)
         content.addView(
             RowView(
@@ -609,12 +506,9 @@ internal class FeedPageView(
         )
 
         content.addView(SectionHeader.create(context, "Search"))
-        val hidden = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onFeedSearchChanged(checked)
-            }
-        })
+        val hidden = SettingRow.toggle(context) { checked ->
+            events?.onFeedSearchChanged(checked)
+        }
         feedSearch = ToggleSlot(hidden)
         content.addView(
             RowView(

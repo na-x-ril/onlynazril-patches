@@ -1,6 +1,5 @@
 package app.onlynazril.extension.tiktok.ui.support
 
-
 /**
  * Ranks fuzzy matches for a title and an optional summary.
  * <p>
@@ -26,8 +25,8 @@ internal object FuzzySearch {
     fun score(query: String, title: String, summary: String?): Int {
         val needle = normalizeQuery(query)
         if (needle.length == 0) return 0
-        val lowerTitle = lowerAsciiText(title)
-        val lowerSummary = if (summary == null) null else lowerAsciiText(summary)
+        val lowerTitle = title.lowercase()
+        val lowerSummary = if (summary == null) null else summary.lowercase()
         return scoreNormalized(needle, lowerTitle, lowerSummary)
     }
 
@@ -57,7 +56,7 @@ internal object FuzzySearch {
 
     /** Lowercases ASCII and drops whitespace so "feed filter" and "feedfilter" rank alike. */
     fun normalizeQuery(query: String): String {
-        val trimmed = lowerAsciiText(trimText(query))
+        val trimmed = (query.trim { it <= ' ' }).lowercase()
         val out = StringBuilder(trimmed.length)
         var index = 0
         while (index < trimmed.length) {

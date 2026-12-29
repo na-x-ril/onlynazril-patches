@@ -1,9 +1,4 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.theme
-
-import android.content.Context
-import android.util.TypedValue
 
 /**
  * One source of truth for the screen's look. Monochrome AMOLED: a pure black canvas, structure
@@ -101,23 +96,4 @@ object Tokens {
      * list controls without making the panel footer dominate the dialog.
      */
     const val ACTION_PAD_V_DP = 10f
-
-    @JvmStatic
-    fun dp(context: Context, value: Float): Int {
-        return Math.round(value * context.getResources().getDisplayMetrics().density)
-    }
-
-    @JvmStatic
-    fun dp(context: Context, value: Int): Int {
-        return dp(context, value.toFloat())
-    }
-
-    @JvmStatic
-    fun dpFloat(context: Context, value: Float): Float {
-        return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            value,
-            context.getResources().getDisplayMetrics(),
-        )
-    }
 }

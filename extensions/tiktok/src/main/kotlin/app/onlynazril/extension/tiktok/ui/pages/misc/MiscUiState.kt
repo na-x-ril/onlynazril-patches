@@ -1,9 +1,7 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.misc
 
 /** Immutable snapshot the Misc page renders; the controller owns all transitions. */
-internal class MiscUiState(
+internal data class MiscUiState(
     val holdTargetIndex: Int,
     val avatarLeft: Boolean,
     val appStartup: Boolean,

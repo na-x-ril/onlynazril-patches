@@ -1,10 +1,4 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.search
-
-import java.util.ArrayList
-import java.util.Collections
-import java.util.Comparator
 
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_ABOUT
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_CONTENT
@@ -14,7 +8,6 @@ import app.onlynazril.extension.tiktok.ui.support.CATEGORY_MISC
 import app.onlynazril.extension.tiktok.ui.support.CATEGORY_PRIVACY
 import app.onlynazril.extension.tiktok.ui.support.FuzzySearch
 import app.onlynazril.extension.tiktok.ui.support.compareRanked
-import app.onlynazril.extension.tiktok.ui.support.lowerAsciiText
 
 /** A search never needs more rows than the screen holds; the cap keeps a bad query cheap. */
 internal const val SEARCH_RESULT_LIMIT = 80
@@ -26,8 +19,8 @@ internal class SearchEntry(
     val title: String,
     val summary: String?,
 ) {
-    private val lowerTitle = lowerAsciiText(title)
-    private val lowerSummary = if (summary == null) null else lowerAsciiText(summary)
+    private val lowerTitle = title.lowercase()
+    private val lowerSummary = if (summary == null) null else summary.lowercase()
 
     fun score(needle: String): Int {
         return FuzzySearch.scoreNormalized(needle, lowerTitle, lowerSummary)
@@ -418,7 +411,7 @@ internal fun buildSearchIndex(fontNames: List<String>): List<SearchEntry> {
     addDownloadEntries(entries)
     addMiscEntries(entries)
     addAboutEntries(entries)
-    return Collections.unmodifiableList(entries)
+    return entries.toList()
 }
 
 /**
@@ -434,7 +427,7 @@ internal fun computeSearchResults(
 ): List<SearchEntry>? {
     if (!isCurrent.matches(generation)) return null
     val needle = FuzzySearch.normalizeQuery(query)
-    if (needle.length == 0 || limit <= 0) return Collections.emptyList()
+    if (needle.length == 0 || limit <= 0) return emptyList()
     val ranked = ArrayList<ScoredSearchEntry>()
     var index = 0
     while (index < entries.size) {
@@ -445,11 +438,9 @@ internal fun computeSearchResults(
         if (score >= 0) ranked.add(ScoredSearchEntry(entry, score, index - 1))
     }
     if (!isCurrent.matches(generation)) return null
-    Collections.sort(ranked, object : Comparator<ScoredSearchEntry> {
-        override fun compare(left: ScoredSearchEntry, right: ScoredSearchEntry): Int {
-            return compareRanked(left.score, left.order, right.score, right.order)
-        }
-    })
+    ranked.sortWith { left, right ->
+        compareRanked(left.score, left.order, right.score, right.order)
+    }
     val end = Math.min(ranked.size, limit)
     val results = ArrayList<SearchEntry>(end)
     index = 0
@@ -457,5 +448,5 @@ internal fun computeSearchResults(
         results.add(ranked.get(index).entry)
         index++
     }
-    return Collections.unmodifiableList(results)
+    return results.toList()
 }

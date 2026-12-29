@@ -1,18 +1,18 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.R
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
-import android.view.View
 import android.widget.TextView
+
+import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
 import app.onlynazril.extension.tiktok.ui.theme.Fonts
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.rippleShape
 
 /**
  * A pressable action, drawn to match the screen: hairline outline, no elevation, no platform
@@ -27,19 +27,19 @@ class ActionView(
     label: String?,
     fill: Int,
     textColor: Int,
-    action: Runnable,
+    action: () -> Unit,
     large: Boolean,
 ) : TextView(context) {
     private var normalBackground: Drawable? = null
     private var selectedBackground: Drawable? = null
 
-    constructor(context: Context, label: String?, fill: Int, textColor: Int, action: Runnable) :
+    constructor(context: Context, label: String?, fill: Int, textColor: Int, action: () -> Unit) :
         this(context, label, fill, textColor, action, false)
 
-    constructor(context: Context, label: String?, action: Runnable) :
+    constructor(context: Context, label: String?, action: () -> Unit) :
         this(context, label, Tokens.SURFACE, Tokens.ACCENT, action, false)
 
-    constructor(context: Context, label: String?, action: Runnable, large: Boolean) :
+    constructor(context: Context, label: String?, action: () -> Unit, large: Boolean) :
         this(context, label, Tokens.SURFACE, Tokens.ACCENT, action, large)
 
     init {
@@ -52,23 +52,47 @@ class ActionView(
         // so they read as the primary action on the panel.
         val horizontal = if (large) LARGE_PAD_H_DP else SMALL_PAD_H_DP
         val vertical = if (large) Tokens.ACTION_PAD_V_DP else SMALL_PAD_V_DP
-        setPadding(
-            Tokens.dp(context, horizontal),
-            Tokens.dp(context, vertical),
-            Tokens.dp(context, horizontal),
-            Tokens.dp(context, vertical),
-        )
+        setPaddingDp(horizontal, vertical)
         val normal = actionOutline(context, fill, Tokens.SURFACE_PRESSED)
         normalBackground = normal
         setBackground(normal)
         setClickable(true)
         setFocusable(true)
-        setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                action.run()
-            }
-        })
+        setOnClickListener { action() }
     }
+
+    /** Transparent capsule with the error outline, used for cancel and delete actions. */
+    fun useDangerOutline() {
+        setBackground(
+            rippleShape(
+                Color.TRANSPARENT,
+                actionRadius(),
+                Tokens.RIPPLE_ERROR,
+                context.dp(1),
+                Tokens.BORDER_DANGER,
+            ),
+        )
+    }
+
+    /** Transparent capsule with the neutral hairline, used for secondary actions. */
+    fun useNeutralOutline() {
+        setBackground(
+            rippleShape(
+                Color.TRANSPARENT,
+                actionRadius(),
+                Tokens.RIPPLE_DARK,
+                context.dp(1),
+                Tokens.HAIRLINE,
+            ),
+        )
+    }
+
+    /** Filled light capsule, used for the primary save or confirm action. */
+    fun usePrimaryFill() {
+        setBackground(rippleShape(Tokens.BG_WHITE, actionRadius(), Tokens.RIPPLE_DARK))
+    }
+
+    private fun actionRadius(): Float = context.dp(Tokens.ACTION_RADIUS_DP).toFloat()
 
     /** Switches a filter chip between resting and selected paint without rebuilding drawables. */
     fun setPillSelected(selected: Boolean) {
@@ -110,17 +134,6 @@ private fun actionStateList(enabledColor: Int): ColorStateList {
 private fun actionOutline(context: Context, fill: Int, rippleColor: Int): Drawable {
     // A capsule, named as one: the value is above half any button's height, so GradientDrawable
     // clamps it to the capsule shape the design wants.
-    val radius = Tokens.dp(context, Tokens.ACTION_RADIUS_DP)
-    val shape = GradientDrawable()
-    shape.setShape(GradientDrawable.RECTANGLE)
-    shape.setCornerRadius(radius.toFloat())
-    shape.setColor(fill)
-    shape.setStroke(Tokens.dp(context, 1f), Tokens.HAIRLINE)
-
-    val mask = GradientDrawable()
-    mask.setShape(GradientDrawable.RECTANGLE)
-    mask.setCornerRadius(radius.toFloat())
-    mask.setColor(-1)
-
-    return RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
+    val radius = context.dp(Tokens.ACTION_RADIUS_DP).toFloat()
+    return rippleShape(fill, radius, rippleColor, context.dp(1f), Tokens.HAIRLINE)
 }

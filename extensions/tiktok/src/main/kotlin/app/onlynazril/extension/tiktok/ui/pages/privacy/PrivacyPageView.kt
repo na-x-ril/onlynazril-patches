@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.privacy
 
 import android.content.Context
@@ -8,7 +6,6 @@ import android.widget.LinearLayout
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
-import app.onlynazril.extension.tiktok.ui.components.ToggleView
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.pages.support.ToggleSlot
 
@@ -25,16 +22,9 @@ internal class PrivacyPageView(
         if (events != null) return
         events = listener
         content.addView(SectionHeader.create(context, "Captcha"))
-        val captcha = SettingRow.toggle(
-            context,
-            false,
-            object : ToggleView.OnCheckedChangeListener {
-                override fun onCheckedChanged(checked: Boolean) {
-                    val current = events
-                    if (current != null) current.onCaptchaChanged(checked)
-                }
-            },
-        )
+        val captcha = SettingRow.toggle(context, false) { checked ->
+            events?.onCaptchaChanged(checked)
+        }
         captchaSlot = ToggleSlot(captcha)
         content.addView(
             RowView(
@@ -47,16 +37,9 @@ internal class PrivacyPageView(
         )
 
         content.addView(SectionHeader.create(context, "Contacts"))
-        val contacts = SettingRow.toggle(
-            context,
-            false,
-            object : ToggleView.OnCheckedChangeListener {
-                override fun onCheckedChanged(checked: Boolean) {
-                    val current = events
-                    if (current != null) current.onContactsChanged(checked)
-                }
-            },
-        )
+        val contacts = SettingRow.toggle(context, false) { checked ->
+            events?.onContactsChanged(checked)
+        }
         contactsSlot = ToggleSlot(contacts)
         content.addView(
             RowView(
@@ -69,9 +52,7 @@ internal class PrivacyPageView(
     }
 
     override fun render(state: PrivacyUiState) {
-        val captcha = captchaSlot
-        if (captcha != null) captcha.bind(state.captchaHidden)
-        val contacts = contactsSlot
-        if (contacts != null) contacts.bind(state.contactsPopupRemoved)
+        captchaSlot?.bind(state.captchaHidden)
+        contactsSlot?.bind(state.contactsPopupRemoved)
     }
 }

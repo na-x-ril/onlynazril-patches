@@ -1,27 +1,23 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.content
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-
-import java.util.ArrayDeque
-import java.util.ArrayList
 
 import app.onlynazril.extension.tiktok.ui.components.ActionView
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
-import app.onlynazril.extension.tiktok.ui.components.ToggleView
 import app.onlynazril.extension.tiktok.ui.pages.support.RowEnabledSlot
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.pages.support.ToggleSlot
+import app.onlynazril.extension.tiktok.ui.support.horizontalLayout
+import app.onlynazril.extension.tiktok.ui.support.linearParams
+import app.onlynazril.extension.tiktok.ui.support.onClick
+import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
+import app.onlynazril.extension.tiktok.ui.support.verticalLayout
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
 
 /** Renders [ContentUiState] into the Content & appearance rows; it never reads settings or runs actions. */
@@ -54,28 +50,11 @@ internal class ContentPageView(
         buildFont()
     }
 
-    private interface ToggleAction {
-        fun onCheckedChanged(checked: Boolean)
-    }
-
-    private fun toggleWith(action: ToggleAction): ToggleView {
-        val view = ToggleView(context)
-        view.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                action.onCheckedChanged(checked)
-            }
-        })
-        return view
-    }
-
     private fun buildComments() {
         content.addView(SectionHeader.create(context, "Comments"))
-        val copy = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onCommentCopyChanged(checked)
-            }
-        })
+        val copy = SettingRow.toggle(context) { checked ->
+            events?.onCommentCopyChanged(checked)
+        }
         commentCopy = ToggleSlot(copy)
         content.addView(
             RowView(
@@ -86,12 +65,9 @@ internal class ContentPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val translate = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onCommentTranslateChanged(checked)
-            }
-        })
+        val translate = SettingRow.toggle(context) { checked ->
+            events?.onCommentTranslateChanged(checked)
+        }
         commentTranslate = ToggleSlot(translate)
         content.addView(
             RowView(
@@ -105,12 +81,9 @@ internal class ContentPageView(
 
     private fun buildProfileBackground() {
         content.addView(SectionHeader.create(context, "Profile background"))
-        val profile = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onProfileBackgroundChanged(checked)
-            }
-        })
+        val profile = SettingRow.toggle(context) { checked ->
+            events?.onProfileBackgroundChanged(checked)
+        }
         profileBackground = ToggleSlot(profile)
         content.addView(
             RowView(
@@ -127,12 +100,9 @@ internal class ContentPageView(
 
     private fun buildFont() {
         content.addView(SectionHeader.create(context, "Custom font"))
-        val master = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onFontEnabledChanged(checked)
-            }
-        })
+        val master = SettingRow.toggle(context) { checked ->
+            events?.onFontEnabledChanged(checked)
+        }
         fontEnabled = ToggleSlot(master)
         content.addView(
             RowView(
@@ -151,19 +121,15 @@ internal class ContentPageView(
             ActionView(
                 context,
                 "Pick",
-                object : Runnable {
-                    override fun run() {
-                        val current = events
-                        if (current != null) current.onPickFont()
-                    }
-                },
+                {
+                        events?.onPickFont()
+                    },
             ),
         )
         importRow = RowEnabledSlot(importRowView)
         content.addView(importRowView)
 
-        val list = LinearLayout(context)
-        list.setOrientation(LinearLayout.VERTICAL)
+        val list = context.verticalLayout()
         fontList = list
         content.addView(list)
 
@@ -183,47 +149,21 @@ internal class ContentPageView(
         val row: RowView = buildRow()
 
         private fun buildRow(): RowView {
-            val controls = LinearLayout(context)
-            controls.setOrientation(LinearLayout.HORIZONTAL)
-            controls.setGravity(Gravity.CENTER_VERTICAL)
-            val fullRadius = Tokens.dp(context, 999).toFloat()
+            val controls = context.horizontalLayout(Gravity.CENTER_VERTICAL)
             val delete = ActionView(
                 context,
                 "Delete",
                 Color.TRANSPARENT,
                 Tokens.TEXT_DANGER,
-                object : Runnable {
-                    override fun run() {
-                        val current = events
-                        if (current != null) current.onDeleteFont(fontName)
-                    }
-                },
-            )
-            val deleteBg = GradientDrawable()
-            deleteBg.setColor(Color.TRANSPARENT)
-            deleteBg.setCornerRadius(fullRadius)
-            deleteBg.setStroke(Tokens.dp(context, 1), Tokens.BORDER_DANGER)
-            val deleteMask = GradientDrawable()
-            deleteMask.setColor(Color.WHITE)
-            deleteMask.setCornerRadius(fullRadius)
-            delete.setBackground(
-                RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_ERROR), deleteBg, deleteMask),
-            )
+                { events?.onDeleteFont(fontName) },
+            ).apply { useDangerOutline() }
             controls.addView(
                 delete,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ),
+                context.linearParams(width = LinearLayout.LayoutParams.WRAP_CONTENT),
             )
             val built = RowView(context, "", null, controls)
             built.capTitleWidth(0.7f)
-            built.setOnClickListener(object : View.OnClickListener {
-                override fun onClick(view: View?) {
-                    val current = events
-                    if (current != null) current.onSelectFont(fontName)
-                }
-            })
+            built.onClick { events?.onSelectFont(fontName) }
             return built
         }
 
@@ -235,25 +175,15 @@ internal class ContentPageView(
     }
 
     private fun buildClearAllRow(): View {
-        val row = LinearLayout(context)
-        row.setOrientation(LinearLayout.HORIZONTAL)
-        row.setGravity(Gravity.END)
-        row.setPadding(
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_1),
-            Tokens.dp(context, Tokens.SPACE_4),
-            Tokens.dp(context, Tokens.SPACE_4),
-        )
+        val row = context.horizontalLayout(Gravity.END)
+        row.setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_1, Tokens.SPACE_4, Tokens.SPACE_4)
         row.addView(
             ActionView(
                 context,
                 "Clear all fonts",
-                object : Runnable {
-                    override fun run() {
-                        val current = events
-                        if (current != null) current.onClearFontsClicked()
-                    }
-                },
+                {
+                        events?.onClearFontsClicked()
+                    },
                 true,
             ),
         )
@@ -290,7 +220,7 @@ internal class ContentPageView(
     }
 
     private fun obtainFontRow(): FontRow {
-        val reused = recycledFontRows.pollLast()
+        val reused = recycledFontRows.removeLastOrNull()
         if (reused != null) return reused
         return FontRow()
     }
@@ -332,7 +262,7 @@ internal class ContentPageView(
 private fun sameText(first: String?, second: String?): Boolean {
     if (first == null) return second == null
     if (second == null) return false
-    return first.equals(second)
+    return first == second
 }
 
 private fun sameTextList(first: List<String>?, second: List<String>): Boolean {

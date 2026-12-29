@@ -1,27 +1,14 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.dialogs
 
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
-import android.text.Editable
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.view.Window
-import android.view.WindowManager
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
-
-import java.util.Locale
 
 import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.StampText
@@ -30,9 +17,15 @@ import app.onlynazril.extension.tiktok.settings.PostDateFormat
 import app.onlynazril.extension.tiktok.ui.components.ActionView
 import app.onlynazril.extension.tiktok.ui.components.TextField
 import app.onlynazril.extension.tiktok.ui.support.dismissAction
-import app.onlynazril.extension.tiktok.ui.support.trimText
-import app.onlynazril.extension.tiktok.ui.theme.Fonts
+import app.onlynazril.extension.tiktok.ui.support.horizontalLayout
+import app.onlynazril.extension.tiktok.ui.support.linearParams
+import app.onlynazril.extension.tiktok.ui.support.onTextChanged
+import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
+import app.onlynazril.extension.tiktok.ui.support.textView
+import app.onlynazril.extension.tiktok.ui.support.verticalLayout
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+
+import java.util.Locale
 
 /**
  * The dialog behind the Custom pattern row: one text field, a live sample, and Save.
@@ -46,7 +39,7 @@ import app.onlynazril.extension.tiktok.ui.theme.Tokens
  * theme whose corner radius and chrome belong to the app.
  */
 object PatternDialog {
-    interface OnPatternListener {
+    fun interface OnPatternListener {
         fun onPatternChanged(pattern: String)
     }
 
@@ -71,54 +64,26 @@ object PatternDialog {
         if (activity == null || activity.isFinishing) return
         val locale = AppLocale.of(activity)
 
-        val dialog = Dialog(activity)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-
+        val dialog = DialogKit.create(activity)
         val field = field(activity, current)
         val status = secondary(activity)
-        status.setSingleLine(true)
-        status.setEllipsize(TextUtils.TruncateAt.END)
-        status.setGravity(Gravity.CENTER)
+        status.isSingleLine = true
+        status.ellipsize = TextUtils.TruncateAt.END
+        status.gravity = Gravity.CENTER
         val warning = secondary(activity)
-        warning.setGravity(Gravity.CENTER)
-        warning.setText("Long dates can push the @handle into an ellipsis.")
+        warning.gravity = Gravity.CENTER
+        warning.text = "Long dates can push the @handle into an ellipsis."
         warning.setTextColor(Tokens.TEXT_WARNING)
-        warning.setVisibility(View.GONE)
+        warning.visibility = View.GONE
 
-        val update = object : Runnable {
-            override fun run() {
-                refresh(field, status, warning, locale)
-            }
-        }
-        field.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-
-            override fun afterTextChanged(s: Editable?) {
-                update.run()
-            }
-        })
-        update.run()
+        val update = { refresh(field, status, warning, locale) }
+        field.onTextChanged { update() }
+        update()
 
         dialog.setContentView(
             panel(activity, dialog, title, hintText, field, status, warning, locale, save),
         )
-        val window = dialog.getWindow()
-        if (window != null) {
-            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            val attributes = window.getAttributes()
-            attributes.dimAmount = 0.6f
-            window.setAttributes(attributes)
-            val width = Math.min(
-                Tokens.dp(activity, Tokens.PANEL_WIDTH_DP),
-                (activity.getResources().getDisplayMetrics().widthPixels
-                    * Tokens.PANEL_WIDTH_FRACTION).toInt(),
-            )
-            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
-        }
-        dialog.show()
+        DialogKit.show(dialog, activity)
     }
 
     private fun panel(
@@ -132,61 +97,33 @@ object PatternDialog {
         locale: Locale,
         save: OnPatternListener,
     ): View {
-        val column = LinearLayout(activity)
-        column.setOrientation(LinearLayout.VERTICAL)
-        column.setBackground(panelBackground(activity))
-        column.setPadding(
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
-            Tokens.dp(activity, Tokens.PANEL_PAD_DP),
+        val column = DialogKit.column(activity)
+        column.addView(
+            activity.textView(
+                text = title,
+                sizeSp = Tokens.PANEL_TITLE_SP,
+                bold = true,
+                gravity = Gravity.CENTER,
+            ),
         )
-
-        val heading = TextView(activity)
-        heading.setText(title)
-        heading.setTextSize(Tokens.PANEL_TITLE_SP)
-        heading.setTypeface(Fonts.face(true))
-        heading.setTextColor(Tokens.TEXT_PRIMARY)
-        heading.setGravity(Gravity.CENTER)
-        column.addView(heading)
 
         val hint = secondary(activity)
-        hint.setText(hintText)
-        hint.setGravity(Gravity.CENTER)
-        val hintParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
+        hint.text = hintText
+        hint.gravity = Gravity.CENTER
+        column.addView(
+            hint,
+            activity.linearParams(topDp = Tokens.SPACE_2, bottomDp = Tokens.SPACE_4),
         )
-        hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_2)
-        hintParams.bottomMargin = Tokens.dp(activity, Tokens.SPACE_4)
-        hint.setLayoutParams(hintParams)
-        column.addView(hint)
 
-        val fieldBlock = LinearLayout(activity)
-        fieldBlock.setOrientation(LinearLayout.VERTICAL)
-        fieldBlock.setPadding(
-            0,
-            Tokens.dp(activity, Tokens.SPACE_8),
-            0,
-            Tokens.dp(activity, Tokens.SPACE_4),
-        )
+        val fieldBlock = activity.verticalLayout()
+        fieldBlock.setPaddingDp(0, Tokens.SPACE_8, 0, Tokens.SPACE_4)
         fieldBlock.addView(field)
-
-        val statusParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        )
-        statusParams.topMargin = Tokens.dp(activity, Tokens.SPACE_2)
-        fieldBlock.addView(status, statusParams)
-        fieldBlock.addView(warning, statusParams)
+        fieldBlock.addView(status, activity.linearParams(topDp = Tokens.SPACE_2))
+        fieldBlock.addView(warning, activity.linearParams(topDp = Tokens.SPACE_2))
         column.addView(fieldBlock)
 
-        val actions = LinearLayout(activity)
-        actions.setOrientation(LinearLayout.HORIZONTAL)
-        actions.setPadding(0, Tokens.dp(activity, Tokens.SPACE_8), 0, 0)
-
-        val fullRadius = Tokens.dp(activity, Tokens.ACTION_RADIUS_DP).toFloat()
-        val borderWidth = Tokens.dp(activity, 1)
+        val actions = activity.horizontalLayout()
+        actions.setPaddingDp(0, Tokens.SPACE_8, 0, 0)
 
         val cancelButton = ActionView(
             activity,
@@ -195,57 +132,30 @@ object PatternDialog {
             Tokens.TEXT_DANGER,
             dismissAction(dialog),
             true,
-        )
-        val cancelBg = GradientDrawable()
-        cancelBg.setColor(Color.TRANSPARENT)
-        cancelBg.setCornerRadius(fullRadius)
-        cancelBg.setStroke(borderWidth, Tokens.BORDER_DANGER)
-        val cancelMask = GradientDrawable()
-        cancelMask.setColor(Color.WHITE)
-        cancelMask.setCornerRadius(fullRadius)
-        cancelButton.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_ERROR), cancelBg, cancelMask),
-        )
-        actions.addView(
-            cancelButton,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-        )
+        ).apply { useDangerOutline() }
+        actions.addView(cancelButton, activity.linearParams(width = 0, weight = 1f))
 
         val saveButton = ActionView(
             activity,
             "Save",
             Tokens.BG_WHITE,
             Tokens.TEXT_ON_LIGHT,
-            object : Runnable {
-                override fun run() {
-                    val pattern = trimText(field.getText().toString())
-                    if (!PostDateFormat.isValidPattern(pattern, locale)) {
-                        // The status line is already in its error state; saving stays open on purpose.
-                        refresh(field, status, warning, locale)
-                        return
-                    }
+            {
+                val pattern = field.text.toString().trim { it <= ' ' }
+                if (PostDateFormat.isValidPattern(pattern, locale)) {
                     save.onPatternChanged(pattern)
                     dialog.dismiss()
+                } else {
+                    // The status line is already in its error state; saving stays open on purpose.
+                    refresh(field, status, warning, locale)
                 }
             },
             true,
+        ).apply { usePrimaryFill() }
+        actions.addView(
+            saveButton,
+            activity.linearParams(width = 0, weight = 1f, leftDp = Tokens.SPACE_2),
         )
-        val saveBg = GradientDrawable()
-        saveBg.setColor(Tokens.BG_WHITE)
-        saveBg.setCornerRadius(fullRadius)
-        val saveMask = GradientDrawable()
-        saveMask.setColor(Color.WHITE)
-        saveMask.setCornerRadius(fullRadius)
-        saveButton.setBackground(
-            RippleDrawable(ColorStateList.valueOf(Tokens.RIPPLE_DARK), saveBg, saveMask),
-        )
-        val saveParams = LinearLayout.LayoutParams(
-            0,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            1f,
-        )
-        saveParams.leftMargin = Tokens.dp(activity, Tokens.SPACE_2)
-        actions.addView(saveButton, saveParams)
 
         column.addView(actions)
         return column
@@ -257,26 +167,26 @@ object PatternDialog {
      * from growing or shrinking as the field is edited.
      */
     private fun refresh(field: EditText, status: TextView, warning: TextView, locale: Locale) {
-        val pattern = trimText(field.getText().toString())
-        if (pattern.length == 0) {
-            warning.setVisibility(View.GONE)
+        val pattern = field.text.toString().trim { it <= ' ' }
+        if (pattern.isEmpty()) {
+            warning.visibility = View.GONE
             message(status, "A pattern is required.", Tokens.TEXT_DANGER)
             return
         }
         if (!PostDateFormat.isValidPattern(pattern, locale)) {
-            warning.setVisibility(View.GONE)
+            warning.visibility = View.GONE
             message(status, "Not a date pattern.", Tokens.TEXT_DANGER)
             return
         }
         val millis = System.currentTimeMillis() - SAMPLE_AGE_MILLIS
         val sample = StampText.date(millis, locale, pattern, false)
-        warning.setVisibility(if (sample.length > SAFE_SAMPLE_LENGTH) View.VISIBLE else View.GONE)
-        message(status, "Sample: " + sample, Tokens.TEXT_SECONDARY)
+        warning.visibility = if (sample.length > SAFE_SAMPLE_LENGTH) View.VISIBLE else View.GONE
+        message(status, "Sample: $sample", Tokens.TEXT_SECONDARY)
     }
 
     private fun message(status: TextView, text: String, color: Int) {
         status.setTextColor(color)
-        status.setText(text)
+        status.text = text
     }
 
     private fun field(context: Context, value: String?): EditText {
@@ -287,19 +197,9 @@ object PatternDialog {
     }
 
     private fun secondary(context: Context): TextView {
-        val view = TextView(context)
-        view.setTextSize(Tokens.SUBTITLE_SP)
-        view.setTextColor(Tokens.TEXT_SECONDARY)
-        view.setTypeface(Fonts.face(false))
-        return view
-    }
-
-    private fun panelBackground(context: Context): GradientDrawable {
-        val panel = GradientDrawable()
-        panel.setShape(GradientDrawable.RECTANGLE)
-        panel.setCornerRadius(Tokens.dp(context, Tokens.PANEL_RADIUS_DP).toFloat())
-        panel.setColor(Tokens.PANEL)
-        panel.setStroke(Tokens.dp(context, 1), Tokens.HAIRLINE)
-        return panel
+        return context.textView(
+            sizeSp = Tokens.SUBTITLE_SP,
+            color = Tokens.TEXT_SECONDARY,
+        )
     }
 }

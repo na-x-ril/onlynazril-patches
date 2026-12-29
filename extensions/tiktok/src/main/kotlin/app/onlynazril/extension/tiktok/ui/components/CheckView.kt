@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
@@ -7,7 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
+
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.dpFloat
 
 /** The selected-option mark, drawn with round ends like the row chevron and the back arrow. */
 class CheckView(context: Context) : View(context) {
@@ -22,7 +23,7 @@ class CheckView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = Tokens.dp(context, CHECK_SIZE_DP)
+        val size = context.dp(CHECK_SIZE_DP)
         setMeasuredDimension(
             resolveSize(size, widthMeasureSpec),
             resolveSize(size, heightMeasureSpec),
@@ -36,7 +37,7 @@ class CheckView(context: Context) : View(context) {
         path.moveTo(CHECK_START_X * scale, CHECK_START_Y * scale)
         path.lineTo(CHECK_KNEE_X * scale, CHECK_KNEE_Y * scale)
         path.lineTo(CHECK_END_X * scale, CHECK_END_Y * scale)
-        paint.setStrokeWidth(Tokens.dpFloat(context, CHECK_STROKE_DP))
+        paint.setStrokeWidth(context.dpFloat(CHECK_STROKE_DP))
     }
 
     override fun onDraw(canvas: Canvas) {

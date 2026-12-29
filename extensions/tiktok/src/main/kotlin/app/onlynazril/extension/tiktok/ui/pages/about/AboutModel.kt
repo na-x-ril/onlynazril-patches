@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.about
 
 internal fun aboutVersionSummary(versionSuffix: String, build: String): String {

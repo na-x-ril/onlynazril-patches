@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.shell
 
 import android.view.View
@@ -9,7 +7,7 @@ import android.widget.ScrollView
 
 import app.onlynazril.extension.tiktok.ui.support.rememberPendingListScroll
 
-internal class SavedScroll(
+internal data class SavedScroll(
     val position: Int,
     val offset: Int,
     val scrollY: Int,

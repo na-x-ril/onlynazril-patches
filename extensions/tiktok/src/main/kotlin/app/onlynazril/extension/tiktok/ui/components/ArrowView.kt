@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.components
 
 import android.content.Context
@@ -7,7 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
+
 import app.onlynazril.extension.tiktok.ui.theme.Tokens
+import app.onlynazril.extension.tiktok.ui.theme.dp
+import app.onlynazril.extension.tiktok.ui.theme.dpFloat
 
 /**
  * Left arrow for the top bar: a shaft and a 45-degree head with round ends.
@@ -27,7 +28,7 @@ class ArrowView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = Tokens.dp(context, SIZE_DP)
+        val size = context.dp(SIZE_DP)
         setMeasuredDimension(
             resolveSize(size, widthMeasureSpec),
             resolveSize(size, heightMeasureSpec),
@@ -43,7 +44,7 @@ class ArrowView(context: Context) : View(context) {
         path.moveTo(WING_X * scale, TOP_Y * scale)
         path.lineTo(TIP_X * scale, MIDDLE_Y * scale)
         path.lineTo(WING_X * scale, BOTTOM_Y * scale)
-        paint.setStrokeWidth(Tokens.dpFloat(context, STROKE_DP))
+        paint.setStrokeWidth(context.dpFloat(STROKE_DP))
     }
 
     override fun onDraw(canvas: Canvas) {

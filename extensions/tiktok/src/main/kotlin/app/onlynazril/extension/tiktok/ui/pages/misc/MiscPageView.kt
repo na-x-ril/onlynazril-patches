@@ -1,9 +1,6 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.misc
 
 import android.content.Context
-import android.view.View
 import android.widget.LinearLayout
 
 import app.onlynazril.extension.tiktok.ui.components.ActionView
@@ -12,9 +9,9 @@ import app.onlynazril.extension.tiktok.ui.components.ChoiceAction
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
-import app.onlynazril.extension.tiktok.ui.components.ToggleView
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.pages.support.ToggleSlot
+import app.onlynazril.extension.tiktok.ui.support.onClick
 
 /** Renders [MiscUiState] into the Misc page rows; it never reads settings or runs actions. */
 internal class MiscPageView(
@@ -45,20 +42,6 @@ internal class MiscPageView(
         buildBackup()
     }
 
-    private interface ToggleAction {
-        fun onCheckedChanged(checked: Boolean)
-    }
-
-    private fun toggleWith(action: ToggleAction): ToggleView {
-        val view = ToggleView(context)
-        view.setOnCheckedChangeListener(object : ToggleView.OnCheckedChangeListener {
-            override fun onCheckedChanged(checked: Boolean) {
-                action.onCheckedChanged(checked)
-            }
-        })
-        return view
-    }
-
     private fun buildMoreTweaks(initial: MiscUiState) {
         content.addView(SectionHeader.create(context, "More tweaks"))
         content.addView(
@@ -72,22 +55,16 @@ internal class MiscPageView(
                     "Choose which bottom-bar tab opens Tweaks on a long press.",
                     MISC_HOLD_TARGET_LABELS,
                     initial.holdTargetIndex,
-                    object : ChoiceAction.OnChoiceChangeListener {
-                        override fun onChoiceChanged(index: Int) {
-                            val current = events
-                            if (current != null) current.onHoldTargetChanged(index)
-                        }
+                    { index ->
+                        events?.onHoldTargetChanged(index)
                     },
                 ),
             ),
         )
         content.addView(SettingRow.divider(context))
-        val avatar = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onAvatarLeftChanged(checked)
-            }
-        })
+        val avatar = SettingRow.toggle(context) { checked ->
+            events?.onAvatarLeftChanged(checked)
+        }
         avatarLeft = ToggleSlot(avatar)
         content.addView(
             RowView(
@@ -99,12 +76,9 @@ internal class MiscPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val startup = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onAppStartupChanged(checked)
-            }
-        })
+        val startup = SettingRow.toggle(context) { checked ->
+            events?.onAppStartupChanged(checked)
+        }
         appStartup = ToggleSlot(startup)
         content.addView(
             RowView(
@@ -116,12 +90,9 @@ internal class MiscPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val lite = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onLiteModeChanged(checked)
-            }
-        })
+        val lite = SettingRow.toggle(context) { checked ->
+            events?.onLiteModeChanged(checked)
+        }
         liteMode = ToggleSlot(lite)
         content.addView(
             RowView(
@@ -134,12 +105,9 @@ internal class MiscPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val media = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onCommentMediaChanged(checked)
-            }
-        })
+        val media = SettingRow.toggle(context) { checked ->
+            events?.onCommentMediaChanged(checked)
+        }
         commentMedia = ToggleSlot(media)
         content.addView(
             RowView(
@@ -151,12 +119,9 @@ internal class MiscPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val speed = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onSpeed3xChanged(checked)
-            }
-        })
+        val speed = SettingRow.toggle(context) { checked ->
+            events?.onSpeed3xChanged(checked)
+        }
         speed3x = ToggleSlot(speed)
         content.addView(
             RowView(
@@ -168,12 +133,9 @@ internal class MiscPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val hd = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onCreatorHdChanged(checked)
-            }
-        })
+        val hd = SettingRow.toggle(context) { checked ->
+            events?.onCreatorHdChanged(checked)
+        }
         creatorHd = ToggleSlot(hd)
         content.addView(
             RowView(
@@ -186,12 +148,9 @@ internal class MiscPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
-        val animation = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onSearchAnimationChanged(checked)
-            }
-        })
+        val animation = SettingRow.toggle(context) { checked ->
+            events?.onSearchAnimationChanged(checked)
+        }
         searchAnimation = ToggleSlot(animation)
         content.addView(
             RowView(
@@ -205,12 +164,9 @@ internal class MiscPageView(
 
     private fun buildDisplay() {
         content.addView(SectionHeader.create(context, "Display"))
-        val keepAwake = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onKeepScreenChanged(checked)
-            }
-        })
+        val keepAwake = SettingRow.toggle(context) { checked ->
+            events?.onKeepScreenChanged(checked)
+        }
         keepScreen = ToggleSlot(keepAwake)
         content.addView(
             RowView(
@@ -235,22 +191,16 @@ internal class MiscPageView(
                     "The panel may pick the closest rate it supports.",
                     MISC_RATE_LABELS,
                     initial.refreshRateIndex,
-                    object : ChoiceAction.OnChoiceChangeListener {
-                        override fun onChoiceChanged(index: Int) {
-                            val current = events
-                            if (current != null) current.onRefreshRateChanged(index)
-                        }
+                    { index ->
+                        events?.onRefreshRateChanged(index)
                     },
                 ),
             ),
         )
         content.addView(SettingRow.divider(context))
-        val keepRate = toggleWith(object : ToggleAction {
-            override fun onCheckedChanged(checked: Boolean) {
-                val current = events
-                if (current != null) current.onKeepRefreshRateChanged(checked)
-            }
-        })
+        val keepRate = SettingRow.toggle(context) { checked ->
+            events?.onKeepRefreshRateChanged(checked)
+        }
         keepRefreshRate = ToggleSlot(keepRate)
         content.addView(
             RowView(
@@ -270,12 +220,7 @@ internal class MiscPageView(
             initial.flagsSummary,
             ChevronView(context),
         )
-        row.setOnClickListener(object : View.OnClickListener {
-            override fun onClick(view: View?) {
-                val current = events
-                if (current != null) current.onOpenFlags()
-            }
-        })
+        row.onClick { events?.onOpenFlags() }
         flagsRow = row
         content.addView(row)
     }
@@ -290,12 +235,9 @@ internal class MiscPageView(
                 ActionView(
                     context,
                     "Export",
-                    object : Runnable {
-                        override fun run() {
-                            val current = events
-                            if (current != null) current.onExportSettings()
-                        }
-                    },
+                    {
+                            events?.onExportSettings()
+                        },
                 ),
             ),
         )
@@ -308,12 +250,9 @@ internal class MiscPageView(
                 ActionView(
                     context,
                     "Import",
-                    object : Runnable {
-                        override fun run() {
-                            val current = events
-                            if (current != null) current.onImportSettings()
-                        }
-                    },
+                    {
+                            events?.onImportSettings()
+                        },
                 ),
             ),
         )
@@ -326,12 +265,9 @@ internal class MiscPageView(
                 ActionView(
                     context,
                     "Reset",
-                    object : Runnable {
-                        override fun run() {
-                            val current = events
-                            if (current != null) current.onResetClicked()
-                        }
-                    },
+                    {
+                            events?.onResetClicked()
+                        },
                 ),
             ),
         )
@@ -358,7 +294,7 @@ internal class MiscPageView(
         if (keepRate != null) keepRate.bind(state.keepRefreshRate)
         val previous = boundFlagsSummary
         val row = flagsRow
-        if (row != null && (previous == null || !previous.equals(state.flagsSummary))) {
+        if (row != null && (previous == null || previous != state.flagsSummary)) {
             row.bind("Feature flags", state.flagsSummary)
             boundFlagsSummary = state.flagsSummary
         }

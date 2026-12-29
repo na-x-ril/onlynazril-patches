@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.ui.pages.flags
 
 import android.content.Context
@@ -8,11 +6,10 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.TextView
 
-import java.util.Collections
-
 import app.onlynazril.extension.tiktok.ui.components.ChevronView
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.StateRow
+
 private const val STATE_LOADING = 0
 private const val STATE_CONTENT = 1
 private const val STATE_EMPTY = 2
@@ -20,7 +17,6 @@ private const val STATE_EMPTY = 2
 private const val ROW_OVERRIDABLE = 0
 private const val ROW_OBJECT = 1
 private const val ROW_NOTE = 2
-
 
 private class FlagRowHolder(
     val row: RowView,
@@ -44,7 +40,7 @@ private class FlagRowHolder(
     }
 }
 
-internal interface FlagRowListener {
+internal fun interface FlagRowListener {
     fun onFlagClicked(entry: FlagEntry)
 }
 
@@ -53,14 +49,14 @@ internal class FlagListAdapter(
     private val listener: FlagRowListener,
 ) : BaseAdapter() {
     private var state = STATE_LOADING
-    private var items: List<FlagEntry> = Collections.emptyList()
+    private var items: List<FlagEntry> = emptyList()
     private var stateText = "Loading flags..."
 
     fun showLoading() {
         if (state == STATE_LOADING) return
         state = STATE_LOADING
         stateText = "Loading flags..."
-        items = Collections.emptyList()
+        items = emptyList()
         notifyDataSetChanged()
     }
 
@@ -72,10 +68,10 @@ internal class FlagListAdapter(
     }
 
     fun showEmpty(text: String) {
-        if (state == STATE_EMPTY && stateText.equals(text)) return
+        if (state == STATE_EMPTY && stateText == text) return
         state = STATE_EMPTY
         stateText = text
-        items = Collections.emptyList()
+        items = emptyList()
         notifyDataSetChanged()
     }
 
@@ -97,7 +93,7 @@ internal class FlagListAdapter(
     override fun getItemViewType(position: Int): Int {
         if (state != STATE_CONTENT) return ROW_NOTE
         val entry = items.get(position)
-        return if ("o".equals(entry.type)) ROW_OBJECT else ROW_OVERRIDABLE
+        return if ("o" == entry.type) ROW_OBJECT else ROW_OVERRIDABLE
     }
 
     override fun hasStableIds(): Boolean = false
@@ -107,7 +103,7 @@ internal class FlagListAdapter(
     override fun isEnabled(position: Int): Boolean {
         if (state != STATE_CONTENT) return false
         val entry = items.get(position)
-        return !"o".equals(entry.type)
+        return "o" != entry.type
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
