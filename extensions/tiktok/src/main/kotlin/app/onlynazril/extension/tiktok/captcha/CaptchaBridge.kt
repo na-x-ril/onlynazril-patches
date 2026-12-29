@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.captcha
 
 import android.app.Activity
@@ -7,8 +5,6 @@ import android.content.Intent
 
 import org.json.JSONObject
 
-import java.lang.Integer as JavaInteger
-import java.util.Locale
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
@@ -71,8 +67,8 @@ object CaptchaBridge {
         if (callback == null) return
         try {
             val type = Class.forName("org.json.JSONObject")
-            callback.javaClass.getMethod("onFail", JavaInteger.TYPE, type)
-                .invoke(callback, JavaInteger.valueOf(3), null)
+            callback.javaClass.getMethod("onFail", Int::class.javaPrimitiveType, type)
+                .invoke(callback, 3, null)
         } catch (t: Throwable) {
             report("turing: dismissing failed (" + t + ")")
         }
@@ -106,7 +102,7 @@ object CaptchaBridge {
 
     private fun isAccountVerification(activity: Activity?, detail: String?): Boolean {
         if (activity != null
-            && startsWithText(activity.javaClass.name, ACCOUNT_ACTIVITY_PREFIX)
+            && activity.javaClass.name.startsWith(ACCOUNT_ACTIVITY_PREFIX)
         ) {
             return true
         }
@@ -118,39 +114,18 @@ object CaptchaBridge {
     /** The markers a login, passport, SMS or two-factor flow carries in a route or a risk info. */
     private fun isAccountRoute(value: String?): Boolean {
         if (value == null) return false
-        val normalized = lowerAscii(value)
-        return normalized.equals("login")
-            || normalized.equals("passport")
-            || normalized.equals("sms")
-            || normalized.equals("twice_verify")
-            || containsText(normalized, "/passport/")
-            || containsText(normalized, "/login/")
-            || containsText(normalized, "\"passport\"")
-            || containsText(normalized, "\"login\"")
+        val normalized = value.lowercase()
+        return normalized == "login"
+            || normalized == "passport"
+            || normalized == "sms"
+            || normalized == "twice_verify"
+            || normalized.contains("/passport/")
+            || normalized.contains("/login/")
+            || normalized.contains("\"passport\"")
+            || normalized.contains("\"login\"")
     }
 
-    private fun startsWithText(value: String, prefix: String): Boolean {
-        if (prefix.length > value.length) return false
-        var index = 0
-        while (index < prefix.length) {
-            if (value[index] != prefix[index]) return false
-            index++
-        }
-        return true
-    }
 
-    private fun containsText(value: String, needle: String): Boolean {
-        if (needle.length == 0) return true
-        if (needle.length > value.length) return false
-        var start = 0
-        while (start <= value.length - needle.length) {
-            var index = 0
-            while (index < needle.length && value[start + index] == needle[index]) index++
-            if (index == needle.length) return true
-            start++
-        }
-        return false
-    }
 
     /** A short, loggable name for a risk info blob, which can be long JSON. */
     private fun shortOf(riskInfo: String?): String {
@@ -162,42 +137,13 @@ object CaptchaBridge {
             out.append(if (ch == '\n' || ch == '\r') ' ' else ch)
             index++
         }
-        val single = trimAscii(out.toString())
-        if (single.length > 60) return slice(single, 0, 60)
+        val single = out.toString().trim { it <= ' ' }
+        if (single.length > 60) return single.substring(0, 60)
         return single
     }
 
-    private fun lowerAscii(value: String): String {
-        val out = StringBuilder(value.length)
-        var index = 0
-        while (index < value.length) {
-            val ch = value[index]
-            out.append(if (ch >= 'A' && ch <= 'Z') (ch.code + 32).toChar() else ch)
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: value
-    }
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        if (start == 0 && end == value.length) return value
-        return slice(value, start, end)
-    }
 
-    private fun slice(value: String, start: Int, end: Int): String {
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 
     private fun report(message: String) {
         if (logged++ < LOG_CAP) Debug.print("captcha: " + message + Debug.by(4))

@@ -152,7 +152,7 @@ object HomeHold {
         val decor = activity.getWindow().decorView
         val height = decor.height
         val width = decor.width
-        if (height <= 0 || width <= 0) return Collections.emptyList<View>()
+        if (height <= 0 || width <= 0) return emptyList<View>()
 
         val clickable = ArrayList<View>()
         collect(decor, clickable, 0)

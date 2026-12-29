@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok
 
 import android.os.Build
@@ -11,7 +9,6 @@ import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.HashMap
 import java.util.Locale
 import java.util.regex.Pattern
 
@@ -42,7 +39,7 @@ object StampText {
         var start = 0
         while (start < unique.length && unique[start] == '@') start++
         if (start == 0) return "@" + unique
-        return "@" + substringText(unique, start, unique.length)
+        return "@" + unique.substring(start, unique.length)
     }
 
     @JvmStatic
@@ -63,9 +60,9 @@ object StampText {
 
     private fun endsWithRegion(text: String, region: String?): Boolean {
         if (region == null || region.length == 0) return false
-        return endsWithText(text, SEPARATOR + region)
-            || endsWithText(text, LEADING_DOT + region)
-            || text.equals(region)
+        return text.endsWith(SEPARATOR + region)
+            || text.endsWith(LEADING_DOT + region)
+            || text == region
     }
 
     @JvmStatic
@@ -89,14 +86,14 @@ object StampText {
     fun withoutRegion(text: String): String {
         val start = regionStart(text)
         if (start < 0) return text
-        return substringText(text, 0, start)
+        return text.substring(0, start)
     }
 
     @JvmStatic
     fun baseText(view: TextView, current: String): String {
         val rendered = view.getTag(TARGET_TAG)
         val base = view.getTag(BASE_TAG)
-        if (rendered is String && current.equals(rendered) && base is String) {
+        if (rendered is String && current == rendered && base is String) {
             return base
         }
         return withoutRegion(withoutLeadingSeparator(current))
@@ -114,7 +111,7 @@ object StampText {
             index++
         }
         if (index == 0) return text
-        return substringText(text, index, text.length)
+        return text.substring(index, text.length)
     }
 
     /** Start of a trailing `[space]*·[space]*[A-Z]{2,4}`, or -1. */
@@ -249,34 +246,12 @@ object StampText {
         if (compact) value.toString() + unit + " " + suffix
         else value.toString() + " " + unit + " " + suffix
 
-    private fun isEnglish(locale: Locale): Boolean = "en".equals(locale.language)
+    private fun isEnglish(locale: Locale): Boolean = "en" == locale.language
 
     private fun isIndonesian(locale: Locale): Boolean {
         val language = locale.language
-        return "id".equals(language) || "in".equals(language)
+        return "id" == language || "in" == language
     }
 
-    private fun endsWithText(value: String, suffix: String): Boolean {
-        if (suffix.length > value.length) return false
-        val start = value.length - suffix.length
-        var index = 0
-        while (index < suffix.length) {
-            if (value[start + index] != suffix[index]) return false
-            index++
-        }
-        return true
-    }
 
-    private fun substringText(value: String, start: Int, end: Int): String {
-        if (start == 0 && end == value.length) return value
-        if (start == end) return ""
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 }

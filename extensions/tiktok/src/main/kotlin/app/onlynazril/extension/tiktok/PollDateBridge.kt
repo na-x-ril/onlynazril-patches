@@ -1,12 +1,9 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok
 
 import android.content.Context
 import android.util.Log
 import android.widget.TextView
 
-import java.lang.Long as JavaLong
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
@@ -64,7 +61,7 @@ object PollDateBridge {
                 region = CountryName.of(context, region)
             }
             val target = StampText.withRegion(time, region)
-            if (target.equals(current)) {
+            if (target == current) {
                 report("already '" + current + "'")
                 return
             }
@@ -86,7 +83,7 @@ object PollDateBridge {
     private fun regionOf(poll: Any): String? {
         val creator = Reflect.property(poll, "getCreatorId", "creatorId")
         if (creator !is Number) return null
-        return RegionSource.forUid(JavaLong.toString(creator.toLong()))
+        return RegionSource.forUid(creator.toLong().toString())
     }
 
     private fun strip(dateView: TextView?) {
@@ -94,7 +91,7 @@ object PollDateBridge {
         val current = textOf(dateView)
         val baseTag = dateView.getTag(StampText.BASE_TAG)
         val base = if (baseTag is String) baseTag else current
-        if (!base.equals(current)) dateView.setText(base)
+        if (base != current) dateView.setText(base)
         dateView.setTag(StampText.TARGET_TAG, null)
         dateView.setTag(StampText.BASE_TAG, null)
     }

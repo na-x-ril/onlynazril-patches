@@ -1,6 +1,5 @@
 package app.onlynazril.extension.tiktok
 
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 import app.onlynazril.extension.tiktok.internal.Debug
@@ -28,8 +27,8 @@ object RegionSource {
             if (raw is String) unique = raw
         }
         if (unique == null) return null
-        unique = trimAscii(unique)
-        if (hasPrefix(unique, "@")) unique = trimAscii(substringText(unique, 1, unique.length))
+        unique = unique.trim { it <= ' ' }
+        if (unique.startsWith("@")) unique = unique.substring(1, unique.length).trim { it <= ' ' }
         return if (unique.length == 0) null else unique
     }
 
@@ -101,7 +100,7 @@ object RegionSource {
     fun rememberAuthor(uid: String?, region: String?) {
         if (region == null) return
         if (uid == null || uid.length == 0) return
-        if (region.equals(AUTHOR_REGION_BY_UID.get(uid))) return
+        if (region == AUTHOR_REGION_BY_UID.get(uid)) return
         if (AUTHOR_REGION_BY_UID.size >= MAX_HANDLES) AUTHOR_REGION_BY_UID.clear()
         AUTHOR_REGION_BY_UID.put(uid, region)
     }
@@ -110,11 +109,11 @@ object RegionSource {
     fun remember(handle: String?, region: String?) {
         if (handle == null || region == null) return
         val key = key(handle)
-        if (!region.equals(REGION_BY_HANDLE.get(key))) {
+        if (region != REGION_BY_HANDLE.get(key)) {
             REGION_BY_HANDLE.put(key, region)
         }
         if (key.length == 0) return
-        if (!region.equals(SEEN_AT_BIND.get(key))) {
+        if (region != SEEN_AT_BIND.get(key)) {
             if (SEEN_AT_BIND.size >= MAX_HANDLES) SEEN_AT_BIND.clear()
             SEEN_AT_BIND.put(key, region)
         }
@@ -145,86 +144,16 @@ object RegionSource {
         return if (declared) "null (declared, unset)" else "absent (no getter or field)"
     }
 
-    private fun key(handle: String): String = lowerAscii(trimAscii(handle))
+    private fun key(handle: String): String = (handle.trim { it <= ' ' }).lowercase()
 
     private fun upper(value: String?): String? {
         if (value == null) return null
-        val trimmed = trimAscii(value)
-        if (trimmed.length == 0) return null
-        var changed = false
-        var index = 0
-        while (index < trimmed.length) {
-            val ch = trimmed[index]
-            if (ch >= 'a' && ch <= 'z') {
-                changed = true
-                break
-            }
-            index++
-        }
-        if (!changed) return trimmed
-        val out = StringBuilder(trimmed.length)
-        index = 0
-        while (index < trimmed.length) {
-            val ch = trimmed[index]
-            out.append(if (ch >= 'a' && ch <= 'z') (ch.code - 32).toChar() else ch)
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: trimmed
+        val trimmed = value.trim { it <= ' ' }
+        if (trimmed.isEmpty()) return null
+        return trimmed.uppercase()
     }
 
-    private fun lowerAscii(value: String): String {
-        var changed = false
-        var index = 0
-        while (index < value.length) {
-            val ch = value[index]
-            if (ch >= 'A' && ch <= 'Z') {
-                changed = true
-                break
-            }
-            index++
-        }
-        if (!changed) return value
-        val out = StringBuilder(value.length)
-        index = 0
-        while (index < value.length) {
-            val ch = value[index]
-            out.append(if (ch >= 'A' && ch <= 'Z') (ch.code + 32).toChar() else ch)
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: value
-    }
 
-    private fun hasPrefix(value: String, prefix: String): Boolean {
-        if (prefix.length > value.length) return false
-        var index = 0
-        while (index < prefix.length) {
-            if (value[index] != prefix[index]) return false
-            index++
-        }
-        return true
-    }
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        if (start == 0 && end == value.length) return value
-        return substringText(value, start, end)
-    }
 
-    private fun substringText(value: String, start: Int, end: Int): String {
-        if (start == 0 && end == value.length) return value
-        if (start == end) return ""
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 }

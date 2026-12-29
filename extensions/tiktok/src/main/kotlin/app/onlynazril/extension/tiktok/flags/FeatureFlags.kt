@@ -1,13 +1,7 @@
 @file:JvmName("FeatureFlags")
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
 package app.onlynazril.extension.tiktok.flags
 
-import java.lang.Double as JavaDouble
-import java.lang.Float as JavaFloat
-import java.lang.Integer as JavaInteger
-import java.lang.Long as JavaLong
-import java.lang.String as JavaString
 import java.util.concurrent.ConcurrentHashMap
 
 import app.onlynazril.extension.tiktok.internal.AppContext
@@ -50,12 +44,12 @@ private val NULL_VALUE = Any()
 private fun sameRecordedValue(previous: Any, current: Any): Boolean {
     if (previous === current) return true
     if (previous is Double && current is Double) {
-        return JavaDouble.doubleToRawLongBits(previous) == JavaDouble.doubleToRawLongBits(current)
+        return previous.toRawBits() == current.toRawBits()
     }
     if (previous is Float && current is Float) {
-        return JavaFloat.floatToRawIntBits(previous) == JavaFloat.floatToRawIntBits(current)
+        return previous.toRawBits() == current.toRawBits()
     }
-    return previous.equals(current)
+    return previous == current
 }
 
 fun overrideBoolean(key: String?, appValue: Boolean): Boolean {
@@ -67,7 +61,7 @@ fun overrideBoolean(key: String?, appValue: Boolean): Boolean {
 fun overrideInt(key: String?, appValue: Int): Int {
     val override = record("i", key, appValue) ?: return appValue
     return try {
-        JavaInteger.parseInt(trimAscii(override))
+        (override.trim { it <= ' ' }).toInt()
     } catch (_: NumberFormatException) {
         appValue
     }
@@ -76,7 +70,7 @@ fun overrideInt(key: String?, appValue: Int): Int {
 fun overrideLong(key: String?, appValue: Long): Long {
     val override = record("j", key, appValue) ?: return appValue
     return try {
-        JavaLong.parseLong(trimAscii(override))
+        (override.trim { it <= ' ' }).toLong()
     } catch (_: NumberFormatException) {
         appValue
     }
@@ -85,7 +79,7 @@ fun overrideLong(key: String?, appValue: Long): Long {
 fun overrideFloat(key: String?, appValue: Float): Float {
     val override = record("f", key, appValue) ?: return appValue
     return try {
-        JavaFloat.parseFloat(trimAscii(override))
+        (override.trim { it <= ' ' }).toFloat()
     } catch (_: NumberFormatException) {
         appValue
     }
@@ -94,7 +88,7 @@ fun overrideFloat(key: String?, appValue: Float): Float {
 fun overrideDouble(key: String?, appValue: Double): Double {
     val override = record("d", key, appValue) ?: return appValue
     return try {
-        JavaDouble.parseDouble(trimAscii(override))
+        (override.trim { it <= ' ' }).toDouble()
     } catch (_: NumberFormatException) {
         appValue
     }
@@ -120,10 +114,10 @@ fun overrideObject(key: String?, appValue: Any?): Any? {
     return try {
         when (type) {
             "b" -> parseBoolean(override) ?: appValue
-            "i" -> JavaInteger.parseInt(trimAscii(override))
-            "j" -> JavaLong.parseLong(trimAscii(override))
-            "f" -> JavaFloat.parseFloat(trimAscii(override))
-            "d" -> JavaDouble.parseDouble(trimAscii(override))
+            "i" -> (override.trim { it <= ' ' }).toInt()
+            "j" -> (override.trim { it <= ' ' }).toLong()
+            "f" -> (override.trim { it <= ' ' }).toFloat()
+            "d" -> (override.trim { it <= ' ' }).toDouble()
             else -> override
         }
     } catch (_: NumberFormatException) {
@@ -153,22 +147,22 @@ private fun record(type: String, key: String?, value: Any?): String? {
         val current: Any = value ?: NULL_VALUE
         val previous = LAST_VALUE.putIfAbsent(key, current)
         if (previous == null) {
-            recordSeen(ctx, type, key, JavaString.valueOf(value))
+            recordSeen(ctx, type, key, value.toString())
         } else if (!sameRecordedValue(previous, current)) {
             LAST_VALUE.put(key, current)
-            recordSeen(ctx, type, key, JavaString.valueOf(value))
+            recordSeen(ctx, type, key, value.toString())
         }
     }
     val forced = when {
-        SEAMLESS_SEARCH_KEY.equals(key) && FeedSearchSettings.isSearchAnimationEnabled() -> "1"
-        DETAIL_TRANSITION_KEY.equals(key) && FeedSearchSettings.isSearchAnimationEnabled() -> "1"
-        AVATAR_LEFT_KEY.equals(key) && FeedSearchSettings.isProfileAvatarLeftEnabled() -> "false"
+        SEAMLESS_SEARCH_KEY == key && FeedSearchSettings.isSearchAnimationEnabled() -> "1"
+        DETAIL_TRANSITION_KEY == key && FeedSearchSettings.isSearchAnimationEnabled() -> "1"
+        AVATAR_LEFT_KEY == key && FeedSearchSettings.isProfileAvatarLeftEnabled() -> "false"
         else -> null
     }
     val override = forced ?: flagOverride(key) ?: return null
     val stamp = "$value -> $override"
     val previousStamp = LOGGED.put(key, stamp)
-    if (!stamp.equals(previousStamp)) {
+    if (stamp != previousStamp) {
         Debug.print("flags: $type $key = $stamp")
     }
     return override
@@ -176,48 +170,24 @@ private fun record(type: String, key: String?, value: Any?): String? {
 
 private fun parseBoolean(value: String?): Boolean? {
     if (value == null) return null
-    val text = lowerAscii(trimAscii(value))
-    if (text.equals("true") || text.equals("1") || text.equals("on") || text.equals("yes")) {
+    val text = (value.trim { it <= ' ' }).lowercase()
+    if (text == "true" || text == "1" || text == "on" || text == "yes") {
         return true
     }
-    if (text.equals("false") || text.equals("0") || text.equals("off") || text.equals("no")) {
+    if (text == "false" || text == "0" || text == "off" || text == "no") {
         return false
     }
     return null
 }
 
-/** Java String.trim() semantics without a Kotlin stdlib call. */
-private fun trimAscii(value: String): String {
-    var start = 0
-    var end = value.length
-    while (start < end && value[start] <= ' ') start++
-    while (end > start && value[end - 1] <= ' ') end--
-    return substringText(value, start, end)
-}
+/** Matches Java String.trim(), which also strips control characters up to space. */
 
-private fun lowerAscii(value: String): String {
-    val out = StringBuilder(value.length)
-    var index = 0
-    while (index < value.length) {
-        val ch = value[index]
-        if (ch >= 'A' && ch <= 'Z') {
-            out.append((ch.code + 32).toChar())
-        } else {
-            out.append(ch)
-        }
-        index++
-    }
-    val text: String? = out.toString()
-    return text ?: value
-}
 
-private fun substringText(value: String, start: Int, end: Int): String {
-    val out = StringBuilder(end - start)
-    var index = start
-    while (index < end) {
-        out.append(value[index])
-        index++
-    }
-    val text: String? = out.toString()
-    return text ?: ""
-}
+
+/** Keeps the live splash off while the startup toggle is on. */
+fun forceLiveSplash(appValue: Boolean?): Boolean? =
+    if (FeedSearchSettings.isAppStartupEnabled()) false else appValue
+
+/** Keeps the first show splash from delaying startup while the startup toggle is on. */
+fun forceSplashFirstShow(appValue: Int?): Int? =
+    if (FeedSearchSettings.isAppStartupEnabled()) 0 else appValue

@@ -10,19 +10,7 @@ object MentionText {
         var start = 0
         while (start < name.length && name[start] == '@') start++
         if (start == 0) return name
-        return substringText(name, start, name.length)
+        return name.substring(start, name.length)
     }
 
-    private fun substringText(value: String, start: Int, end: Int): String {
-        if (start == 0 && end == value.length) return value
-        if (start == end) return ""
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 }

@@ -17,10 +17,10 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
 import android.widget.Toast
 
-import java.lang.Math as JavaMath
 import java.lang.ref.WeakReference
-import java.util.ArrayList
 import java.util.concurrent.locks.ReentrantLock
+
+import kotlin.math.roundToInt
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.settings.HandleSettings
@@ -57,7 +57,7 @@ object HandleCopy {
             var name = taggedName(root)
             if (name == null || !name.isShown) name = visibleName()
             if (name != null && name.isShown) {
-                val pad = JavaMath.round(24f * name.resources.displayMetrics.density)
+                val pad = (24f * name.resources.displayMetrics.density).roundToInt()
                 var onName = false
                 LOCATION_LOCK.lock()
                 try {
@@ -179,8 +179,8 @@ object HandleCopy {
     }
 
     private fun hasTarget(expectedName: String?, handle: String?): Boolean =
-        (handle != null && trimAscii(handle).length != 0)
-            || (expectedName != null && trimAscii(expectedName).length != 0)
+        (handle != null && handle.trim { it <= ' ' }.length != 0)
+            || (expectedName != null && expectedName.trim { it <= ' ' }.length != 0)
 
     private fun cachedRoot(anchor: View): View {
         val tag = anchor.getTag(ROOT_TAG)
@@ -250,7 +250,7 @@ object HandleCopy {
     private fun isRecyclerView(view: View): Boolean {
         var type: Class<*>? = view.javaClass
         while (type != null) {
-            if (containsText(type.name, "RecyclerView")) return true
+            if (type.name.contains("RecyclerView")) return true
             type = type.superclass
         }
         return false
@@ -292,7 +292,7 @@ object HandleCopy {
         name.setTag(NORMALIZE_TAG, true)
         val current = textOf(name)
         val fixed = collapseLeadingAt(current)
-        if (!fixed.equals(current)) name.setText(fixed)
+        if (fixed != current) name.setText(fixed)
         name.addTextChangedListener(LeadingAtWatcher(name))
     }
 
@@ -300,7 +300,7 @@ object HandleCopy {
         if (text == null) return ""
         val source: String = text
         var fixed: String = source
-        while (startsWithText(fixed, "@@")) fixed = substringText(fixed, 1, fixed.length)
+        while (fixed.startsWith("@@")) fixed = fixed.substring(1, fixed.length)
         return fixed
     }
 
@@ -315,7 +315,7 @@ object HandleCopy {
             if (writing) return
             val text = if (editable == null) "" else editable.toString()
             val fixed = HandleCopy.collapseLeadingAt(text)
-            if (fixed.equals(text)) return
+            if (fixed == text) return
             writing = true
             try {
                 view.setText(fixed)
@@ -373,20 +373,20 @@ object HandleCopy {
     }
 
     private fun isName(text: String, expectedName: String?, handle: String?): Boolean {
-        val trimmed = trimAscii(text)
-        if (handle != null && trimAscii(handle).length != 0) {
+        val trimmed = text.trim { it <= ' ' }
+        if (handle != null && handle.trim { it <= ' ' }.length != 0) {
             val stamp = stripAt(handle)
             var rest = trimmed
-            while (startsWithText(rest, "@")) rest = substringText(rest, 1, rest.length)
-            if (!startsWithText(rest, stamp)) return false
+            while (rest.startsWith("@")) rest = rest.substring(1, rest.length)
+            if (!rest.startsWith(stamp)) return false
             if (rest.length == stamp.length) return true
             val next = rest[stamp.length]
             return Character.isWhitespace(next) || next == '\u00b7' || next == '\u2026'
                 || next == '>' || next == '\u203a'
         }
         if (expectedName == null) return false
-        val expected = trimAscii(expectedName)
-        return trimmed.equals(expected) || startsWithText(trimmed, expected + " ")
+        val expected = expectedName.trim { it <= ' ' }
+        return trimmed == expected || trimmed.startsWith(expected + " ")
     }
 
     private class Hold(private val view: View) : View.OnTouchListener {
@@ -523,17 +523,17 @@ object HandleCopy {
             }
             index++
         }
-        if (end > 3 && matchesAt(trimmed, "...", end - 3)) end -= 3
-        return if (end <= 0) null else substringText(trimmed, 0, end)
+        if (end > 3 && trimmed.startsWith("...", end - 3)) end -= 3
+        return if (end <= 0) null else trimmed.substring(0, end)
     }
 
     private fun stripAt(value: String?): String {
-        var trimmed = if (value == null) "" else trimAscii(value)
-        if (startsWithText(trimmed, "@")) {
-            trimmed = trimAscii(substringText(trimmed, 1, trimmed.length))
+        var trimmed = if (value == null) "" else value.trim { it <= ' ' }
+        if (trimmed.startsWith("@")) {
+            trimmed = trimmed.substring(1, trimmed.length).trim { it <= ' ' }
         }
-        if (endsWithText(trimmed, "\u2026")) {
-            trimmed = trimAscii(substringText(trimmed, 0, trimmed.length - 1))
+        if (trimmed.endsWith("\u2026")) {
+            trimmed = trimmed.substring(0, trimmed.length - 1).trim { it <= ' ' }
         }
         return trimmed
     }
@@ -543,52 +543,8 @@ object HandleCopy {
         return if (text == null) "" else text.toString()
     }
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        if (start == 0 && end == value.length) return value
-        return substringText(value, start, end)
-    }
 
-    private fun startsWithText(value: String, prefix: String): Boolean =
-        matchesAt(value, prefix, 0)
 
-    private fun endsWithText(value: String, suffix: String): Boolean =
-        suffix.length <= value.length && matchesAt(value, suffix, value.length - suffix.length)
 
-    private fun matchesAt(value: String, needle: String, offset: Int): Boolean {
-        if (offset < 0 || needle.length > value.length - offset) return false
-        var index = 0
-        while (index < needle.length) {
-            if (value[offset + index] != needle[index]) return false
-            index++
-        }
-        return true
-    }
 
-    private fun containsText(value: String, needle: String): Boolean {
-        if (needle.length == 0) return true
-        if (needle.length > value.length) return false
-        var start = 0
-        while (start <= value.length - needle.length) {
-            if (matchesAt(value, needle, start)) return true
-            start++
-        }
-        return false
-    }
-
-    private fun substringText(value: String, start: Int, end: Int): String {
-        if (start == 0 && end == value.length) return value
-        if (start == end) return ""
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 }

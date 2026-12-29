@@ -1,8 +1,6 @@
 package app.onlynazril.extension.tiktok.playback
 
-import android.content.Context
 
-import java.util.LinkedHashSet
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
@@ -137,7 +135,6 @@ object ResumePlayback {
         out.append(skipped).append(" from the start, ")
         out.append(COMPLETED.size).append(" finished \u00b7 ")
         out.append(last)
-        val text: String? = out.toString()
-        return text ?: ""
+        return out.toString()
     }
 }

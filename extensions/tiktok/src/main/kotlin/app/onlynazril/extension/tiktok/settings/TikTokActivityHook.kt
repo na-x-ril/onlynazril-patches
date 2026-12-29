@@ -106,7 +106,7 @@ object TikTokActivityHook {
     private fun isOurs(intent: Intent?): Boolean {
         if (intent == null) return false
         val extras: Bundle? = intent.extras
-        return ACTION.equals(intent.action)
+        return ACTION == intent.action
             || (extras != null && extras.getBoolean(EXTRA, false))
     }
 }

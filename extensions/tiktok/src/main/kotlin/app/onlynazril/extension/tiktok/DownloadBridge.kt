@@ -1,9 +1,5 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok
 
-import java.lang.String as JavaString
-import java.util.ArrayList
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
@@ -78,7 +74,7 @@ object DownloadBridge {
             val variant = variants[index]
             val address = Reflect.property(variant, "getPlayAddr", "playAddr")
             if (address != null) {
-                val gear = JavaString.valueOf(Reflect.property(variant, "getGearName", "gearName"))
+                val gear = Reflect.property(variant, "getGearName", "gearName").toString()
                 val quality = qualityOf(variant, gear)
                 val rate = asNumber(Reflect.property(variant, "getBitRate", "bitRate"))
                 val score = scoreOf(gear, quality, rate)
@@ -95,7 +91,7 @@ object DownloadBridge {
         }
         report(
             "download: " + variants.size + " variant(s), best " + bestGear
-                + " of [" + trimAscii(seen.toString()) + "]",
+                + " of [" + seen.toString().trim { it <= ' ' } + "]",
         )
         return best
     }
@@ -106,20 +102,11 @@ object DownloadBridge {
 
     /** original_* first, then the higher quality class, then the higher bitrate. */
     private fun scoreOf(gear: String?, quality: Int, rate: Number?): Long {
-        val original = if (gear != null && startsWithText(gear, "original")) 1_000_000_000L else 0L
+        val original = if (gear != null && gear.startsWith("original")) 1_000_000_000L else 0L
         val bitrate = if (rate == null) 0L else Math.max(0L, rate.toLong()) / 1000L
         return original + quality.toLong() * 1_000_000L + bitrate
     }
 
-    private fun startsWithText(value: String, prefix: String): Boolean {
-        if (prefix.length > value.length) return false
-        var index = 0
-        while (index < prefix.length) {
-            if (value[index] != prefix[index]) return false
-            index++
-        }
-        return true
-    }
 
     /** The variant's quality class: its own height, or the largest number in its gear name. */
     private fun qualityOf(variant: Any?, gear: String?): Int {
@@ -151,21 +138,6 @@ object DownloadBridge {
 
     private fun asNumber(value: Any?): Number? = if (value is Number) value else null
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        if (start == 0 && end == value.length) return value
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 
     private fun report(message: String) {
         if (logged++ < LOG_CAP) Debug.print(message + Debug.by(4))

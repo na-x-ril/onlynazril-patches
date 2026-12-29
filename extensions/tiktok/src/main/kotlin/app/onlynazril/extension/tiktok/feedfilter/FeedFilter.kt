@@ -1,20 +1,13 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.feedfilter
 
 import android.os.Handler
 import android.os.Looper
 
-import java.lang.Boolean as JavaBoolean
-import java.lang.Long as JavaLong
-import java.lang.String as JavaString
 import java.lang.Void as JavaVoid
 import java.lang.reflect.Method
-import java.util.ArrayList
 import java.util.List as JavaList
 
 import app.onlynazril.extension.tiktok.internal.Debug
-import app.onlynazril.extension.tiktok.internal.JavaCompat
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.FeedFilterSettings
 
@@ -205,10 +198,10 @@ object FeedFilter {
             index++
             if (method.isSynthetic) continue
             if (method.parameterTypes.size != 0) continue
-            if (!method.returnType.equals(JavaVoid.TYPE)) continue
+            if (method.returnType != JavaVoid.TYPE) continue
             val name = method.name
-            if (name.equals("onCreate") || name.equals("onDestroy") ||
-                name.equals("onViewCreated") || name.equals("onParentSet")
+            if (name == "onCreate" || name == "onDestroy" ||
+                name == "onViewCreated" || name == "onParentSet"
             ) {
                 continue
             }
@@ -224,7 +217,7 @@ object FeedFilter {
         while (index < methods.size) {
             val method = methods[index]
             index++
-            if (!method.name.equals(name)) continue
+            if (method.name != name) continue
             val parameters = method.parameterTypes
             if (parameters.size == 1 && parameters[0].isArray) return method
         }
@@ -313,12 +306,7 @@ object FeedFilter {
 
     private fun isSearchAd(item: Any?): Boolean {
         if (item == null) return false
-        if (JavaBoolean.TRUE.equals(
-                Reflect.property(item, "isAdOrContainAd", "isAdOrContainAd"),
-            )
-        ) {
-            return true
-        }
+        if (Reflect.property(item, "isAdOrContainAd", "isAdOrContainAd") == true) return true
         // Search ad card protocols on 48.2.4: mix LIVE ad (62), multi ad hybrid (106), top single
         // card (109), brand zone (113), single ad hybrid (115), brand-zone hybrid (116),
         // mixed-creative ad (120), AI summary ad (128).
@@ -432,9 +420,7 @@ object FeedFilter {
             }
             val desc = Reflect.property(aweme, "getDesc", "desc")
             if (desc is String) {
-                out.append(" aweme.desc=").append(
-                    if (desc.length > 120) JavaCompat.substring(desc, 0, 120) else desc,
-                )
+                out.append(" aweme.desc=").append(desc.take(120))
             }
             val commerce = Reflect.property(
                 aweme,
@@ -515,10 +501,10 @@ object FeedFilter {
     /** Removes hidden posts from the Following feed list in place. */
     @JvmStatic
     fun filterFollowingList(items: Any?) {
-        if (items !is JavaList<*>) return
+        if (items !is MutableList<*>) return
         val filters = active(false).filters
-        if (filters.size == 0) return
-        val before = JavaCompat.listSize(items)
+        if (filters.isEmpty()) return
+        val before = items.size
         val removed = removeHiddenEntries(items, filters)
         Debug.print("feedfilter: following items=" + before + " removed=" + removed + Debug.by(4))
     }
@@ -529,30 +515,27 @@ object FeedFilter {
         if (page == null) return
         var raw = Reflect.readField(page, "friendFeedData")
         if (raw == null) raw = Reflect.property(page, "getFriendFeedData", "friendFeedData")
-        if (raw !is JavaList<*>) return
+        if (raw !is MutableList<*>) return
         val filters = active(false).filters
-        if (filters.size == 0) return
-        val before = JavaCompat.listSize(raw)
+        if (filters.isEmpty()) return
+        val before = raw.size
         val removed = removeHiddenEntries(raw, filters)
         Debug.print("feedfilter: friends items=" + before + " removed=" + removed + Debug.by(4))
     }
 
-    private fun removeHiddenEntries(items: Any, filters: List<IFilter>): Int {
+    private fun removeHiddenEntries(items: MutableList<*>, filters: List<IFilter>): Int {
         var removed = 0
-        var index = JavaCompat.listSize(items) - 1
-        while (index >= 0) {
+        for (index in items.indices.reversed()) {
             try {
-                if (index < JavaCompat.listSize(items)) {
-                    val entry = JavaCompat.listItem(items, index)
-                    val aweme = Reflect.property(entry, "getAweme", "aweme")
-                    if (hiddenByFilters(filters, aweme)) {
-                        JavaCompat.removeAt(items, index)
-                        removed++
-                    }
+                if (index >= items.size) continue
+                val entry = items[index]
+                val aweme = Reflect.property(entry, "getAweme", "aweme")
+                if (hiddenByFilters(filters, aweme)) {
+                    items.removeAt(index)
+                    removed++
                 }
             } catch (_: IndexOutOfBoundsException) {
             }
-            index--
         }
         return removed
     }
@@ -561,7 +544,7 @@ object FeedFilter {
     @JvmStatic
     fun adsBoolean(key: String?, appValue: Boolean): Boolean {
         if (key == null || !FeedFilterSettings.isAdsEnabled()) return appValue
-        if (ENABLE_NORMAL_SPLASH_AD.equals(key) || ENABLE_NORMAL_SPLASH_AD_AB.equals(key)) {
+        if (ENABLE_NORMAL_SPLASH_AD == key || ENABLE_NORMAL_SPLASH_AD_AB == key) {
             return false
         }
         return appValue
@@ -571,7 +554,7 @@ object FeedFilter {
     @JvmStatic
     fun adsInt(key: String?, appValue: Int): Int {
         if (key == null || !FeedFilterSettings.isAdsEnabled()) return appValue
-        if (PROFILE_AD_EXPERIMENT.equals(key)) return 0
+        if (PROFILE_AD_EXPERIMENT == key) return 0
         return appValue
     }
 
@@ -602,9 +585,7 @@ object FeedFilter {
 
     private fun handle(item: Any?): String {
         val author = Reflect.property(item, "getAuthor", "author")
-        return if (author == null) "?" else JavaString.valueOf(
-            Reflect.string(author, "getUniqueId", "uniqueId"),
-        )
+        return if (author == null) "?" else Reflect.string(author, "getUniqueId", "uniqueId").toString()
     }
 
     /**
@@ -649,13 +630,13 @@ object FeedFilter {
         if (items == null || items.size == 0) return items
 
         val survey = FeedFilterSettings.isSurveyEnabled()
-            && source != null && containsText(source, "survey")
+            && source != null && source.contains("survey")
         val liveCard = FeedFilterSettings.isLiveEnabled()
-            && source != null && containsText(source, "live_card")
+            && source != null && source.contains("live_card")
         val dramaCard = FeedFilterSettings.isDramaEnabled()
-            && source != null && containsText(lowerAscii(source), "drama")
+            && source != null && source.lowercase().contains("drama")
         val shopCard = FeedFilterSettings.isShopEnabled()
-            && source != null && containsText(lowerAscii(source), "shop")
+            && source != null && source.lowercase().contains("shop")
         if (survey || liveCard || dramaCard || shopCard) {
             val dropped = if (survey) {
                 "survey"
@@ -889,7 +870,7 @@ object FeedFilter {
         filter + "[" + bound(range[0]) + ".." + bound(range[1]) + "]"
 
     private fun bound(value: Long): String =
-        if (value == Long.MAX_VALUE) "MAX" else JavaLong.toString(value)
+        if (value == Long.MAX_VALUE) "MAX" else value.toString()
 
     /** null for the whole range, which hides nothing; the filter is not built for it. */
     private fun setRange(range: LongArray): LongArray? =
@@ -919,8 +900,7 @@ object FeedFilter {
         line.append(" preload=").append(preload)
         if (preloadCleared) line.append(" cleared")
         if (reasons.size != 0) line.append(" dropped=").append(reasons)
-        val text: String? = line.toString()
-        return text ?: ""
+        return line.toString()
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -930,30 +910,7 @@ object FeedFilter {
         return if (items is List<*>) items as JavaList<Any?> else null
     }
 
-    private fun containsText(value: String, needle: String): Boolean {
-        if (needle.length == 0) return true
-        if (needle.length > value.length) return false
-        var start = 0
-        while (start <= value.length - needle.length) {
-            var index = 0
-            while (index < needle.length && value[start + index] == needle[index]) index++
-            if (index == needle.length) return true
-            start++
-        }
-        return false
-    }
 
-    private fun lowerAscii(value: String): String {
-        val out = StringBuilder(value.length)
-        var index = 0
-        while (index < value.length) {
-            val ch = value[index]
-            out.append(if (ch >= 'A' && ch <= 'Z') (ch.code + 32).toChar() else ch)
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: value
-    }
 
     private class Active(
         @JvmField val filters: List<IFilter>,

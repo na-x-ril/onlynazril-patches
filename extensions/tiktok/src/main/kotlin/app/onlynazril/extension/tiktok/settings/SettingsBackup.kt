@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.util.Base64
 import android.widget.Toast
 
@@ -32,7 +31,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
-import java.util.LinkedHashMap
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 

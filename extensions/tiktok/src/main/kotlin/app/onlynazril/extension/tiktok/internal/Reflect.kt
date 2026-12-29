@@ -1,10 +1,7 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.internal
 
 import java.lang.reflect.Field
 import java.lang.reflect.Method
-import java.util.ArrayList
 import java.util.concurrent.ConcurrentHashMap
 
 /**

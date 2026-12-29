@@ -1,6 +1,5 @@
 package app.onlynazril.extension.tiktok.commenttranslate
 
-import java.lang.Boolean as JavaBoolean
 import java.util.List as JavaList
 
 import app.onlynazril.extension.tiktok.internal.Debug
@@ -41,12 +40,12 @@ object CommentTranslateBridge {
             while (index < methods.size) {
                 val method = methods[index]
                 index++
-                if (!name.equals(method.name)) continue
+                if (name != method.name) continue
                 val params = method.parameterTypes
                 if (params.size != 3) continue
                 if (!JavaList::class.java.isAssignableFrom(params[0])) continue
                 method.isAccessible = true
-                method.invoke(null, items, null, JavaBoolean.FALSE)
+                method.invoke(null, items, null, false)
                 Debug.print("comment translate: batch sent items=" + items.size)
                 return
             }

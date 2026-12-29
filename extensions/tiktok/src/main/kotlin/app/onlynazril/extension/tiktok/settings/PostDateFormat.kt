@@ -71,12 +71,12 @@ object PostDateFormat {
     @JvmStatic
     fun isValidPattern(pattern: String?, locale: Locale): Boolean {
         if (pattern == null) return false
-        val trimmed = trimAscii(pattern)
+        val trimmed = pattern.trim { it <= ' ' }
         if (trimmed.length == 0 || trimmed.length > MAX_PATTERN_LENGTH) return false
         if (!hasDateField(trimmed)) return false
         try {
             val sample = SimpleDateFormat(trimmed, locale).format(Date())
-            val clean = trimAscii(sample)
+            val clean = sample.trim { it <= ' ' }
             return clean.length > 0
         } catch (_: IllegalArgumentException) {
             return false
@@ -126,22 +126,5 @@ object PostDateFormat {
         return examples as Array<String>
     }
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        return substringText(value, start, end)
-    }
 
-    private fun substringText(value: String, start: Int, end: Int): String {
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 }

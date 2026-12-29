@@ -9,7 +9,6 @@ import android.os.SystemClock
 import org.json.JSONException
 import org.json.JSONObject
 
-import java.util.LinkedHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
@@ -249,30 +248,12 @@ private fun writeSeenAsync(ctx: Context?) {
 /** Splits a stored entry into its type and value, or null when it has no type. */
 fun split(entry: String?): Array<String>? {
     if (entry == null) return null
-    val bar = indexOfChar(entry, '|')
+    val bar = entry.indexOf('|')
     if (bar <= 0) return null
-    return arrayOf(substringText(entry, 0, bar), substringText(entry, bar + 1, entry.length))
+    return arrayOf(entry.substring(0, bar), entry.substring(bar + 1, entry.length))
 }
 
-private fun substringText(value: String, start: Int, end: Int): String {
-    val out = StringBuilder(end - start)
-    var index = start
-    while (index < end) {
-        out.append(value[index])
-        index++
-    }
-    val text: String? = out.toString()
-    return text ?: ""
-}
 
-private fun indexOfChar(value: String, ch: Char): Int {
-    var index = 0
-    while (index < value.length) {
-        if (value[index] == ch) return index
-        index++
-    }
-    return -1
-}
 
 private fun load() {
     if (loaded) return

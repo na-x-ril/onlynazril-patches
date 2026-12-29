@@ -52,8 +52,7 @@ object FeedFilterStats {
         if (emptied != 0) out.append(", ").append(emptied).append("/").append(pages)
             .append(" page(s) emptied")
         out.append(" \u00b7 ").append(last)
-        val text: String? = out.toString()
-        return text ?: last
+        return out.toString()
     }
 
     /** Whether this run has lost a whole page to the filter, and how many. */

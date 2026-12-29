@@ -1,5 +1,4 @@
 @file:JvmName("CustomFontBridge")
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
 package app.onlynazril.extension.tiktok
 
@@ -23,7 +22,6 @@ import org.json.JSONObject
 
 import java.io.File
 import java.io.FileInputStream
-import java.lang.String as JavaString
 import java.util.concurrent.locks.ReentrantLock
 
 /**
@@ -132,7 +130,7 @@ private fun script(file: File): String? {
     SCRIPT_LOCK.lock()
     try {
         val key = file.absolutePath + "|" + file.lastModified() + "|" + file.length()
-        if (key.equals(cachedKey) && cachedScript != null) return cachedScript
+        if (key == cachedKey && cachedScript != null) return cachedScript
         try {
             val bytes = read(file)
             if (bytes == null || bytes.size == 0) return null
@@ -178,18 +176,18 @@ private fun read(file: File): ByteArray? {
 }
 
 private fun mime(file: File): String {
-    val name = lowerAscii(file.name)
-    if (hasSuffix(name, ".woff2")) return "font/woff2"
-    if (hasSuffix(name, ".woff")) return "font/woff"
-    if (hasSuffix(name, ".ttf")) return "font/ttf"
+    val name = file.name.lowercase()
+    if (name.endsWith(".woff2")) return "font/woff2"
+    if (name.endsWith(".woff")) return "font/woff"
+    if (name.endsWith(".ttf")) return "font/ttf"
     return "font/otf"
 }
 
 private fun format(file: File): String {
-    val name = lowerAscii(file.name)
-    if (hasSuffix(name, ".woff2")) return "woff2"
-    if (hasSuffix(name, ".woff")) return "woff"
-    if (hasSuffix(name, ".ttf")) return "truetype"
+    val name = file.name.lowercase()
+    if (name.endsWith(".woff2")) return "woff2"
+    if (name.endsWith(".woff")) return "woff"
+    if (name.endsWith(".ttf")) return "truetype"
     return "opentype"
 }
 
@@ -206,17 +204,17 @@ private fun isFontRequest(url: String?, headers: Map<String?, String?>?): Boolea
             val value = header.value
             if (key == null || value == null) continue
             if (!equalsIgnoreCase("content-type", key)) continue
-            if (containsText(lowerAscii(value), "font")) return true
+            if (value.lowercase().contains("font")) return true
         }
     }
     if (url == null) return false
-    val lower = lowerAscii(url)
-    return containsText(lower, ".woff") ||
-        containsText(lower, ".woff2") ||
-        containsText(lower, ".otf") ||
-        containsText(lower, "_default_font") ||
-        containsText(lower, "tiktokvffont") ||
-        containsText(lower, "tiktoksans-vf")
+    val lower = url.lowercase()
+    return lower.contains(".woff") ||
+        lower.contains(".woff2") ||
+        lower.contains(".otf") ||
+        lower.contains("_default_font") ||
+        lower.contains("tiktokvffont") ||
+        lower.contains("tiktoksans-vf")
 }
 
 /** The imported face, or null while the switch is off or nothing is picked. */
@@ -268,45 +266,7 @@ private fun reportPage(message: String) {
     if (pagesLogged++ < LOG_CAP) Debug.print(message + Debug.by(4))
 }
 
-private fun hasSuffix(value: String, suffix: String): Boolean {
-    if (suffix.length > value.length) return false
-    val start = value.length - suffix.length
-    var index = 0
-    while (index < suffix.length) {
-        if (value[start + index] != suffix[index]) return false
-        index++
-    }
-    return true
-}
 
-private fun containsText(value: String, needle: String): Boolean {
-    if (needle.length == 0) return true
-    if (needle.length > value.length) return false
-    var start = 0
-    while (start <= value.length - needle.length) {
-        var index = 0
-        while (index < needle.length && value[start + index] == needle[index]) index++
-        if (index == needle.length) return true
-        start++
-    }
-    return false
-}
 
 private fun equalsIgnoreCase(a: String?, b: String?): Boolean =
-    a != null && b != null && JavaString.CASE_INSENSITIVE_ORDER.compare(a, b) == 0
-
-private fun lowerAscii(value: String): String {
-    val out = StringBuilder(value.length)
-    var index = 0
-    while (index < value.length) {
-        val ch = value[index]
-        if (ch >= 'A' && ch <= 'Z') {
-            out.append((ch.code + 32).toChar())
-        } else {
-            out.append(ch)
-        }
-        index++
-    }
-    val text: String? = out.toString()
-    return text ?: value
-}
+    a != null && b != null && a.equals(b, ignoreCase = true)

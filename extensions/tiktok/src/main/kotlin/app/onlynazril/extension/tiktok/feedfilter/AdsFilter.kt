@@ -1,8 +1,5 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.feedfilter
 
-import java.lang.Boolean as JavaBoolean
 
 import app.onlynazril.extension.tiktok.internal.Reflect
 
@@ -36,7 +33,7 @@ object AdsFilter : IFilter {
             || Reflect.property(commerce, "getPseudoAdData", "pseudoAdData") != null
     }
 
-    private fun isTrue(value: Any?): Boolean = JavaBoolean.TRUE.equals(value)
+    private fun isTrue(value: Any?): Boolean = (value == true)
 
     override fun reason(item: Any?): String = "ad"
 }

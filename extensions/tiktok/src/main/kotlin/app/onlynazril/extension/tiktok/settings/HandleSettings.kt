@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
@@ -193,7 +191,7 @@ object HandleSettings {
     @JvmStatic
     fun setCustomDatePattern(ctx: Context?, pattern: String?) {
         if (ctx == null) return
-        val value = if (pattern == null) "" else trimAscii(pattern)
+        val value = if (pattern == null) "" else pattern.trim { it <= ' ' }
         customPatternCache = value
         datePatternLoaded = false
         prefs(ctx).edit().putString(KEY_DATE_PATTERN, value).apply()
@@ -208,7 +206,7 @@ object HandleSettings {
             format.pattern
         } else {
             val custom = customDatePattern(ctx)
-            if (PostDateFormat.isValidPattern(custom, AppLocale.of(ctx))) trimAscii(custom) else null
+            if (PostDateFormat.isValidPattern(custom, AppLocale.of(ctx))) custom.trim { it <= ' ' } else null
         }
         datePatternCache = resolved
         datePatternLoaded = true
@@ -333,27 +331,7 @@ object HandleSettings {
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        if (start == 0 && end == value.length) return value
-        return substringText(value, start, end)
-    }
 
-    private fun substringText(value: String, start: Int, end: Int): String {
-        if (start == 0 && end == value.length) return value
-        if (start == end) return ""
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 
     @JvmStatic
     fun flush(ctx: Context?) {

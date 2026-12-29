@@ -142,7 +142,7 @@ object AuthorInfoBridge {
             }
             val target = StampText.headerTime(base, region)
             report(aweme, region, createTime, showTime, showRegion, current, target)
-            if (target.equals(current) && timeView.visibility == View.VISIBLE) return
+            if (target == current && timeView.visibility == View.VISIBLE) return
             timeView.setTag(StampText.TARGET_TAG, target)
             timeView.setTag(StampText.BASE_TAG, base)
             timeView.setText(target)
@@ -226,7 +226,7 @@ object AuthorInfoBridge {
             val tag = view.getTag(StampText.TARGET_TAG)
             if (tag !is String) return
             val current = if (editable == null) "" else editable.toString()
-            if (tag.equals(current)) return
+            if (tag == current) return
             writing = true
             try {
                 reportRestore(current, tag)
@@ -258,11 +258,11 @@ object AuthorInfoBridge {
             val frame = stack[index]
             val name: String? = frame.className
             if (name != null
-                && !startsWithText(name, "app.onlynazril.extension")
-                && !startsWithText(name, "android.widget.")
-                && !startsWithText(name, "android.view.")
-                && !startsWithText(name, "android.text.")
-                && !startsWithText(name, "java.lang.Thread")
+                && !name.startsWith("app.onlynazril.extension")
+                && !name.startsWith("android.widget.")
+                && !name.startsWith("android.view.")
+                && !name.startsWith("android.text.")
+                && !name.startsWith("java.lang.Thread")
             ) {
                 if (taken++ > 0) chain.append(" <- ")
                 chain.append(name).append('#').append(frame.methodName)
@@ -306,13 +306,4 @@ object AuthorInfoBridge {
         return if (text == null) "" else text.toString()
     }
 
-    private fun startsWithText(value: String, prefix: String): Boolean {
-        if (prefix.length > value.length) return false
-        var index = 0
-        while (index < prefix.length) {
-            if (value[index] != prefix[index]) return false
-            index++
-        }
-        return true
-    }
 }

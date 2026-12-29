@@ -5,10 +5,8 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 
-import java.lang.Integer as JavaInteger
 import java.lang.reflect.Array as JavaArray
 import java.lang.reflect.Method
-import java.util.ArrayList
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.settings.ContactsSettings
@@ -30,10 +28,10 @@ object ContactsGuard {
     @JvmStatic
     fun shouldSkipDialog(key: String?): Boolean {
         if (!ContactsSettings.isEnabled()) return false
-        if (!CONTACTS_DIALOG.equals(key) &&
-            !ONBOARDING_CONTACTS_DIALOG.equals(key) &&
-            !ACCESS_CONTACTS_DIALOG.equals(key) &&
-            !FIND_CONTACTS_DIALOG.equals(key)
+        if (CONTACTS_DIALOG != key &&
+            ONBOARDING_CONTACTS_DIALOG != key &&
+            ACCESS_CONTACTS_DIALOG != key &&
+            FIND_CONTACTS_DIALOG != key
         ) {
             return false
         }
@@ -52,7 +50,7 @@ object ContactsGuard {
 
     private fun contactsBlocked(permission: String?): Boolean {
         if (!ContactsSettings.isEnabled()) return false
-        return READ_CONTACTS.equals(permission) || WRITE_CONTACTS.equals(permission)
+        return READ_CONTACTS == permission || WRITE_CONTACTS == permission
     }
 
     @JvmStatic
@@ -193,13 +191,13 @@ object ContactsGuard {
                         3,
                     ) ?: return
                     val params = method.parameterTypes
-                    if (params.get(0) !== JavaInteger.TYPE
+                    if (params.get(0) !== Int::class.javaPrimitiveType
                         || !params.get(1).isArray
                         || !params.get(2).isArray
                     ) {
                         return
                     }
-                    method.invoke(fragment, JavaInteger.valueOf(requestCode), permissions, result)
+                    method.invoke(fragment, requestCode, permissions, result)
                 } catch (_: Throwable) {
                 }
             }
@@ -210,8 +208,8 @@ object ContactsGuard {
         try {
             val method = findFragmentMethod(fragment.javaClass, "requestPermissions", 2) ?: return
             val params = method.parameterTypes
-            if (!params.get(0).isArray || params.get(1) !== JavaInteger.TYPE) return
-            method.invoke(fragment, permissions, JavaInteger.valueOf(requestCode))
+            if (!params.get(0).isArray || params.get(1) !== Int::class.javaPrimitiveType) return
+            method.invoke(fragment, permissions, requestCode)
         } catch (_: Throwable) {
         }
     }
@@ -224,7 +222,7 @@ object ContactsGuard {
             while (index < methods.size) {
                 val method = methods.get(index)
                 index++
-                if (!name.equals(method.name)) continue
+                if (name != method.name) continue
                 if (method.parameterTypes.size != parameterCount) continue
                 try {
                     method.isAccessible = true
@@ -240,7 +238,7 @@ object ContactsGuard {
     @JvmStatic
     fun shouldSkipPermission(permission: String?): Boolean {
         if (!ContactsSettings.isEnabled()) return false
-        if (!READ_CONTACTS.equals(permission) && !WRITE_CONTACTS.equals(permission)) return false
+        if (READ_CONTACTS != permission && WRITE_CONTACTS != permission) return false
         Debug.print("contacts: skipped permission " + permission)
         return true
     }
@@ -249,9 +247,9 @@ object ContactsGuard {
     fun shouldSkipContactAuth(platform: Any?): Boolean {
         if (!ContactsSettings.isEnabled() || platform !is Enum<*>) return false
         val name = platform.name
-        if (!CONTACT_PLATFORM.equals(name)
-            && !FACEBOOK_PLATFORM.equals(name)
-            && !EMAIL_PLATFORM.equals(name)
+        if (CONTACT_PLATFORM != name
+            && FACEBOOK_PLATFORM != name
+            && EMAIL_PLATFORM != name
         ) {
             return false
         }

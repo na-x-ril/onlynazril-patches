@@ -1,8 +1,5 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.feedsearch
 
-import java.lang.Integer as JavaInteger
 
 import app.onlynazril.extension.tiktok.settings.FeedSearchSettings
 import app.onlynazril.extension.tiktok.settings.overrideFor as flagOverride
@@ -76,32 +73,32 @@ object FeedSearchBridge {
     @JvmStatic
     fun moreTweaksBoolean(key: String?, appValue: Boolean): Boolean {
         if (key == null) return appValue
-        val seamless = key.length == SEAMLESS_LENGTH && SEAMLESS_SEARCH.equals(key)
-        val profileLeftTrue = PROFILE_LEFT_SECOND_LINE.equals(key) ||
-            PROFILE_LEFT_ADVANCE_STYLE.equals(key) ||
-            PROFILE_LEFT_AVATAR_OPT.equals(key) ||
-            PROFILE_LEFT_BIO_STYLE.equals(key) ||
-            PROFILE_LEFT_CTA_STYLE.equals(key) ||
-            PROFILE_LEFT_RELATION_FONT.equals(key)
-        val profileLeftFalse = PROFILE_LEFT_AVATAR_AT_RIGHT.equals(key) ||
-            PROFILE_LEFT_LARGE_FONT.equals(key) ||
-            PROFILE_LEFT_NICKNAME.equals(key) ||
-            PROFILE_LEFT_NICKNAME_V2.equals(key) ||
-            PROFILE_LEFT_NICKNAME_WORDBREAK.equals(key)
-        val liveSplash = LIVE_SPLASH.equals(key)
-        val splashAd = NORMAL_SPLASH_AD.equals(key) || NORMAL_SPLASH_AD_AB.equals(key)
-        val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL.equals(key)
-        val commentStickerSimilar = COMMENT_STICKER_SIMILAR.equals(key)
-        val speed3x = FEED_SUPPORT_3X_SPEED.equals(key) ||
-            LONG_PRESS_SPEED_UP_ENABLE.equals(key)
-        val creatorHd = AVTOOLS_HD_IMPORT.equals(key) ||
-            AVTOOLS_HD_RECORD.equals(key) ||
-            ENABLE_4K_IMPORT.equals(key) ||
-            ENABLE_HIGH_QUALITY_VIDEO.equals(key) ||
-            DEFAULT_OPEN_HD_SWITCH.equals(key) ||
-            ALLOW_LONG_VIDEO.equals(key) ||
-            STUDIO_AUTO_CAPTIONS.equals(key) ||
-            STUDIO_UPLOAD_SOURCE_DIRECT.equals(key)
+        val seamless = key.length == SEAMLESS_LENGTH && SEAMLESS_SEARCH == key
+        val profileLeftTrue = PROFILE_LEFT_SECOND_LINE == key ||
+            PROFILE_LEFT_ADVANCE_STYLE == key ||
+            PROFILE_LEFT_AVATAR_OPT == key ||
+            PROFILE_LEFT_BIO_STYLE == key ||
+            PROFILE_LEFT_CTA_STYLE == key ||
+            PROFILE_LEFT_RELATION_FONT == key
+        val profileLeftFalse = PROFILE_LEFT_AVATAR_AT_RIGHT == key ||
+            PROFILE_LEFT_LARGE_FONT == key ||
+            PROFILE_LEFT_NICKNAME == key ||
+            PROFILE_LEFT_NICKNAME_V2 == key ||
+            PROFILE_LEFT_NICKNAME_WORDBREAK == key
+        val liveSplash = LIVE_SPLASH == key
+        val splashAd = NORMAL_SPLASH_AD == key || NORMAL_SPLASH_AD_AB == key
+        val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL == key
+        val commentStickerSimilar = COMMENT_STICKER_SIMILAR == key
+        val speed3x = FEED_SUPPORT_3X_SPEED == key ||
+            LONG_PRESS_SPEED_UP_ENABLE == key
+        val creatorHd = AVTOOLS_HD_IMPORT == key ||
+            AVTOOLS_HD_RECORD == key ||
+            ENABLE_4K_IMPORT == key ||
+            ENABLE_HIGH_QUALITY_VIDEO == key ||
+            DEFAULT_OPEN_HD_SWITCH == key ||
+            ALLOW_LONG_VIDEO == key ||
+            STUDIO_AUTO_CAPTIONS == key ||
+            STUDIO_UPLOAD_SOURCE_DIRECT == key
         if (!seamless && !profileLeftTrue && !profileLeftFalse && !liveSplash && !splashAd &&
             !splashFirstShow && !commentStickerSimilar && !speed3x && !creatorHd
         ) {
@@ -122,14 +119,14 @@ object FeedSearchBridge {
                 return false
             }
             val override = flagOverride(key) ?: return appValue
-            val text = lowerAscii(trimAscii(override))
-            if (text.equals("true") || text.equals("1")
-                || text.equals("on") || text.equals("yes")
+            val text = (override.trim { it <= ' ' }).lowercase()
+            if (text == "true" || text == "1"
+                || text == "on" || text == "yes"
             ) {
                 return true
             }
-            if (text.equals("false") || text.equals("0")
-                || text.equals("off") || text.equals("no")
+            if (text == "false" || text == "0"
+                || text == "off" || text == "no"
             ) {
                 return false
             }
@@ -144,26 +141,26 @@ object FeedSearchBridge {
     @JvmStatic
     fun moreTweaksInt(key: String?, appValue: Int): Int {
         if (key == null) return appValue
-        val seamless = key.length == SEAMLESS_LENGTH && SEAMLESS_SEARCH.equals(key)
-        val quick = !seamless && key.length == DETAIL_LENGTH && DETAIL_TRANSITION.equals(key)
-        val jatoBuffer = FEED_JATO_QUEUE_BUFFER_OPT.equals(key)
-        val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL.equals(key)
-        val liteMode = EXP_LITE_MODE_CONFIG.equals(key)
-        val commentPhotoPublish = COMMENT_PHOTO_PUBLISH.equals(key)
-        val commentMultiPhoto = COMMENT_MULTI_PHOTO_GROUP.equals(key)
-        val commentLivePhoto = COMMENT_ENABLE_LIVE_PHOTO.equals(key)
-        val commentUploadThreshold = COMMENT_IMAGE_UPLOAD_THRESHOLD.equals(key)
-        val commentCompressRate = COMMENT_PHOTO_COMPRESS_RATE.equals(key)
-        val speedUpLock = LONG_PRESS_SPEED_UP_LOCK.equals(key)
-        val profileLeft = PROFILE_LEFT.equals(key)
-        val profileLeftAbGroup = PROFILE_LEFT_AB_GROUP.equals(key)
-        val profileLeftMerge = PROFILE_LEFT_AVATAR_MERGE.equals(key)
-        val profileLeftPronouns = PROFILE_LEFT_PRONOUNS.equals(key)
-        val profileLeftRecommend = PROFILE_LEFT_RECOMMEND.equals(key)
-        val profileLeftSmallAvatar = PROFILE_LEFT_SMALL_AVATAR.equals(key)
-        val bioStyleSymbols = BIO_STYLE_SYMBOLS.equals(key)
-        val highQualityIndex = HIGH_QUALITY_VIDEO_INDEX.equals(key)
-        val aiCaption = CT_AI_CAPTION.equals(key)
+        val seamless = key.length == SEAMLESS_LENGTH && SEAMLESS_SEARCH == key
+        val quick = !seamless && key.length == DETAIL_LENGTH && DETAIL_TRANSITION == key
+        val jatoBuffer = FEED_JATO_QUEUE_BUFFER_OPT == key
+        val splashFirstShow = SPLASH_FIRST_SHOW_RETRIEVAL == key
+        val liteMode = EXP_LITE_MODE_CONFIG == key
+        val commentPhotoPublish = COMMENT_PHOTO_PUBLISH == key
+        val commentMultiPhoto = COMMENT_MULTI_PHOTO_GROUP == key
+        val commentLivePhoto = COMMENT_ENABLE_LIVE_PHOTO == key
+        val commentUploadThreshold = COMMENT_IMAGE_UPLOAD_THRESHOLD == key
+        val commentCompressRate = COMMENT_PHOTO_COMPRESS_RATE == key
+        val speedUpLock = LONG_PRESS_SPEED_UP_LOCK == key
+        val profileLeft = PROFILE_LEFT == key
+        val profileLeftAbGroup = PROFILE_LEFT_AB_GROUP == key
+        val profileLeftMerge = PROFILE_LEFT_AVATAR_MERGE == key
+        val profileLeftPronouns = PROFILE_LEFT_PRONOUNS == key
+        val profileLeftRecommend = PROFILE_LEFT_RECOMMEND == key
+        val profileLeftSmallAvatar = PROFILE_LEFT_SMALL_AVATAR == key
+        val bioStyleSymbols = BIO_STYLE_SYMBOLS == key
+        val highQualityIndex = HIGH_QUALITY_VIDEO_INDEX == key
+        val aiCaption = CT_AI_CAPTION == key
         if (!seamless && !quick && !jatoBuffer && !splashFirstShow && !liteMode &&
             !commentPhotoPublish && !commentMultiPhoto && !commentLivePhoto &&
             !commentUploadThreshold && !commentCompressRate && !speedUpLock &&
@@ -203,58 +200,12 @@ object FeedSearchBridge {
                 if (aiCaption) return 1
             }
             val override = flagOverride(key) ?: return appValue
-            return JavaInteger.parseInt(trimAscii(override))
+            return (override.trim { it <= ' ' }).toInt()
         } catch (_: Throwable) {
         }
         return appValue
     }
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        if (start == 0 && end == value.length) return value
-        return substringText(value, start, end)
-    }
 
-    private fun substringText(value: String, start: Int, end: Int): String {
-        if (start == 0 && end == value.length) return value
-        if (start == end) return ""
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 
-    private fun lowerAscii(value: String): String {
-        var changed = false
-        var index = 0
-        while (index < value.length) {
-            val ch = value[index]
-            if (ch >= 'A' && ch <= 'Z') {
-                changed = true
-                break
-            }
-            index++
-        }
-        if (!changed) return value
-        val out = StringBuilder(value.length)
-        index = 0
-        while (index < value.length) {
-            val ch = value[index]
-            if (ch >= 'A' && ch <= 'Z') {
-                out.append((ch.code + 32).toChar())
-            } else {
-                out.append(ch)
-            }
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: value
-    }
 }

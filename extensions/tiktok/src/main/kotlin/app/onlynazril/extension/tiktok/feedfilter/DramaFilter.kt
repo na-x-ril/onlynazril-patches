@@ -1,8 +1,5 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.feedfilter
 
-import java.lang.Boolean as JavaBoolean
 
 import app.onlynazril.extension.tiktok.internal.Reflect
 
@@ -23,9 +20,7 @@ object DramaFilter : IFilter {
             || Reflect.property(paid, "getMiniDramaCardInfo", "miniDramaCardInfo") != null
             || Reflect.property(paid, "getPaidContentMiniDramaInfo", "paidContentMiniDramaInfo") != null
             || nonEmpty(Reflect.property(paid, "getEpisodeNumber", "episodeNumber"))
-            || JavaBoolean.TRUE.equals(
-                Reflect.property(paid, "isLimitedFreeShortDrama", "isLimitedFreeShortDrama"),
-            )
+            || Reflect.property(paid, "isLimitedFreeShortDrama", "isLimitedFreeShortDrama") == true
     }
 
     private fun nonEmpty(value: Any?): Boolean = value is String && value.length != 0

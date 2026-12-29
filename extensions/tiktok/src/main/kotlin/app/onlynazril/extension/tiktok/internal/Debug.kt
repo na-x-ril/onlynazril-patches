@@ -1,5 +1,3 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.internal
 
 import android.annotation.SuppressLint
@@ -18,7 +16,6 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
-import java.util.ArrayList
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.locks.ReentrantLock
@@ -78,8 +75,8 @@ object Debug {
             val frame = frames[index]
             index++
             val name = frame.className
-            if (startsWith(name, "app.onlynazril.extension") ||
-                startsWith(name, "java.lang.Thread")) {
+            if (name.startsWith("app.onlynazril.extension") ||
+                name.startsWith("java.lang.Thread")) {
                 continue
             }
             if (shown++ >= depth) break
@@ -89,15 +86,6 @@ object Debug {
         return out.toString()
     }
 
-    private fun startsWith(value: String, prefix: String): Boolean {
-        if (value.length < prefix.length) return false
-        var index = 0
-        while (index < prefix.length) {
-            if (value[index] != prefix[index]) return false
-            index++
-        }
-        return true
-    }
 
     /**
      * Lines written to the file before the sink stops for this process. logcat already carries
@@ -142,7 +130,7 @@ object Debug {
         // traces in the bridges stay separate, because those name a failure rather than a tick.
         if (!verboseFlag) return
         // A repeated line says nothing new, and the loop that repeats it is exactly what costs.
-        if (message.equals(lastMessage)) return
+        if (message == lastMessage) return
         lastMessage = message
         val logcatBudget = if (verboseFlag) 20000 else LOGCAT_LINES
         val fileBudget = if (verboseFlag) 8000 else FILE_LINES

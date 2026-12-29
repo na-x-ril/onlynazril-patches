@@ -88,9 +88,9 @@ object ZoomOutBridge {
             sharedPreferences: SharedPreferences?,
             key: String?,
         ) {
-            if (ZoomOutSettings.ENABLED_KEY.equals(key) ||
-                ZoomOutSettings.SCALE_KEY.equals(key) ||
-                ZoomOutSettings.POSITION_KEY.equals(key)
+            if (ZoomOutSettings.ENABLED_KEY == key ||
+                ZoomOutSettings.SCALE_KEY == key ||
+                ZoomOutSettings.POSITION_KEY == key
             ) {
                 applyScaleToTrackedViews()
             }
@@ -380,14 +380,14 @@ object ZoomOutBridge {
             val candidate = constructors[index]
             val parameters = candidate.parameterTypes
             if (parameters.size == 8 &&
-                parameters[0].equals(java.lang.Float.TYPE) &&
-                parameters[1].equals(java.lang.Float.TYPE) &&
-                parameters[2].equals(java.lang.Float.TYPE) &&
-                parameters[3].equals(java.lang.Float.TYPE) &&
-                parameters[4].equals(java.lang.Integer.TYPE) &&
-                parameters[5].equals(java.lang.Integer.TYPE) &&
-                parameters[6].equals(java.lang.Integer.TYPE) &&
-                parameters[7].equals(java.lang.Integer.TYPE)
+                parameters[0] == java.lang.Float.TYPE &&
+                parameters[1] == java.lang.Float.TYPE &&
+                parameters[2] == java.lang.Float.TYPE &&
+                parameters[3] == java.lang.Float.TYPE &&
+                parameters[4] == java.lang.Integer.TYPE &&
+                parameters[5] == java.lang.Integer.TYPE &&
+                parameters[6] == java.lang.Integer.TYPE &&
+                parameters[7] == java.lang.Integer.TYPE
             ) {
                 candidate.isAccessible = true
                 return candidate
@@ -530,7 +530,7 @@ object ZoomOutBridge {
                     var index = 0
                     while (index < declared.size && !found) {
                         val candidate = declared[index]
-                        if ("setActualImageScaleType".equals(candidate.name) &&
+                        if ("setActualImageScaleType" == candidate.name &&
                             candidate.parameterTypes.size == 1 &&
                             candidate.parameterTypes[0].isEnum
                         ) {
@@ -541,7 +541,7 @@ object ZoomOutBridge {
                                 while (constantIndex < constants.size && !found) {
                                     val constant = constants[constantIndex]
                                     if (constant is Enum<*> &&
-                                        "FIT_CENTER".equals(constant.name)
+                                        "FIT_CENTER" == constant.name
                                     ) {
                                         actualScaleMethod = candidate
                                         actualFitType = constant
@@ -553,7 +553,7 @@ object ZoomOutBridge {
                         }
                         index++
                     }
-                    if (!found && !"android.view.View".equals(owner.name)) {
+                    if (!found && "android.view.View" != owner.name) {
                         owner = owner.superclass
                     } else if (!found) {
                         found = true
@@ -697,8 +697,8 @@ object ZoomOutBridge {
                 val candidate = constructors[index]
                 val parameters = candidate.parameterTypes
                 if (parameters.size == 5 &&
-                    parameters[0].equals(java.lang.Integer.TYPE) &&
-                    parameters[1].equals(java.lang.Integer.TYPE)
+                    parameters[0] == java.lang.Integer.TYPE &&
+                    parameters[1] == java.lang.Integer.TYPE
                 ) {
                     candidate.isAccessible = true
                     resultConstructor = candidate
@@ -717,7 +717,7 @@ object ZoomOutBridge {
         var index = 0
         while (index < constants.size) {
             val constant = constants[index]
-            if (constant is Enum<*> && name.equals(constant.name)) return constant
+            if (constant is Enum<*> && name == constant.name) return constant
             index++
         }
         return null

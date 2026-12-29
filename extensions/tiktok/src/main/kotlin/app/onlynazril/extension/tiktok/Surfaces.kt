@@ -27,5 +27,5 @@ object Surfaces {
     )
 
     @JvmStatic
-    fun defaultEnabled(surface: String): Boolean = FEED.equals(surface)
+    fun defaultEnabled(surface: String): Boolean = FEED == surface
 }

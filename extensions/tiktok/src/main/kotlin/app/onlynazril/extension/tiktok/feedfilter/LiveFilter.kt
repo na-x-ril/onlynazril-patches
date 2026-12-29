@@ -1,8 +1,5 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.feedfilter
 
-import java.lang.Boolean as JavaBoolean
 import java.lang.reflect.Method
 import java.util.concurrent.locks.ReentrantLock
 
@@ -29,7 +26,7 @@ object LiveFilter : IFilter {
         if (item == null) return false
         val method = method() ?: return false
         try {
-            return JavaBoolean.TRUE.equals(method.invoke(null, item))
+            return (method.invoke(null, item) == true)
         } catch (_: Throwable) {
             return false
         }
@@ -47,7 +44,7 @@ object LiveFilter : IFilter {
                 var index = 0
                 while (index < methods.size) {
                     val candidate = methods[index]
-                    if (candidate.getName().equals("isLive")
+                    if (candidate.getName() == "isLive"
                         && candidate.getParameterCount() == 1
                     ) {
                         candidate.setAccessible(true)

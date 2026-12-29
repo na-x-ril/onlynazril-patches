@@ -1,6 +1,5 @@
 package app.onlynazril.extension.tiktok.feedfilter
 
-import java.util.ArrayList
 
 /**
  * A list's item storage, with ads refused at insertion.

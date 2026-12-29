@@ -1,11 +1,8 @@
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
 import android.content.SharedPreferences
 
-import java.lang.Long as JavaLong
 
 /**
  * The feed filter's own switches, kept apart from HandleSettings so a name, a region or a post time
@@ -115,13 +112,13 @@ object FeedFilterSettings {
     @JvmStatic
     fun setViewsRange(ctx: Context?, min: Long, max: Long) {
         if (ctx == null) return
-        prefs(ctx).edit().putString(KEY_VIEWS_RANGE, JavaLong.toString(min) + "-" + JavaLong.toString(max)).apply()
+        prefs(ctx).edit().putString(KEY_VIEWS_RANGE, min.toString() + "-" + max.toString()).apply()
     }
 
     @JvmStatic
     fun setLikesRange(ctx: Context?, min: Long, max: Long) {
         if (ctx == null) return
-        prefs(ctx).edit().putString(KEY_LIKES_RANGE, JavaLong.toString(min) + "-" + JavaLong.toString(max)).apply()
+        prefs(ctx).edit().putString(KEY_LIKES_RANGE, min.toString() + "-" + max.toString()).apply()
     }
 
     private fun range(key: String): LongArray {
@@ -141,11 +138,11 @@ object FeedFilterSettings {
             }
             index++
         }
-        val minText = slice(value, 0, dash)
-        val maxText = slice(value, dash + 1, value.length)
+        val minText = value.substring(0, dash)
+        val maxText = value.substring(dash + 1, value.length)
         try {
-            val min = JavaLong.parseLong(minText)
-            val max = JavaLong.parseLong(maxText)
+            val min = minText.toLong()
+            val max = maxText.toLong()
             if (min < 0 || max < min) return noRange()
             return longArrayOf(min, max)
         } catch (_: NumberFormatException) {
@@ -153,25 +150,8 @@ object FeedFilterSettings {
         }
     }
 
-    private fun dashIndex(value: String): Int {
-        var index = 0
-        while (index < value.length) {
-            if (value[index] == '-') return index
-            index++
-        }
-        return -1
-    }
+    private fun dashIndex(value: String): Int = value.indexOf('-')
 
-    private fun slice(value: String, start: Int, end: Int): String {
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

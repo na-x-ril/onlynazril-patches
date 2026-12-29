@@ -1,7 +1,5 @@
 package app.onlynazril.extension.tiktok.ttm
 
-import java.lang.Integer as JavaInteger
-import java.lang.Long as JavaLong
 import java.lang.reflect.Method
 
 /** Guards TTM feature writes from null strings that abort the native container. */
@@ -20,9 +18,9 @@ object TtmGuard {
                 )
                 method = container.getDeclaredMethod(
                     "ttmNativePutString",
-                    JavaLong.TYPE,
+                    Long::class.javaPrimitiveType,
                     String::class.java,
-                    JavaInteger.TYPE,
+                    Int::class.javaPrimitiveType,
                     String::class.java,
                 )
                 method.isAccessible = true
@@ -30,9 +28,9 @@ object TtmGuard {
             }
             val result = method.invoke(
                 null,
-                JavaLong.valueOf(address),
+                address,
                 key,
-                JavaInteger.valueOf(type),
+                type,
                 value,
             )
             return result is Boolean && result

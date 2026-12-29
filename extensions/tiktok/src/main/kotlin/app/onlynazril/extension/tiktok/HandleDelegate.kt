@@ -1,7 +1,5 @@
 package app.onlynazril.extension.tiktok
 
-import java.util.Arrays as JavaArrays
-
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.HandleSettings
@@ -65,14 +63,14 @@ object HandleDelegate {
                     return null
                 }
                 val replyTarget = StampText.handle(reply)
-                if (replyTarget == null || replyTarget.equals(raw)) return null
+                if (replyTarget == null || replyTarget == raw) return null
                 reportRender(surface, replyTarget, user)
                 return replyTarget
             }
 
             if (unique == null) return null
             val target = StampText.handle(unique)
-            if (target == null || target.equals(raw)) return null
+            if (target == null || target == raw) return null
 
             reportRender(surface, target, user)
             return target
@@ -87,7 +85,7 @@ object HandleDelegate {
             if (comment == null || raw == null) return null
             // Most comment getter calls are on rows with no reply name; return before the
             // fallback stack walk and settings lookups.
-            if (trimAscii(raw).length == 0) return null
+            if (raw.trim { it <= ' ' }.length == 0) return null
             if (!HandleSettings.isEnabled()) return null
             val surface = surface() ?: return null
             if (!HandleSettings.handleOn(surface)) return null
@@ -96,7 +94,7 @@ object HandleDelegate {
             UserIndex.rememberReply(raw, uid, parentCid)
             val reply = UserIndex.handleOfReply(raw) ?: return null
             val target = StampText.handle(reply)
-            if (target == null || target.equals(raw)) return null
+            if (target == null || target == raw) return null
             if (reportedReplies < MAX_RENDER_REPORTS && Debug.verbose()) {
                 reportedReplies++
                 Debug.print("reply render on " + surface + ": '" + target + "'")
@@ -127,7 +125,7 @@ object HandleDelegate {
 
     private fun stack(): Array<StackTraceElement> {
         val frames = Thread.currentThread().stackTrace
-        return if (frames.size > MAX_FRAMES) JavaArrays.copyOf(frames, MAX_FRAMES) else frames
+        return if (frames.size > MAX_FRAMES) frames.copyOfRange(0, MAX_FRAMES) else frames
     }
 
     private fun onStackAny(frames: Array<StackTraceElement>, classNames: Array<String>): Boolean {
@@ -137,7 +135,7 @@ object HandleDelegate {
             if (name != null) {
                 var classIndex = 0
                 while (classIndex < classNames.size) {
-                    if (startsWithText(name, classNames[classIndex])) return true
+                    if (name.startsWith(classNames[classIndex])) return true
                     classIndex++
                 }
             }
@@ -159,7 +157,7 @@ object HandleDelegate {
             if (name != null) {
                 var hintIndex = 0
                 while (hintIndex < Surfaces.FEED_HINTS.size) {
-                    if (containsText(name, Surfaces.FEED_HINTS[hintIndex])) return true
+                    if (name.contains(Surfaces.FEED_HINTS[hintIndex])) return true
                     hintIndex++
                 }
             }
@@ -215,9 +213,9 @@ object HandleDelegate {
             val frame = stack[index]
             val name: String? = frame.className
             if (name != null
-                && !startsWithText(name, "app.onlynazril.extension")
-                && !startsWithText(name, "dalvik.")
-                && !startsWithText(name, "java.lang.Thread")
+                && !name.startsWith("app.onlynazril.extension")
+                && !name.startsWith("dalvik.")
+                && !name.startsWith("java.lang.Thread")
             ) {
                 if (taken++ > 0) chain.append(" <- ")
                 chain.append(name).append('#').append(frame.methodName)
@@ -228,48 +226,7 @@ object HandleDelegate {
         return chain.toString()
     }
 
-    private fun trimAscii(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && value[start] <= ' ') start++
-        while (end > start && value[end - 1] <= ' ') end--
-        if (start == 0 && end == value.length) return value
-        return substringText(value, start, end)
-    }
 
-    private fun startsWithText(value: String, prefix: String): Boolean {
-        if (prefix.length > value.length) return false
-        var index = 0
-        while (index < prefix.length) {
-            if (value[index] != prefix[index]) return false
-            index++
-        }
-        return true
-    }
 
-    private fun containsText(value: String, needle: String): Boolean {
-        if (needle.length == 0) return true
-        if (needle.length > value.length) return false
-        var start = 0
-        while (start <= value.length - needle.length) {
-            var index = 0
-            while (index < needle.length && value[start + index] == needle[index]) index++
-            if (index == needle.length) return true
-            start++
-        }
-        return false
-    }
 
-    private fun substringText(value: String, start: Int, end: Int): String {
-        if (start == 0 && end == value.length) return value
-        if (start == end) return ""
-        val out = StringBuilder(end - start)
-        var index = start
-        while (index < end) {
-            out.append(value[index])
-            index++
-        }
-        val text: String? = out.toString()
-        return text ?: ""
-    }
 }

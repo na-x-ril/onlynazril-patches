@@ -1,5 +1,4 @@
 @file:JvmName("CustomFontSettings")
-@file:Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 
 package app.onlynazril.extension.tiktok.settings
 
@@ -20,10 +19,6 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.lang.Long as JavaLong
-import java.util.ArrayList
-import java.util.Arrays
-import java.util.Comparator
 import java.util.concurrent.locks.ReentrantLock
 import java.util.regex.Pattern
 
@@ -171,8 +166,8 @@ private fun migrate(ctx: Context) {
 }
 
 private fun isFontName(name: String): Boolean {
-    val lower = lowerAscii(name)
-    return hasSuffix(lower, ".ttf") || hasSuffix(lower, ".otf")
+    val lower = name.lowercase()
+    return lower.endsWith(".ttf") || lower.endsWith(".otf")
 }
 
 private fun copyFile(source: File, target: File) {
@@ -327,7 +322,7 @@ fun deleteFont(ctx: Context?, name: String?) {
         return
     }
     saveNames(ctx, names)
-    if (name.equals(prefs(ctx).getString(KEY_SELECTED, null))) {
+    if (name == prefs(ctx).getString(KEY_SELECTED, null)) {
         if (names.isEmpty()) {
             prefs(ctx).edit().remove(KEY_SELECTED).apply()
         } else {
@@ -415,7 +410,7 @@ fun typeface(): Typeface? {
  * TikTok face from a Lynx page's or a sticker's own.
  */
 fun isBundledFace(path: String?): Boolean =
-    path != null && hasPrefix(path, "font/TikTok")
+    path != null && path.startsWith("font/TikTok")
 
 /**
  * The imported file the feature serves, or null while the switch is off, the
@@ -483,10 +478,7 @@ private fun legacyMediaDir(ctx: Context): File? {
 private fun files(ctx: Context): List<String> {
     val found = ArrayList<String>()
     val files = fontsDir(ctx).listFiles() ?: return found
-    Arrays.sort(files, object : Comparator<File> {
-        override fun compare(a: File, b: File): Int =
-            JavaLong.compare(b.lastModified(), a.lastModified())
-    })
+    files.sortWith(compareByDescending { it.lastModified() })
     for (file in files) {
         if (isFontName(file.name)) found.add(file.name)
     }
@@ -519,51 +511,24 @@ private fun displayName(ctx: Context, uri: Uri): String? {
 private fun sanitize(name: String?): String? {
     if (name == null) return null
     val flat = replaceIllegal(name)
-    val lower = lowerAscii(flat)
-    val font = hasSuffix(lower, ".ttf") || hasSuffix(lower, ".otf")
-    var base = if (font) substringText(flat, 0, flat.length - 4) else flat
+    val lower = flat.lowercase()
+    val font = lower.endsWith(".ttf") || lower.endsWith(".otf")
+    var base = if (font) flat.substring(0, flat.length - 4) else flat
     if (!font) {
         // A name with another extension or none: the last dot goes, so "x.woff2" becomes
         // "x.ttf" rather than "x.woff2.ttf".
-        val dot = lastDot(base)
-        if (dot > 0) base = substringText(base, 0, dot)
+        val dot = base.lastIndexOf('.')
+        if (dot > 0) base = base.substring(0, dot)
     }
     if (base.length == 0) base = "font"
-    if (base.length > 48) base = substringText(base, 0, 48)
-    return base + if (font) substringText(lower, lower.length - 4, lower.length) else ".ttf"
+    if (base.length > 48) base = base.substring(0, 48)
+    return base + if (font) lower.substring(lower.length - 4, lower.length) else ".ttf"
 }
 
-private fun replaceIllegal(name: String): String {
-    val text: String? = Pattern.compile("[^\\w\\-.]").matcher(name).replaceAll("_")
-    return text ?: name
-}
+private fun replaceIllegal(name: String): String =
+    Pattern.compile("[^\\w\\-.]").matcher(name).replaceAll("_")
 
-private fun lowerAscii(value: String): String {
-    val out = StringBuilder(value.length)
-    var index = 0
-    while (index < value.length) {
-        val ch = value[index]
-        if (ch >= 'A' && ch <= 'Z') {
-            out.append((ch.code + 32).toChar())
-        } else {
-            out.append(ch)
-        }
-        index++
-    }
-    val text: String? = out.toString()
-    return text ?: value
-}
 
-private fun substringText(value: String, start: Int, end: Int): String {
-    val out = StringBuilder(end - start)
-    var index = start
-    while (index < end) {
-        out.append(value[index])
-        index++
-    }
-    val text: String? = out.toString()
-    return text ?: ""
-}
 
 private fun copy(ctx: Context, uri: Uri, target: File) {
     var input: InputStream? = null
@@ -596,33 +561,3 @@ private fun prefs(ctx: Context): SharedPreferences =
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
 private fun appContext(): Context? = HandleSettings.appContext()
-
-private fun hasSuffix(value: String, suffix: String): Boolean {
-    if (suffix.length > value.length) return false
-    val start = value.length - suffix.length
-    var index = 0
-    while (index < suffix.length) {
-        if (value[start + index] != suffix[index]) return false
-        index++
-    }
-    return true
-}
-
-private fun hasPrefix(value: String, prefix: String): Boolean {
-    if (prefix.length > value.length) return false
-    var index = 0
-    while (index < prefix.length) {
-        if (value[index] != prefix[index]) return false
-        index++
-    }
-    return true
-}
-
-private fun lastDot(value: String): Int {
-    var index = value.length - 1
-    while (index >= 0) {
-        if (value[index] == '.') return index
-        index--
-    }
-    return -1
-}

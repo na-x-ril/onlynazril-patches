@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PATCH = "More tweaks"
 private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/feedsearch/FeedSearchBridge;"
-private const val COMPAT = "Lapp/onlynazril/extension/tiktok/internal/JavaCompat;"
+private const val COMPAT = "Lapp/onlynazril/extension/tiktok/flags/FeatureFlags;"
 private const val IESSETTINGS_PROXY =
     "Lcom/ss/android/ugc/aweme/global/config/settings/pojo/IESSettingsProxy;"
 private const val LIVE_SPLASH_KEY = "enable_live_splash"

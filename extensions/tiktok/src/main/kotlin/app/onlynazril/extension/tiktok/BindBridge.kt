@@ -20,7 +20,7 @@ object BindBridge {
         val depth = COMMENT_DEPTH.get()
         if (depth == null || depth <= 1) {
             COMMENT_DEPTH.remove()
-            if (Surfaces.COMMENTS.equals(CURRENT_SURFACE.get())) restoreSurface()
+            if (Surfaces.COMMENTS == CURRENT_SURFACE.get()) restoreSurface()
         } else {
             COMMENT_DEPTH.set(depth - 1)
         }
@@ -38,7 +38,7 @@ object BindBridge {
         val depth = FEED_DEPTH.get()
         if (depth == null || depth <= 1) {
             FEED_DEPTH.remove()
-            if (Surfaces.FEED.equals(CURRENT_SURFACE.get())) restoreSurface()
+            if (Surfaces.FEED == CURRENT_SURFACE.get()) restoreSurface()
         } else {
             FEED_DEPTH.set(depth - 1)
         }

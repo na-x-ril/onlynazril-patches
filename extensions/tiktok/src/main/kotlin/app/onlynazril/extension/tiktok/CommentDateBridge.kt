@@ -100,7 +100,7 @@ object CommentDateBridge {
                 region = CountryName.of(context, region)
             }
             val target = StampText.withRegion(time, region)
-            if (target.equals(current)) {
+            if (target == current) {
                 report("already '" + current + "'")
                 return
             }
@@ -164,7 +164,7 @@ object CommentDateBridge {
         val current = textOf(timeView)
         val baseTag = timeView.getTag(StampText.BASE_TAG)
         val base = if (baseTag is String) baseTag else current
-        if (!base.equals(current)) timeView.setText(base)
+        if (base != current) timeView.setText(base)
         restoreSize(timeView)
         timeView.setTag(StampText.TARGET_TAG, null)
         timeView.setTag(StampText.BASE_TAG, null)
