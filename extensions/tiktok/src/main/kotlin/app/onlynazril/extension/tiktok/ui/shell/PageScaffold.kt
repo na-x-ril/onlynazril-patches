@@ -42,7 +42,7 @@ internal object PageScaffold {
         val scroll = ScrollView(context)
         scroll.setFillViewport(true)
         scroll.setBackgroundColor(Tokens.BACKGROUND)
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER)
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS)
         root.addView(
             scroll,
             LinearLayout.LayoutParams(
@@ -79,6 +79,7 @@ internal object PageScaffold {
             ),
         )
         val list = ListView(context)
+        list.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS)
         root.addView(
             list,
             LinearLayout.LayoutParams(
