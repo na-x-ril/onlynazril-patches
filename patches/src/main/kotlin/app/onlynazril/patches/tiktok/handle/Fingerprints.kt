@@ -146,6 +146,25 @@ internal val PollDateFingerprint = Fingerprint(
 )
 
 /**
+ * The reposts sheet row's own time write: the method that formats the repost's create time in
+ * seconds to milliseconds and hands the relative string to its time `TextView`. The cell is
+ * real-named; the method name is obfuscated, so the `toMillis` conversion beside the text write
+ * is the anchor.
+ */
+internal val RepostTimeWriteFingerprint = Fingerprint(
+    definingClass = REPOST_CELL,
+    returnType = "V",
+    custom = { method, _ ->
+        val references = method.implementation?.instructions?.mapNotNull {
+            it.getReference<MethodReference>()
+        } ?: emptyList()
+        references.any {
+            it.definingClass == TIME_UNIT && it.name == "toMillis"
+        } && references.any { it.definingClass == TEXT_VIEW && it.name == "setText" }
+    },
+)
+
+/**
  * The comment composer's mention insert: `(int, name, uid, secUid, tako) -> boolean`.
  *
  * The name it inserts is appended to a literal "@" by the method itself. `HandleDelegate` already
@@ -223,5 +242,8 @@ private const val POLL_CELL =
     "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/PollCell;"
 private const val POLL_INFO = "Lcom/ss/android/ugc/aweme/comment/model/PollInfo;"
 private const val TEXT_VIEW = "Landroid/widget/TextView;"
+private const val TIME_UNIT = "Ljava/util/concurrent/TimeUnit;"
+private const val REPOST_CELL =
+    "Lcom/ss/android/ugc/aweme/upvote/detail/replypanel/list/BaseRepostCell;"
 
 private const val ITEM = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"

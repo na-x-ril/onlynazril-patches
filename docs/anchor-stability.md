@@ -50,6 +50,7 @@ supported.
 | `Aweme#getCreateTime()` | the source of the post time | real-named getter | the post time is not filled in when TikTok hides it |
 | `BaseCommentCell` (comment list), the method that reads `Comment#getCreateTime` and then writes text | the comment's time view, where the post time and the region are written; the comment is fetched again through the getter that filled the `getCreateTime` receiver register | the method name is obfuscated (`S8` on 47.7.1, `T8` on 47.7.3) and it writes the time twice, in two branches, so the pairs of calls are the anchor. 47.7.1 reuses the comment register for an unrelated check before the write, so the register is not treated as live across the pair | patch fails (`Comment: … writes no text after a create time`) |
 | `PollCell`, the `(PollInfo) -> void` method that reads `PollInfo#createTime` and then calls `TextView#setText` | the poll's date view, where the post time and the creator's region are written | both the row and the model are real-named; only the method name moves (`H6` on 47.9.1, `Z6` on 47.7.1), so the field read and the text write are the anchor | patch fails (`Poll date: … writes no poll time text`) |
+| `BaseRepostCell`, the method that converts the create time with `TimeUnit#toMillis` and then calls `TextView#setText` | the reposts sheet row's time view, where the post time and the reposter's region are written; the item wrapper register must survive to the write | the cell is real-named; the method name is obfuscated (`v6` on 48.3.3), so the conversion beside the text write is the anchor, and exactly one method may match | patch fails (`Repost date: expected one repost time write in BaseRepostCell`) |
 | `VideoViewCellRootView#dispatchTouchEvent(MotionEvent)` | letting a touch that starts on the @handle go straight to normal view dispatch, so the cell's long-press speed-up does not start the 2x playback | the cell root and the framework method are both real-named and do not move | the patch fails (`the feed cell root's touch dispatch was not found`) |
 | `VideoItemParams#getAweme` / `.mAweme` | getting the item at bind | read by the extension through reflection, so it is checked by `VerifyAnchors` | region falls back |
 | `Aweme#getAuthor` / `.author` | getting the item's author | same | region falls back |
@@ -98,6 +99,10 @@ from the caller list. What is used instead:
   does not care which obfuscated method calls the getter, and being per-thread it cannot leak into
   the next render. The stack is only walked while the relevant surface toggle is ON, so the default
   configuration pays nothing for it.
+- **Reposts sheet**: recognised from the **class on the stack** (`aweme.upvote.detail.replypanel`,
+  real-named cells) while a name is rendered, the same way comments are. It defaults on with the
+  feed, because its rows carry their own time view: the region and the rebuilt post time land on
+  that view exactly as they do on a comment row, never on the name line.
 - **Master switch** turns the whole feature off. Without the app being able to read its preferences,
   every switch other than the feed falls back to its default — which is why `Application#onCreate`
   is hooked to hand over a Context as early as possible.

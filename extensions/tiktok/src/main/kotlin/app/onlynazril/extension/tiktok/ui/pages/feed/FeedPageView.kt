@@ -24,10 +24,11 @@ internal class FeedPageView(
     private var events: FeedEvents? = null
     private var handleMaster: ToggleSlot? = null
     private var copyOnHold: ToggleSlot? = null
-    private var feedSurface: ToggleSlot? = null
-    private var feedSurfaceRow: RowEnabledSlot? = null
-    private var commentsSurface: ToggleSlot? = null
-    private var commentsSurfaceRow: RowEnabledSlot? = null
+    /** Surface toggles aligned with `FEED_SURFACE_ROWS`. */
+    private val surfaceToggles = ArrayList<ToggleSlot>()
+
+    /** Surface row grey-out slots aligned with `FEED_SURFACE_ROWS`. */
+    private val surfaceRows = ArrayList<RowEnabledSlot>()
     private var postTime: ToggleSlot? = null
     private var compactTime: ToggleSlot? = null
     private var compactRow: RowEnabledSlot? = null
@@ -108,13 +109,8 @@ internal class FeedPageView(
                 surfaceRow[2],
                 toggle,
             )
-            if (surfaceIndex == 0) {
-                feedSurface = ToggleSlot(toggle)
-                feedSurfaceRow = RowEnabledSlot(row)
-            } else {
-                commentsSurface = ToggleSlot(toggle)
-                commentsSurfaceRow = RowEnabledSlot(row)
-            }
+            surfaceToggles.add(ToggleSlot(toggle))
+            surfaceRows.add(RowEnabledSlot(row))
             content.addView(row)
             surfaceIndex++
         }
@@ -526,14 +522,12 @@ internal class FeedPageView(
         if (master != null) master.bind(state.handleEnabled)
         val copy = copyOnHold
         if (copy != null) copy.bind(state.copyOnHold)
-        val feedSurfaceToggle = feedSurface
-        if (feedSurfaceToggle != null) feedSurfaceToggle.bind(state.feedSurface)
-        val feedSurfaceRowSlot = feedSurfaceRow
-        if (feedSurfaceRowSlot != null) feedSurfaceRowSlot.bind(state.handleEnabled)
-        val commentsSurfaceToggle = commentsSurface
-        if (commentsSurfaceToggle != null) commentsSurfaceToggle.bind(state.commentsSurface)
-        val commentsSurfaceRowSlot = commentsSurfaceRow
-        if (commentsSurfaceRowSlot != null) commentsSurfaceRowSlot.bind(state.handleEnabled)
+        var surfaceIndex = 0
+        while (surfaceIndex < surfaceToggles.size && surfaceIndex < state.surfaces.size) {
+            surfaceToggles[surfaceIndex].bind(state.surfaces[surfaceIndex])
+            surfaceRows[surfaceIndex].bind(state.handleEnabled)
+            surfaceIndex++
+        }
 
         val post = postTime
         if (post != null) post.bind(state.postTimeEnabled)

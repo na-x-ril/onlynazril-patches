@@ -4,8 +4,8 @@ package app.onlynazril.extension.tiktok.ui.pages.feed
 internal data class FeedUiState(
     val handleEnabled: Boolean,
     val copyOnHold: Boolean,
-    val feedSurface: Boolean,
-    val commentsSurface: Boolean,
+    /** Surface switches aligned with `FEED_SURFACE_ROWS`. */
+    val surfaces: List<Boolean>,
     val regionMode: Int,
     val postTimeEnabled: Boolean,
     val compactTime: Boolean,

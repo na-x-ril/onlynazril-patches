@@ -340,8 +340,9 @@ object SettingsBackup {
 
         root.put("date_format", HandleSettings.dateFormat(context).stored)
         root.put("date_pattern", HandleSettings.customDatePattern(context))
-        root.put("surface_feed", HandleSettings.isSurfaceEnabled(context, Surfaces.FEED))
-        root.put("surface_comments", HandleSettings.isSurfaceEnabled(context, Surfaces.COMMENTS))
+        for (surface in Surfaces.ALL) {
+            root.put("surface_" + surface, HandleSettings.isSurfaceEnabled(context, surface))
+        }
 
         val views = FeedFilterSettings.minMaxViews()
         val likes = FeedFilterSettings.minMaxLikes()
@@ -394,19 +395,11 @@ object SettingsBackup {
             if (root.has("date_pattern")) {
                 HandleSettings.setCustomDatePattern(context, root.optString("date_pattern"))
             }
-            if (root.has("surface_feed")) {
-                HandleSettings.setSurfaceEnabled(
-                    context,
-                    Surfaces.FEED,
-                    root.optBoolean("surface_feed"),
-                )
-            }
-            if (root.has("surface_comments")) {
-                HandleSettings.setSurfaceEnabled(
-                    context,
-                    Surfaces.COMMENTS,
-                    root.optBoolean("surface_comments"),
-                )
+            for (surface in Surfaces.ALL) {
+                val key = "surface_" + surface
+                if (root.has(key)) {
+                    HandleSettings.setSurfaceEnabled(context, surface, root.optBoolean(key))
+                }
             }
 
             applyRange(context, root, "feed_filter_views", true)

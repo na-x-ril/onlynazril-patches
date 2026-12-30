@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.shared.requireLocals
+import app.onlynazril.patches.tiktok.shared.parameterRegister
 import app.morphe.util.argumentRegister
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.getReference
@@ -31,6 +32,7 @@ private const val APP_CONTEXT = "Lapp/onlynazril/extension/tiktok/internal/AppCo
 private const val AUTHOR_INFO_BRIDGE = "Lapp/onlynazril/extension/tiktok/AuthorInfoBridge;"
 private const val COMMENT_DATE_BRIDGE = "Lapp/onlynazril/extension/tiktok/CommentDateBridge;"
 private const val POLL_DATE_BRIDGE = "Lapp/onlynazril/extension/tiktok/PollDateBridge;"
+private const val REPOST_DATE_BRIDGE = "Lapp/onlynazril/extension/tiktok/RepostDateBridge;"
 private const val COMMENT_MODEL = "Lcom/ss/android/ugc/aweme/comment/model/Comment;"
 private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val MENTION_TEXT = "Lapp/onlynazril/extension/tiktok/MentionText;"
@@ -116,9 +118,9 @@ private fun MutableMethod.injectBeforeReturns(body: String) {
 @Suppress("unused")
 val tiktokHandlePatch = bytecodePatch(
     name = "Handle, time & region",
-    description = "Shows the @handle, the region and the post time on feed videos and comments, " +
-        "including comment polls and a video shared into a chat. Each surface and each part has a " +
-        "switch in Tweaks.",
+    description = "Shows the @handle, the region and the post time on feed videos, comments and " +
+        "the reposts sheet, including comment polls and a video shared into a chat. Each surface " +
+        "and each part has a switch in Tweaks.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TIKTOK)
@@ -349,6 +351,59 @@ val tiktokHandlePatch = bytecodePatch(
                 """
                     move-object/from16 v$poll, p1
                     invoke-static {v$poll, v$view}, $POLL_DATE_BRIDGE->attach(Ljava/lang/Object;Landroid/widget/TextView;)V
+                """.trimIndent(),
+            )
+        }
+
+        // A repost row is its own cell too, and its time is written by a method that converts the
+        // create time from seconds and hands the relative string to the row's time view. The item
+        // wrapper the method was handed still holds that register at the write, so it goes to the
+        // bridge with the view: the bridge reads the reposter and the create time off the wrapper's
+        // state instead of trusting a register to survive the formatting call.
+        val repostWrites = RepostTimeWriteFingerprint.matchAll()
+        if (repostWrites.size != 1) {
+            throw PatchException(
+                "Repost date: expected one repost time write in BaseRepostCell, found " +
+                    repostWrites.size.toString() + ".",
+            )
+        }
+        repostWrites.single().method.apply {
+            val implementation = implementationOrPatchException("Repost date")
+            val instructions = implementation.instructions.toList()
+            val writeIndex = instructions.indexOfFirst { instruction ->
+                instruction.getReference<MethodReference>()?.let {
+                    it.definingClass == TEXT_VIEW && it.name == "setText"
+                } == true
+            }
+            if (writeIndex < 0) {
+                throw PatchException(
+                    "Repost date: ${definingClass}->${name} writes no repost time text.",
+                )
+            }
+            val write = instructions[writeIndex] as? Instruction35c
+                ?: throw PatchException(
+                    "Repost date: the time write in ${definingClass}->${name} does not name its " +
+                        "view in four bits, so the view cannot be handed over.",
+                )
+            val view = write.registerC
+            val wrapper = parameterRegister(0)
+            // The wrapper register is the first parameter (after `this`): it is read, never
+            // written, up to the write on the builds checked. A build that reuses it mid-method
+            // would hand the bridge the wrong item, so that shape fails instead of stamping wrong.
+            val overwritten = instructions.take(writeIndex).any { instruction ->
+                instruction.opcode.setsRegister() &&
+                    (instruction as? OneRegisterInstruction)?.registerA == wrapper
+            }
+            if (overwritten || wrapper > 15) {
+                throw PatchException(
+                    "Repost date: the item register in ${definingClass}->${name} does not survive " +
+                        "to the time write, so the repost cannot be handed over.",
+                )
+            }
+            addInstructions(
+                writeIndex + 1,
+                """
+                    invoke-static {v$wrapper, v$view}, $REPOST_DATE_BRIDGE->attach(Ljava/lang/Object;Landroid/widget/TextView;)V
                 """.trimIndent(),
             )
         }

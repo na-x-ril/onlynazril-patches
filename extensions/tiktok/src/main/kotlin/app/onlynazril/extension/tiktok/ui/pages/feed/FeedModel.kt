@@ -7,6 +7,7 @@ import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 internal val FEED_SURFACE_ROWS: Array<Array<String>> = arrayOf(
     arrayOf(Surfaces.FEED, "Feed videos", "The author line, the region and the post time in the feed."),
     arrayOf(Surfaces.COMMENTS, "Comments", "Comment authors and their region."),
+    arrayOf(Surfaces.REPOSTS, "Reposts sheet", "Reposters in the reposts sheet, with their region."),
 )
 
 internal val FEED_REGION_MODES: Array<String> = arrayOf("Off", "Code", "Name")

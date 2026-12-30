@@ -119,6 +119,7 @@ object HandleDelegate {
         if (onStackAny(stack, Surfaces.COMMENT_CLASSES)) return Surfaces.COMMENTS
         if (mentionsFeed(stack)) return Surfaces.FEED
         if (onStackAny(stack, Surfaces.OTHER_CLASSES)) return Surfaces.FEED
+        if (onStackAny(stack, Surfaces.REPOST_CLASSES)) return Surfaces.REPOSTS
         reportMiss()
         return null
     }

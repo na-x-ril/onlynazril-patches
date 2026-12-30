@@ -48,6 +48,8 @@ public class VerifyAnchors {
     private static final String POLL_CELL =
             "com.ss.android.ugc.aweme.commentv2.commentlist.powercell.PollCell";
     private static final String POLL_INFO = "com.ss.android.ugc.aweme.comment.model.PollInfo";
+    private static final String REPOST_CELL =
+            "com.ss.android.ugc.aweme.upvote.detail.replypanel.list.BaseRepostCell";
     private static final String VIDEO_CELL_ROOT =
             "com.ss.android.ugc.aweme.feed.VideoViewCellRootView";
     private static final String VIDEO_ADAPTION_RESULT =
@@ -168,6 +170,8 @@ public class VerifyAnchors {
             requireFeedSearchTrigger(bridge, FEED_SEARCH_TRIGGER_V2);
             // Comment poll date: the row's (PollInfo)V write of createTime through TextView.setText.
             requirePollDate(bridge);
+            // Repost sheet row date: the (seconds -> millis) conversion beside its TextView.setText.
+            requireRepostDate(bridge);
             // The feed cell root's touch dispatch, which owns the long-press speed-up gesture.
             requireMethod(bridge, VIDEO_CELL_ROOT, "dispatchTouchEvent", "boolean", 1);
 
@@ -846,6 +850,22 @@ public class VerifyAnchors {
                     + " " + method.getParamTypeNames());
         } else {
             fail("poll date: expected one (PollInfo) date write, matched " + methods.size());
+        }
+    }
+
+    private static void requireRepostDate(DexKitBridge bridge) {
+        MethodDataList methods = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .declaredClass(REPOST_CELL)
+                        .returnType("void")
+                        .addInvoke("Ljava/util/concurrent/TimeUnit;->toMillis(J)J")
+                        .addInvoke("Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V")));
+        if (methods.size() == 1) {
+            MethodData method = methods.get(0);
+            pass("repost date " + method.getDeclaredClassName() + "#" + method.getName()
+                    + " " + method.getParamTypeNames());
+        } else {
+            fail("repost date: expected one repost time write, matched " + methods.size());
         }
     }
 
