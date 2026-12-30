@@ -1,20 +1,17 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
-
-import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 
 import app.onlynazril.extension.tiktok.AppLocale
 import app.onlynazril.extension.tiktok.Surfaces
 import app.onlynazril.extension.tiktok.internal.AppContext
+import app.onlynazril.extension.tiktok.internal.Reflect
 
 /**
  * Every switch and the gates built from them for the handle, region and post-time elements.
  */
 object HandleSettings {
-    private const val PREFS = "tiktokHandle_prefs"
     private const val KEY_ENABLED = "handle_enabled"
     private const val KEY_REGION = "region_enabled"
     private const val KEY_REGION_NAME = "region_name"
@@ -64,7 +61,7 @@ object HandleSettings {
     @JvmStatic
     fun isEnabled(ctx: Context?): Boolean {
         if (ctx == null) return true
-        return prefs(ctx).getBoolean(KEY_ENABLED, true)
+        return SettingsStore.boolean(ctx, KEY_ENABLED, true)
     }
 
     @JvmStatic
@@ -72,7 +69,7 @@ object HandleSettings {
         val cached = enabledCache
         if (cached != null) return cached
         val c = appContext()
-        val value = c == null || prefs(c).getBoolean(KEY_ENABLED, true)
+        val value = c == null || SettingsStore.boolean(c, KEY_ENABLED, true)
         enabledCache = value
         return value
     }
@@ -82,7 +79,7 @@ object HandleSettings {
         val cached = regionEnabledCache
         if (cached != null) return cached
         if (ctx == null) return true
-        val value = prefs(ctx).getBoolean(KEY_REGION, true)
+        val value = SettingsStore.boolean(ctx, KEY_REGION, true)
         regionEnabledCache = value
         return value
     }
@@ -92,7 +89,7 @@ object HandleSettings {
         val cached = regionEnabledCache
         if (cached != null) return cached
         val c = appContext()
-        val value = c == null || prefs(c).getBoolean(KEY_REGION, true)
+        val value = c == null || SettingsStore.boolean(c, KEY_REGION, true)
         regionEnabledCache = value
         return value
     }
@@ -101,14 +98,14 @@ object HandleSettings {
     fun setEnabled(ctx: Context?, v: Boolean) {
         if (ctx == null) return
         enabledCache = v
-        prefs(ctx).edit().putBoolean(KEY_ENABLED, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_ENABLED, v)
     }
 
     @JvmStatic
     fun setRegionEnabled(ctx: Context?, v: Boolean) {
         if (ctx == null) return
         regionEnabledCache = v
-        prefs(ctx).edit().putBoolean(KEY_REGION, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_REGION, v)
     }
 
     @JvmStatic
@@ -116,7 +113,7 @@ object HandleSettings {
         val cached = regionNameCache
         if (cached != null) return cached
         if (ctx == null) return false
-        val value = prefs(ctx).getBoolean(KEY_REGION_NAME, false)
+        val value = SettingsStore.boolean(ctx, KEY_REGION_NAME, false)
         regionNameCache = value
         return value
     }
@@ -125,7 +122,7 @@ object HandleSettings {
     fun setRegionName(ctx: Context?, v: Boolean) {
         if (ctx == null) return
         regionNameCache = v
-        prefs(ctx).edit().putBoolean(KEY_REGION_NAME, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_REGION_NAME, v)
     }
 
     /** 0 = off, 1 = code, 2 = name. */
@@ -147,7 +144,7 @@ object HandleSettings {
         val cached = compactCache
         if (cached != null) return cached
         if (ctx == null) return true
-        val value = prefs(ctx).getBoolean(KEY_COMPACT, true)
+        val value = SettingsStore.boolean(ctx, KEY_COMPACT, true)
         compactCache = value
         return value
     }
@@ -156,7 +153,7 @@ object HandleSettings {
     fun setCompactEnabled(ctx: Context?, v: Boolean) {
         if (ctx == null) return
         compactCache = v
-        prefs(ctx).edit().putBoolean(KEY_COMPACT, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_COMPACT, v)
     }
 
     @JvmStatic
@@ -164,7 +161,7 @@ object HandleSettings {
         val cached = dateFormatCache
         if (cached != null) return PostDateFormat.fromStored(cached)
         if (ctx == null) return PostDateFormat.AUTO
-        val value = prefs(ctx).getInt(KEY_DATE, PostDateFormat.AUTO.stored)
+        val value = SettingsStore.int(ctx, KEY_DATE, PostDateFormat.AUTO.stored)
         dateFormatCache = value
         return PostDateFormat.fromStored(value)
     }
@@ -174,7 +171,7 @@ object HandleSettings {
         if (ctx == null || mode == null) return
         dateFormatCache = mode.stored
         datePatternLoaded = false
-        prefs(ctx).edit().putInt(KEY_DATE, mode.stored).apply()
+        SettingsStore.putInt(ctx, KEY_DATE, mode.stored)
     }
 
     @JvmStatic
@@ -182,7 +179,7 @@ object HandleSettings {
         val cached = customPatternCache
         if (cached != null) return cached
         if (ctx == null) return ""
-        val pattern = prefs(ctx).getString(KEY_DATE_PATTERN, "")
+        val pattern = SettingsStore.string(ctx, KEY_DATE_PATTERN, "")
         val value = pattern ?: ""
         customPatternCache = value
         return value
@@ -194,7 +191,7 @@ object HandleSettings {
         val value = if (pattern == null) "" else pattern.trim { it <= ' ' }
         customPatternCache = value
         datePatternLoaded = false
-        prefs(ctx).edit().putString(KEY_DATE_PATTERN, value).apply()
+        SettingsStore.putString(ctx, KEY_DATE_PATTERN, value)
     }
 
     @JvmStatic
@@ -218,7 +215,7 @@ object HandleSettings {
         val cached = clockCache
         if (cached != null) return cached
         if (ctx == null) return true
-        val value = prefs(ctx).getBoolean(KEY_CLOCK, true)
+        val value = SettingsStore.boolean(ctx, KEY_CLOCK, true)
         clockCache = value
         return value
     }
@@ -227,7 +224,7 @@ object HandleSettings {
     fun setClockEnabled(ctx: Context?, v: Boolean) {
         if (ctx == null) return
         clockCache = v
-        prefs(ctx).edit().putBoolean(KEY_CLOCK, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_CLOCK, v)
     }
 
     @JvmStatic
@@ -235,7 +232,7 @@ object HandleSettings {
         val cached = copyHoldCache
         if (cached != null) return cached
         if (ctx == null) return true
-        val value = prefs(ctx).getBoolean(KEY_COPY_HOLD, true)
+        val value = SettingsStore.boolean(ctx, KEY_COPY_HOLD, true)
         copyHoldCache = value
         return value
     }
@@ -244,7 +241,7 @@ object HandleSettings {
     fun setCopyOnHoldEnabled(ctx: Context?, v: Boolean) {
         if (ctx == null) return
         copyHoldCache = v
-        prefs(ctx).edit().putBoolean(KEY_COPY_HOLD, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_COPY_HOLD, v)
     }
 
     @JvmStatic
@@ -252,7 +249,7 @@ object HandleSettings {
         val cached = postTimeCache
         if (cached != null) return cached
         val c = appContext()
-        val value = c != null && prefs(c).getBoolean(KEY_POST_TIME, false)
+        val value = c != null && SettingsStore.boolean(c, KEY_POST_TIME, false)
         postTimeCache = value
         return value
     }
@@ -262,7 +259,7 @@ object HandleSettings {
         val cached = postTimeCache
         if (cached != null) return cached
         if (ctx == null) return false
-        val value = prefs(ctx).getBoolean(KEY_POST_TIME, false)
+        val value = SettingsStore.boolean(ctx, KEY_POST_TIME, false)
         postTimeCache = value
         return value
     }
@@ -271,7 +268,7 @@ object HandleSettings {
     fun setPostTimeEnabled(ctx: Context?, v: Boolean) {
         if (ctx == null) return
         postTimeCache = v
-        prefs(ctx).edit().putBoolean(KEY_POST_TIME, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_POST_TIME, v)
     }
 
     @JvmStatic
@@ -281,7 +278,7 @@ object HandleSettings {
         val c = appContext()
         val fallback = Surfaces.defaultEnabled(surface)
         if (c == null) return fallback
-        val value = prefs(c).getBoolean(KEY_SURFACE + surface, fallback)
+        val value = SettingsStore.boolean(c, KEY_SURFACE + surface, fallback)
         SURFACE_CACHE.put(surface, value)
         return value
     }
@@ -290,14 +287,14 @@ object HandleSettings {
     fun isSurfaceEnabled(ctx: Context?, surface: String): Boolean {
         val fallback = Surfaces.defaultEnabled(surface)
         if (ctx == null) return fallback
-        return prefs(ctx).getBoolean(KEY_SURFACE + surface, fallback)
+        return SettingsStore.boolean(ctx, KEY_SURFACE + surface, fallback)
     }
 
     @JvmStatic
     fun setSurfaceEnabled(ctx: Context?, surface: String, v: Boolean) {
         if (ctx == null) return
         SURFACE_CACHE.put(surface, v)
-        prefs(ctx).edit().putBoolean(KEY_SURFACE + surface, v).apply()
+        SettingsStore.putBoolean(ctx, KEY_SURFACE + surface, v)
     }
 
     @JvmStatic
@@ -328,15 +325,12 @@ object HandleSettings {
     @JvmStatic
     fun timeOn(surface: String): Boolean = isPostTimeEnabled() && surfaceEnabled(surface)
 
-    private fun prefs(ctx: Context): SharedPreferences =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
 
 
     @JvmStatic
     fun flush(ctx: Context?) {
         if (ctx == null) return
-        prefs(ctx).edit().apply()
+        SettingsStore.prefs(ctx).edit().apply()
     }
 
     @JvmStatic
@@ -344,9 +338,9 @@ object HandleSettings {
         val c = AppContext.get()
         if (c != null) return c
         try {
-            val at = Class.forName("android.app.ActivityThread")
-            val m: Method = at.getMethod("currentApplication")
-            val app = m.invoke(null)
+            val activityThread = Reflect.findClass("android.app.ActivityThread") ?: return null
+            val method = Reflect.method(activityThread, "currentApplication") ?: return null
+            val app = method.invoke(null)
             if (app is Context) return app
         } catch (_: Exception) {
         }

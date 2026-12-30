@@ -3,7 +3,6 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.database.Cursor
 import android.graphics.Typeface
 import android.net.Uri
@@ -13,12 +12,8 @@ import android.provider.OpenableColumns
 import org.json.JSONArray
 
 import java.io.ByteArrayOutputStream
-import java.io.Closeable
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
-import java.io.InputStream
 import java.util.concurrent.locks.ReentrantLock
 import java.util.regex.Pattern
 
@@ -37,7 +32,6 @@ import app.onlynazril.extension.tiktok.internal.Debug
  * text the app lays out, and a font file is not something to read per
  * layout.
  */
-private const val PREFS = "tiktokHandle_prefs"
 private const val KEY_ENABLED = "custom_font_enabled"
 private const val KEY_NAMES = "custom_font_names"
 private const val KEY_SELECTED = "custom_font_selected"
@@ -84,9 +78,9 @@ fun warm(ctx: Context?) {
     } finally {
         WARM_LOCK.unlock()
     }
-    val thread = Thread(Runnable {
+    val thread = Thread({
         try {
-            val loaded = prefs(app).getBoolean(KEY_ENABLED, false)
+            val loaded = SettingsStore.boolean(app, KEY_ENABLED, false)
             if (enabledCache == null) enabledCache = loaded
             names(app)
         } catch (_: Throwable) {
@@ -109,12 +103,12 @@ fun isEnabled(ctx: Context?): Boolean {
     return false
 }
 
-fun isEnabled(): Boolean = isEnabled(appContext())
+fun isEnabled(): Boolean = isEnabled(HandleSettings.appContext())
 
 fun setEnabled(ctx: Context, value: Boolean) {
     enabledCache = value
     invalidateServed()
-    prefs(ctx).edit().putBoolean(KEY_ENABLED, value).apply()
+    SettingsStore.putBoolean(ctx, KEY_ENABLED, value)
 }
 
 /**
@@ -123,7 +117,7 @@ fun setEnabled(ctx: Context, value: Boolean) {
  * Android/media are moved in on the first look.
  */
 fun names(ctx: Context?): List<String> {
-    if (ctx == null) return ArrayList()
+    if (ctx == null) return emptyList()
     val now = System.currentTimeMillis()
     val cached = cachedNames
     if (cached != null && now - cachedAt < LIST_TTL_MS) return ArrayList(cached)
@@ -134,7 +128,7 @@ fun names(ctx: Context?): List<String> {
     val found = files(ctx)
     cachedNames = found
     cachedAt = now
-    return ArrayList(found)
+    return found
 }
 
 /** Every font the screen offers: the working directory, newest first. */
@@ -171,21 +165,7 @@ private fun isFontName(name: String): Boolean {
 }
 
 private fun copyFile(source: File, target: File) {
-    var input: FileInputStream? = null
-    var output: FileOutputStream? = null
-    try {
-        input = FileInputStream(source)
-        output = FileOutputStream(target)
-        val buffer = ByteArray(8192)
-        while (true) {
-            val read = input.read(buffer)
-            if (read <= 0) break
-            output.write(buffer, 0, read)
-        }
-    } finally {
-        closeQuietly(input)
-        closeQuietly(output)
-    }
+    source.copyTo(target, overwrite = true)
 }
 
 /** The font the feature serves, or null while none picked or the picked one is gone. */
@@ -193,23 +173,23 @@ fun selected(ctx: Context?): String? {
     if (ctx == null) return null
     val names = names(ctx)
     if (names.isEmpty()) return null
-    val name = prefs(ctx).getString(KEY_SELECTED, null)
+    val name = SettingsStore.string(ctx, KEY_SELECTED)
     if (name != null && names.contains(name)) return name
     // After an install the selection is gone but the files are not: the newest is used.
     val newest = names[0]
-    prefs(ctx).edit().putString(KEY_SELECTED, newest).apply()
+    SettingsStore.putString(ctx, KEY_SELECTED, newest)
     return newest
 }
 
 /** The stored name, without the newest-file fallback: what a backup should carry. */
 fun storedSelection(ctx: Context?): String? {
     if (ctx == null) return null
-    return prefs(ctx).getString(KEY_SELECTED, null)
+    return SettingsStore.string(ctx, KEY_SELECTED)
 }
 
 fun select(ctx: Context?, name: String?) {
     if (ctx == null) return
-    prefs(ctx).edit().putString(KEY_SELECTED, name).apply()
+    SettingsStore.putString(ctx, KEY_SELECTED, name)
     invalidateServed()
 }
 
@@ -278,34 +258,21 @@ fun bytes(ctx: Context?, name: String?): ByteArray? {
     if (ctx == null || name == null) return null
     val file = File(fontsDir(ctx), name)
     if (!file.isFile || file.length() > MAX_BACKUP_BYTES) return null
-    var input: FileInputStream? = null
     try {
-        input = FileInputStream(file)
-        val out = ByteArrayOutputStream(file.length().toInt())
-        val buffer = ByteArray(8192)
-        while (true) {
-            val read = input.read(buffer)
-            if (read <= 0) break
-            out.write(buffer, 0, read)
+        return file.inputStream().use { input ->
+            val out = ByteArrayOutputStream(file.length().toInt())
+            input.copyTo(out)
+            out.toByteArray()
         }
-        return out.toByteArray()
     } catch (_: IOException) {
         return null
     } catch (_: OutOfMemoryError) {
         return null
-    } finally {
-        closeQuietly(input)
     }
 }
 
 private fun write(target: File, bytes: ByteArray) {
-    var out: FileOutputStream? = null
-    try {
-        out = FileOutputStream(target)
-        out.write(bytes)
-    } finally {
-        closeQuietly(out)
-    }
+    target.outputStream().use { out -> out.write(bytes) }
 }
 
 /**
@@ -322,9 +289,9 @@ fun deleteFont(ctx: Context?, name: String?) {
         return
     }
     saveNames(ctx, names)
-    if (name == prefs(ctx).getString(KEY_SELECTED, null)) {
+    if (name == SettingsStore.string(ctx, KEY_SELECTED)) {
         if (names.isEmpty()) {
-            prefs(ctx).edit().remove(KEY_SELECTED).apply()
+            SettingsStore.remove(ctx, KEY_SELECTED)
         } else {
             select(ctx, names[0])
         }
@@ -351,7 +318,7 @@ fun clearFonts(ctx: Context?) {
         }
     }
     saveNames(ctx, ArrayList())
-    prefs(ctx).edit().remove(KEY_SELECTED).apply()
+    SettingsStore.remove(ctx, KEY_SELECTED)
     refresh()
 }
 
@@ -393,7 +360,7 @@ fun typeface(): Typeface? {
     try {
         val current = served
         if (current != null) return current
-        val ctx = appContext() ?: return null
+        val ctx = HandleSettings.appContext() ?: return null
         val name = selected(ctx) ?: return null
         val file = File(fontsDir(ctx), name)
         val loaded = load(file)
@@ -419,7 +386,7 @@ fun isBundledFace(path: String?): Boolean =
  */
 fun selectedFile(): File? {
     if (!isEnabled()) return null
-    val ctx = appContext() ?: return null
+    val ctx = HandleSettings.appContext() ?: return null
     val name = selected(ctx) ?: return null
     val file = File(fontsDir(ctx), name)
     return if (file.isFile) file else null
@@ -444,7 +411,7 @@ private fun deleteQuietly(file: File?) {
 private fun saveNames(ctx: Context, names: List<String>) {
     val array = JSONArray()
     for (name in names) array.put(name)
-    prefs(ctx).edit().putString(KEY_NAMES, array.toString()).apply()
+    SettingsStore.putString(ctx, KEY_NAMES, array.toString())
 }
 
 /**
@@ -487,18 +454,18 @@ private fun files(ctx: Context): List<String> {
 
 /** The picker's name for the file, without the directory it came from. */
 private fun displayName(ctx: Context, uri: Uri): String? {
-    var cursor: Cursor? = null
     try {
-        cursor = ctx.contentResolver
+        val cursor: Cursor = ctx.contentResolver
             .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-        if (cursor != null && cursor.moveToFirst()) {
-            val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (column >= 0) return cursor.getString(column)
+            ?: return null
+        cursor.use {
+            if (it.moveToFirst()) {
+                val column = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (column >= 0) return it.getString(column)
+            }
         }
     } catch (_: Throwable) {
         // No display name: the caller falls back to a numbered one.
-    } finally {
-        closeQuietly(cursor)
     }
     return null
 }
@@ -531,33 +498,9 @@ private fun replaceIllegal(name: String): String =
 
 
 private fun copy(ctx: Context, uri: Uri, target: File) {
-    var input: InputStream? = null
-    var output: FileOutputStream? = null
-    try {
-        input = ctx.contentResolver.openInputStream(uri)
-            ?: throw IOException("the picker returned no stream")
-        output = FileOutputStream(target)
-        val buffer = ByteArray(8192)
-        while (true) {
-            val read = input.read(buffer)
-            if (read <= 0) break
-            output.write(buffer, 0, read)
-        }
-    } finally {
-        closeQuietly(input)
-        closeQuietly(output)
+    val input = ctx.contentResolver.openInputStream(uri)
+        ?: throw IOException("the picker returned no stream")
+    input.use { source ->
+        target.outputStream().use { output -> source.copyTo(output) }
     }
 }
-
-private fun closeQuietly(closeable: Closeable?) {
-    if (closeable == null) return
-    try {
-        closeable.close()
-    } catch (_: IOException) {
-    }
-}
-
-private fun prefs(ctx: Context): SharedPreferences =
-    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-private fun appContext(): Context? = HandleSettings.appContext()

@@ -85,6 +85,7 @@ object Shimmer {
 
         override fun setColorFilter(colorFilter: ColorFilter?) {}
 
+        @Deprecated("Deprecated in Java")
         override fun getOpacity(): Int {
             return PixelFormat.TRANSLUCENT
         }

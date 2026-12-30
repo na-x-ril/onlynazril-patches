@@ -9,6 +9,7 @@ import java.lang.reflect.Array as JavaArray
 import java.lang.reflect.Method
 
 import app.onlynazril.extension.tiktok.internal.Debug
+import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.ContactsSettings
 
 /** Hooks for the remove-contacts-access-popup patch. */
@@ -166,14 +167,12 @@ object ContactsGuard {
         requestCode: Int,
     ) {
         val result = granted(permissions)
-        Handler(Looper.getMainLooper()).post(object : Runnable {
-            override fun run() {
-                try {
-                    activity.onRequestPermissionsResult(requestCode, permissions, result)
-                } catch (_: Throwable) {
-                }
+        Handler(Looper.getMainLooper()).post {
+            try {
+                activity.onRequestPermissionsResult(requestCode, permissions, result)
+            } catch (_: Throwable) {
             }
-        })
+        }
     }
 
     private fun deliverFragmentResult(
@@ -182,26 +181,24 @@ object ContactsGuard {
         requestCode: Int,
     ) {
         val result = granted(permissions)
-        Handler(Looper.getMainLooper()).post(object : Runnable {
-            override fun run() {
-                try {
-                    val method = findFragmentMethod(
-                        fragment.javaClass,
-                        "onRequestPermissionsResult",
-                        3,
-                    ) ?: return
-                    val params = method.parameterTypes
-                    if (params.get(0) !== Int::class.javaPrimitiveType
-                        || !params.get(1).isArray
-                        || !params.get(2).isArray
-                    ) {
-                        return
-                    }
-                    method.invoke(fragment, requestCode, permissions, result)
-                } catch (_: Throwable) {
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val method = findFragmentMethod(
+                    fragment.javaClass,
+                    "onRequestPermissionsResult",
+                    3,
+                ) ?: return@post
+                val params = method.parameterTypes
+                if (params.get(0) !== Int::class.javaPrimitiveType
+                    || !params.get(1).isArray
+                    || !params.get(2).isArray
+                ) {
+                    return@post
                 }
+                method.invoke(fragment, requestCode, permissions, result)
+            } catch (_: Throwable) {
             }
-        })
+        }
     }
 
     private fun invokeFragmentPermissions(fragment: Any, permissions: Array<String>, requestCode: Int) {
@@ -225,7 +222,7 @@ object ContactsGuard {
                 if (name != method.name) continue
                 if (method.parameterTypes.size != parameterCount) continue
                 try {
-                    method.isAccessible = true
+                    Reflect.accessible(method)
                 } catch (_: Throwable) {
                 }
                 return method

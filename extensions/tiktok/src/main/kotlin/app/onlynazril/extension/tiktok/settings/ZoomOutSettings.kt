@@ -1,11 +1,9 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /** The zoom-out switch, fitted-frame scale, and vertical anchor. On by default. */
 object ZoomOutSettings {
-    private const val PREFS = "tiktokHandle_prefs"
     const val ENABLED_KEY = "zoom_out_video_enabled"
     const val SCALE_KEY = "zoom_out_scale_percent"
     const val POSITION_KEY = "zoom_out_vertical_position"
@@ -21,25 +19,20 @@ object ZoomOutSettings {
     const val DEFAULT_POSITION = POSITION_TOP
 
     @JvmStatic
-    fun isEnabled(ctx: Context?): Boolean {
-        if (ctx == null) return true
-        return prefs(ctx).getBoolean(ENABLED_KEY, true)
-    }
+    fun isEnabled(ctx: Context?): Boolean = SettingsStore.boolean(ctx, ENABLED_KEY, true)
 
     @JvmStatic
     fun isEnabled(): Boolean = isEnabled(HandleSettings.appContext())
 
     @JvmStatic
     fun setEnabled(ctx: Context?, value: Boolean) {
-        if (ctx == null) return
-        prefs(ctx).edit().putBoolean(ENABLED_KEY, value).apply()
+        SettingsStore.putBoolean(ctx, ENABLED_KEY, value)
     }
 
     /** Size of the fitted frame in percent: 100 keeps the fit, 90 makes it 0.9x that size. */
     @JvmStatic
     fun scalePercent(ctx: Context?): Int {
-        if (ctx == null) return DEFAULT_SCALE_PERCENT
-        val stored = prefs(ctx).getInt(SCALE_KEY, DEFAULT_SCALE_PERCENT)
+        val stored = SettingsStore.int(ctx, SCALE_KEY, DEFAULT_SCALE_PERCENT)
         return clampScale(stored)
     }
 
@@ -48,16 +41,14 @@ object ZoomOutSettings {
 
     @JvmStatic
     fun setScalePercent(ctx: Context?, value: Int) {
-        if (ctx == null) return
-        prefs(ctx).edit().putInt(SCALE_KEY, clampScale(value)).apply()
+        SettingsStore.putInt(ctx, SCALE_KEY, clampScale(value))
     }
 
     /** Vertical anchor inside the player: top (default), center, bottom, or TikTok default. */
     @JvmStatic
     fun verticalPosition(ctx: Context?): Int {
-        if (ctx == null) return DEFAULT_POSITION
-        val stored = prefs(ctx).getInt(POSITION_KEY, DEFAULT_POSITION)
-        return Math.max(POSITION_TOP, Math.min(POSITION_TIKTOK_DEFAULT, stored))
+        val stored = SettingsStore.int(ctx, POSITION_KEY, DEFAULT_POSITION)
+        return clampPosition(stored)
     }
 
     /** True when vertical placement is left to TikTok instead of being overridden. */
@@ -70,14 +61,12 @@ object ZoomOutSettings {
 
     @JvmStatic
     fun setVerticalPosition(ctx: Context?, value: Int) {
-        if (ctx == null) return
-        val clamped = Math.max(POSITION_TOP, Math.min(POSITION_TIKTOK_DEFAULT, value))
-        prefs(ctx).edit().putInt(POSITION_KEY, clamped).apply()
+        SettingsStore.putInt(ctx, POSITION_KEY, clampPosition(value))
     }
 
     private fun clampScale(value: Int): Int =
-        Math.max(MIN_SCALE_PERCENT, Math.min(MAX_SCALE_PERCENT, value))
+        value.coerceIn(MIN_SCALE_PERCENT, MAX_SCALE_PERCENT)
 
-    private fun prefs(ctx: Context): SharedPreferences =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun clampPosition(value: Int): Int =
+        value.coerceIn(POSITION_TOP, POSITION_TIKTOK_DEFAULT)
 }

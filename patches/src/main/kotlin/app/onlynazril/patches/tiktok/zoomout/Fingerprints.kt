@@ -91,7 +91,7 @@ internal val TransitionGeometryFingerprint = Fingerprint(
     custom = { method, _ ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
         if (parameters.size != 5 || parameters.any { it != INT }) return@Fingerprint false
-        val returnType = method.returnType.toString()
+        val returnType = method.returnType
         if (!returnType.startsWith("L")) return@Fingerprint false
         val instructions = method.implementation?.instructions ?: return@Fingerprint false
         var geometryConstructors = 0
@@ -123,7 +123,7 @@ internal val TransitionAnimationFingerprint = Fingerprint(
         val parameters = method.parameterTypes.map(CharSequence::toString)
         val isInstanceCallback = parameters == listOf("Ljava/lang/Object;")
         val isSyntheticStaticCallback = parameters.size == 2 &&
-            parameters[0] == method.definingClass.toString() &&
+            parameters[0] == method.definingClass &&
             parameters[1] == "Ljava/lang/Object;"
         if (!isInstanceCallback && !isSyntheticStaticCallback) return@Fingerprint false
         val instructions = method.implementation?.instructions ?: return@Fingerprint false

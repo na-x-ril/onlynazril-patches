@@ -1,7 +1,6 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * The app-refresh-rate choice.
@@ -11,7 +10,6 @@ import android.content.SharedPreferences
  * value can never make the app ask for a rate the screen does not show.
  */
 object RefreshRateSettings {
-    private const val PREFS = "tiktokHandle_prefs"
     private const val KEY_FPS = "refresh_rate_fps"
     private const val KEY_KEEP = "keep_refresh_rate"
 
@@ -23,14 +21,8 @@ object RefreshRateSettings {
 
     @JvmStatic
     fun fps(ctx: Context?): Int {
-        if (ctx == null) return DEFAULT_FPS
-        val value = prefs(ctx).getInt(KEY_FPS, DEFAULT_FPS)
-        var index = 0
-        while (index < CHOICES.size) {
-            if (CHOICES[index] == value) return value
-            index++
-        }
-        return DEFAULT_FPS
+        val value = SettingsStore.int(ctx, KEY_FPS, DEFAULT_FPS)
+        return if (value in CHOICES) value else DEFAULT_FPS
     }
 
     @JvmStatic
@@ -38,34 +30,20 @@ object RefreshRateSettings {
 
     @JvmStatic
     fun setFps(ctx: Context?, fps: Int) {
-        if (ctx == null) return
-        var value = DEFAULT_FPS
-        var index = 0
-        while (index < CHOICES.size) {
-            if (CHOICES[index] == fps) {
-                value = fps
-                break
-            }
-            index++
-        }
-        prefs(ctx).edit().putInt(KEY_FPS, value).apply()
+        val value = if (fps in CHOICES) fps else DEFAULT_FPS
+        SettingsStore.putInt(ctx, KEY_FPS, value)
     }
 
     @JvmStatic
-    fun isKeepRefreshRateEnabled(ctx: Context?): Boolean {
-        if (ctx == null) return false
-        return prefs(ctx).getBoolean(KEY_KEEP, false)
-    }
+    fun isKeepRefreshRateEnabled(ctx: Context?): Boolean =
+        SettingsStore.boolean(ctx, KEY_KEEP, false)
 
     @JvmStatic
-    fun isKeepRefreshRateEnabled(): Boolean = isKeepRefreshRateEnabled(HandleSettings.appContext())
+    fun isKeepRefreshRateEnabled(): Boolean =
+        isKeepRefreshRateEnabled(HandleSettings.appContext())
 
     @JvmStatic
     fun setKeepRefreshRateEnabled(ctx: Context?, value: Boolean) {
-        if (ctx == null) return
-        prefs(ctx).edit().putBoolean(KEY_KEEP, value).apply()
+        SettingsStore.putBoolean(ctx, KEY_KEEP, value)
     }
-
-    private fun prefs(ctx: Context): SharedPreferences =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

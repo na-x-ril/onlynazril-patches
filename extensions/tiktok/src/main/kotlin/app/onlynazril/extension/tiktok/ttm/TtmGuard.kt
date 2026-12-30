@@ -2,6 +2,8 @@ package app.onlynazril.extension.tiktok.ttm
 
 import java.lang.reflect.Method
 
+import app.onlynazril.extension.tiktok.internal.Reflect
+
 /** Guards TTM feature writes from null strings that abort the native container. */
 object TtmGuard {
     @Volatile
@@ -13,17 +15,17 @@ object TtmGuard {
         try {
             var method = putStringMethod
             if (method == null) {
-                val container = Class.forName(
+                val container = Reflect.findClass(
                     "com.tiktok.ttm.ttmparam.container.TTMContainer",
                 )
-                method = container.getDeclaredMethod(
+                method = Reflect.declaredMethod(
+                    container,
                     "ttmNativePutString",
-                    Long::class.javaPrimitiveType,
+                    Long::class.javaPrimitiveType!!,
                     String::class.java,
-                    Int::class.javaPrimitiveType,
+                    Int::class.javaPrimitiveType!!,
                     String::class.java,
-                )
-                method.isAccessible = true
+                ) ?: return false
                 putStringMethod = method
             }
             val result = method.invoke(

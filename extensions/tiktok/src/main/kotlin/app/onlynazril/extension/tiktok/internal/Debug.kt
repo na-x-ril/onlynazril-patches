@@ -269,8 +269,10 @@ object Debug {
         val known = AppContext.get()
         if (known != null) return known
         try {
-            val activityThread = Class.forName("android.app.ActivityThread")
-            val application = activityThread.getMethod("currentApplication").invoke(null)
+            val activityThread = Reflect.findClass("android.app.ActivityThread") ?: return null
+            val currentApplication = Reflect.method(activityThread, "currentApplication")
+                ?: return null
+            val application = currentApplication.invoke(null)
             if (application is Context) {
                 return application.applicationContext
             }

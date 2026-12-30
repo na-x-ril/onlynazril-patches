@@ -1,7 +1,6 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * The copy-comment switch.
@@ -13,26 +12,16 @@ import android.content.SharedPreferences
  * nothing to do with what a name is drawn with, so no other switch may change it.
  */
 object CommentCopySettings {
-    private const val PREFS = "tiktokHandle_prefs"
     private const val KEY_WITHOUT_USERNAME = "comment_copy_without_username"
 
     @JvmStatic
-    fun isEnabled(ctx: Context?): Boolean {
-        if (ctx == null) return true
-        return prefs(ctx).getBoolean(KEY_WITHOUT_USERNAME, true)
-    }
+    fun isEnabled(ctx: Context?): Boolean = SettingsStore.boolean(ctx, KEY_WITHOUT_USERNAME, true)
 
     @JvmStatic
-    fun isEnabled(): Boolean = isEnabled(appContext())
+    fun isEnabled(): Boolean = isEnabled(HandleSettings.appContext())
 
     @JvmStatic
     fun setEnabled(ctx: Context?, value: Boolean) {
-        if (ctx == null) return
-        prefs(ctx).edit().putBoolean(KEY_WITHOUT_USERNAME, value).apply()
+        SettingsStore.putBoolean(ctx, KEY_WITHOUT_USERNAME, value)
     }
-
-    private fun prefs(ctx: Context): SharedPreferences =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    private fun appContext(): Context? = HandleSettings.appContext()
 }

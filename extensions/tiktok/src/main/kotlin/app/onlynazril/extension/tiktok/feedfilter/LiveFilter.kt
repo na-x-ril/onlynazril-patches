@@ -3,6 +3,8 @@ package app.onlynazril.extension.tiktok.feedfilter
 import java.lang.reflect.Method
 import java.util.concurrent.locks.ReentrantLock
 
+import app.onlynazril.extension.tiktok.internal.Reflect
+
 /**
  * LIVE videos, rooms and their entry item.
  *
@@ -39,19 +41,20 @@ object LiveFilter : IFilter {
             if (resolved) return isLive
             resolved = true
             try {
-                val type = Class.forName("com.ss.android.ugc.aweme.feed.model.AwemeSaaSExtKt")
-                val methods = type.getDeclaredMethods()
-                var index = 0
-                while (index < methods.size) {
-                    val candidate = methods[index]
-                    if (candidate.getName() == "isLive"
-                        && candidate.getParameterCount() == 1
-                    ) {
-                        candidate.setAccessible(true)
-                        isLive = candidate
-                        break
+                val type = Reflect.findClass(
+                    "com.ss.android.ugc.aweme.feed.model.AwemeSaaSExtKt",
+                )
+                if (type != null) {
+                    val methods = type.declaredMethods
+                    var index = 0
+                    while (index < methods.size) {
+                        val candidate = methods[index]
+                        if (candidate.name == "isLive" && candidate.parameterCount == 1) {
+                            isLive = Reflect.accessible(candidate)
+                            break
+                        }
+                        index++
                     }
-                    index++
                 }
             } catch (_: Throwable) {
                 // No helper on this build: the filter stays inert.

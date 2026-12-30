@@ -1,5 +1,6 @@
 package app.onlynazril.extension.tiktok.internal
 
+import java.lang.reflect.AccessibleObject
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
@@ -22,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap
 object Reflect {
     private val METHOD_CACHE: MutableMap<String, MutableMap<String, Any>> = ConcurrentHashMap()
     private val FIELD_CACHE: MutableMap<String, MutableMap<String, Any>> = ConcurrentHashMap()
+    private val CLASS_CACHE: MutableMap<String, Any> = ConcurrentHashMap()
 
     /** Stands in for "asked and not there", so a missing member is not looked for twice. */
     private val ABSENT = Any()
@@ -55,6 +57,30 @@ object Reflect {
         members.put(name, value)
     }
 
+    /** Opens a member for access and returns it, for call sites that scan members themselves. */
+    @JvmStatic
+    fun <T : AccessibleObject> accessible(member: T): T {
+        member.isAccessible = true
+        return member
+    }
+
+    /** Resolves a class by name once; a missing class is cached as absent too. */
+    @JvmStatic
+    fun findClass(name: String?): Class<*>? {
+        if (name == null) return null
+        val cachedValue = CLASS_CACHE.get(name)
+        if (cachedValue != null) {
+            return if (cachedValue === ABSENT) null else cachedValue as Class<*>
+        }
+        val found = try {
+            Class.forName(name)
+        } catch (_: Throwable) {
+            null
+        }
+        CLASS_CACHE.put(name, found ?: ABSENT)
+        return found
+    }
+
     @JvmStatic
     fun method(type: Class<*>?, name: String?): Method? {
         if (type == null || name == null) return null
@@ -83,6 +109,49 @@ object Reflect {
         }
         try {
             val found = type.getMethod(name)
+            found.isAccessible = true
+            return found
+        } catch (_: Throwable) {
+            return null
+        }
+    }
+
+    /** Finds a method by exact parameter types, walking the class hierarchy, and caches it. */
+    @JvmStatic
+    fun declaredMethod(
+        type: Class<*>?,
+        name: String?,
+        vararg parameterTypes: Class<*>,
+    ): Method? {
+        if (type == null || name == null) return null
+        val signature = name + parameterTypes.joinToString(",", "(", ")") { it.name }
+        val owner = type.name
+        val cachedValue = cached(METHOD_CACHE, owner, signature)
+        if (cachedValue != null) {
+            return if (cachedValue === ABSENT) null else cachedValue as Method
+        }
+        val found = findDeclaredMethod(type, name, parameterTypes)
+        store(METHOD_CACHE, owner, signature, found ?: ABSENT)
+        return found
+    }
+
+    private fun findDeclaredMethod(
+        type: Class<*>,
+        name: String,
+        parameterTypes: Array<out Class<*>>,
+    ): Method? {
+        var current: Class<*>? = type
+        while (current != null && current !== Any::class.java) {
+            try {
+                val found = current.getDeclaredMethod(name, *parameterTypes)
+                found.isAccessible = true
+                return found
+            } catch (_: Throwable) {
+            }
+            current = current.superclass
+        }
+        try {
+            val found = type.getMethod(name, *parameterTypes)
             found.isAccessible = true
             return found
         } catch (_: Throwable) {

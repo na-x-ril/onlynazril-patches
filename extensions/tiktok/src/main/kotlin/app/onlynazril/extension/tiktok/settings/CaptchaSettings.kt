@@ -1,7 +1,6 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * The hide-captcha switch.
@@ -11,24 +10,16 @@ import android.content.SharedPreferences
  * the puzzle that interrupts browsing.
  */
 object CaptchaSettings {
-    private const val PREFS = "tiktokHandle_prefs"
     private const val KEY_HIDE = "captcha_hide_enabled"
 
     @JvmStatic
-    fun isEnabled(ctx: Context?): Boolean {
-        if (ctx == null) return true
-        return prefs(ctx).getBoolean(KEY_HIDE, true)
-    }
+    fun isEnabled(ctx: Context?): Boolean = SettingsStore.boolean(ctx, KEY_HIDE, true)
 
     @JvmStatic
     fun isEnabled(): Boolean = isEnabled(HandleSettings.appContext())
 
     @JvmStatic
     fun setEnabled(ctx: Context?, value: Boolean) {
-        if (ctx == null) return
-        prefs(ctx).edit().putBoolean(KEY_HIDE, value).apply()
+        SettingsStore.putBoolean(ctx, KEY_HIDE, value)
     }
-
-    private fun prefs(ctx: Context): SharedPreferences =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

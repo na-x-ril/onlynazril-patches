@@ -26,7 +26,6 @@ object SeekBarBridge {
 
     private fun setIntFlag(target: Any, fieldName: String) {
         val field = Reflect.field(target.javaClass, fieldName) ?: return
-        field.isAccessible = true
         field.setInt(target, FLAG_SHOWN)
     }
 }

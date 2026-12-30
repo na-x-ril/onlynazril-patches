@@ -1,7 +1,5 @@
 package app.onlynazril.extension.tiktok.commenttranslate
 
-import java.util.List as JavaList
-
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.CommentTranslateSettings
@@ -31,10 +29,10 @@ object CommentTranslateBridge {
         val name = batchName ?: return
         try {
             val items = Reflect.property(response, "getItems", "items")
-            if (items !is JavaList<*> || items.size == 0) return
+            if (items !is List<*> || items.size == 0) return
             Debug.print("comment translate: loaded items=" + items.size)
             val binaryName = descriptorToBinary(owner)
-            val batchClass = Class.forName(binaryName)
+            val batchClass = Reflect.findClass(binaryName) ?: return
             val methods = batchClass.declaredMethods
             var index = 0
             while (index < methods.size) {
@@ -43,8 +41,8 @@ object CommentTranslateBridge {
                 if (name != method.name) continue
                 val params = method.parameterTypes
                 if (params.size != 3) continue
-                if (!JavaList::class.java.isAssignableFrom(params[0])) continue
-                method.isAccessible = true
+                if (!List::class.java.isAssignableFrom(params[0])) continue
+                Reflect.accessible(method)
                 method.invoke(null, items, null, false)
                 Debug.print("comment translate: batch sent items=" + items.size)
                 return

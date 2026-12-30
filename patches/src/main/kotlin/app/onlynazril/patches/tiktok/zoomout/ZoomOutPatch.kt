@@ -152,7 +152,7 @@ val tiktokZoomOutVideoPatch = bytecodePatch(
             )
         }
         val geometryMatch = geometryMatches.single()
-        val geometryType = geometryMatch.originalMethod.returnType.toString()
+        val geometryType = geometryMatch.originalMethod.returnType
         val geometryClass = geometryMatch.originalMethod.definingClass
         val geometryName = geometryMatch.originalMethod.name
         val geometryParameters = geometryMatch.originalMethod.parameterTypes

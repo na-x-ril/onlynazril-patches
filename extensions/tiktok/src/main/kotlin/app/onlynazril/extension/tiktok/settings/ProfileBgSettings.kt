@@ -1,7 +1,6 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * The profile-background switch.
@@ -10,28 +9,20 @@ import android.content.SharedPreferences
  * answers that gate for accounts the server has not rolled out to. Off out of the box.
  */
 object ProfileBgSettings {
-    private const val PREFS = "tiktokHandle_prefs"
     private const val KEY_ENABLED = "profile_bg_enabled"
 
     @JvmStatic
-    fun isEnabled(ctx: Context?): Boolean =
-        ctx != null && prefs(ctx).getBoolean(KEY_ENABLED, false)
+    fun isEnabled(ctx: Context?): Boolean = SettingsStore.boolean(ctx, KEY_ENABLED, false)
 
     @JvmStatic
-    fun isEnabled(): Boolean = isEnabled(appContext())
+    fun isEnabled(): Boolean = isEnabled(HandleSettings.appContext())
 
     @JvmStatic
     fun setEnabled(ctx: Context?, value: Boolean) {
-        if (ctx == null) return
-        prefs(ctx).edit().putBoolean(KEY_ENABLED, value).apply()
+        SettingsStore.putBoolean(ctx, KEY_ENABLED, value)
     }
 
     /** The gate the patch asks: the master there is the switch itself. */
     @JvmStatic
-    fun forceOn(): Boolean = isEnabled(appContext())
-
-    private fun prefs(ctx: Context): SharedPreferences =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    private fun appContext(): Context? = HandleSettings.appContext()
+    fun forceOn(): Boolean = isEnabled(HandleSettings.appContext())
 }

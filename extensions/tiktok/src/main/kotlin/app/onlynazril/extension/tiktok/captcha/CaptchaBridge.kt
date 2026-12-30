@@ -7,6 +7,7 @@ import org.json.JSONObject
 
 
 import app.onlynazril.extension.tiktok.internal.Debug
+import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.CaptchaSettings
 
 /**
@@ -66,9 +67,13 @@ object CaptchaBridge {
     private fun dismissTuring(callback: Any?) {
         if (callback == null) return
         try {
-            val type = Class.forName("org.json.JSONObject")
-            callback.javaClass.getMethod("onFail", Int::class.javaPrimitiveType, type)
-                .invoke(callback, 3, null)
+            val method = Reflect.declaredMethod(
+                callback.javaClass,
+                "onFail",
+                Int::class.javaPrimitiveType!!,
+                JSONObject::class.java,
+            ) ?: return
+            method.invoke(callback, 3, null)
         } catch (t: Throwable) {
             report("turing: dismissing failed (" + t + ")")
         }
@@ -77,10 +82,13 @@ object CaptchaBridge {
     /** The SDK's own risk info, read without a compile-time dependency on it. */
     private fun turingRiskInfo(): String? {
         try {
-            val turing = Class.forName("com.tts.oecverify.BdTuring")
-            val instance = turing.getMethod("getInstance").invoke(null) ?: return null
-            val config = instance.javaClass.getMethod("getConfig").invoke(instance) ?: return null
-            val risk = config.javaClass.getMethod("getRiskInfo").invoke(config)
+            val turing = Reflect.findClass("com.tts.oecverify.BdTuring") ?: return null
+            val getInstance = Reflect.method(turing, "getInstance") ?: return null
+            val instance = getInstance.invoke(null) ?: return null
+            val getConfig = Reflect.method(instance.javaClass, "getConfig") ?: return null
+            val config = getConfig.invoke(instance) ?: return null
+            val getRisk = Reflect.method(config.javaClass, "getRiskInfo") ?: return null
+            val risk = getRisk.invoke(config)
             return if (risk is String) risk else null
         } catch (_: Throwable) {
             return null

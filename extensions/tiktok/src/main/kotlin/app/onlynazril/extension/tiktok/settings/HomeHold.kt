@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
 
 import java.util.Collections
 import java.util.WeakHashMap
@@ -72,11 +71,7 @@ object HomeHold {
         }
         try {
             activity.getWindow().getDecorView().getViewTreeObserver()
-                .addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
-                    override fun onGlobalLayout() {
-                        attach(activity)
-                    }
-                })
+                .addOnGlobalLayoutListener { attach(activity) }
         } catch (t: Throwable) {
             Debug.print("home hold: cannot watch layout (" + t + ")" + Debug.by(4))
         }
@@ -111,14 +106,12 @@ object HomeHold {
     private fun attachTab(activity: Activity, tab: View, target: Int) {
         if (OURS.containsKey(tab) || tab.isLongClickable) return
         tab.isLongClickable = true
-        tab.setOnLongClickListener(object : View.OnLongClickListener {
-            override fun onLongClick(view: View?): Boolean {
-                if (HoldTweaksSettings.target(activity) != target) return false
-                if (view != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                TikTokActivityHook.open(activity)
-                return true
-            }
-        })
+        tab.setOnLongClickListener { view ->
+            if (HoldTweaksSettings.target(activity) != target) return@setOnLongClickListener false
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            TikTokActivityHook.open(activity)
+            true
+        }
         OURS.put(tab, true)
         if (!toldInstalled) {
             toldInstalled = true

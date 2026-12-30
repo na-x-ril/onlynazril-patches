@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import android.view.View
 
+import app.onlynazril.extension.tiktok.settings.SettingsStore
 import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
 
 /**
@@ -25,8 +26,7 @@ import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
  */
 object RestartPrompt {
     private const val TAG = "tiktokHandle"
-    private const val PREFS = "tiktokHandle_prefs"
-    private const val KEY_INSTALL = "restart_prompt_install"
+    internal const val KEY_INSTALL = "restart_prompt_install"
 
     private const val INSTALL_TITLE = "Restart TikTok once"
     private const val INSTALL_MESSAGE = "Restart to finish setting up."
@@ -52,7 +52,7 @@ object RestartPrompt {
 
             val appContext = context.applicationContext
             if (appContext == null) return
-            val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val prefs = SettingsStore.prefs(appContext)
             val installed = installedAt(appContext)
 
             if (installed <= 0 || prefs.getLong(KEY_INSTALL, 0L) >= installed) {

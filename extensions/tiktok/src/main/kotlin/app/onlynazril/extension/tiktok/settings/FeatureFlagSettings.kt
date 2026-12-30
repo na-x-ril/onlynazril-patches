@@ -3,7 +3,6 @@
 package app.onlynazril.extension.tiktok.settings
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.os.SystemClock
 
 import org.json.JSONException
@@ -28,7 +27,6 @@ import java.util.concurrent.locks.ReentrantLock
  * copied and serialised on one background thread, at most every few seconds and only when
  * something changed. A read of a flag is a map update and never touches the disk.
  */
-private const val PREFS = "tiktokHandle_prefs"
 private const val KEY_OVERRIDES = "flag_overrides"
 private const val KEY_SEEN = "flag_seen"
 
@@ -80,10 +78,10 @@ private fun publishOverrides(): Map<String, String> {
 /** Writes an override snapshot off the main thread; the running app already reads the snapshot. */
 private fun saveOverridesAsync(ctx: Context?, snapshot: Map<String, String>) {
     if (ctx == null) return
-    WRITER.execute(Runnable {
+    WRITER.execute {
         val json = json(snapshot)
-        if (json != null) prefs(ctx).edit().putString(KEY_OVERRIDES, json).apply()
-    })
+        if (json != null) SettingsStore.putString(ctx, KEY_OVERRIDES, json)
+    }
 }
 
 /** Stores one override; the running app uses it from the next read on. */
@@ -232,7 +230,7 @@ private fun writeSeenAsync(ctx: Context?) {
     // Both the copy and the serialisation happen off the caller's thread. The lock is held only
     // for the short map copy, never while JSON is built, so opening the picker never waits for a
     // large background write to finish.
-    WRITER.execute(Runnable {
+    WRITER.execute {
         val snapshot: Map<String, String>
         LOCK.lock()
         try {
@@ -241,8 +239,8 @@ private fun writeSeenAsync(ctx: Context?) {
             LOCK.unlock()
         }
         val json = json(snapshot)
-        if (json != null) prefs(ctx).edit().putString(KEY_SEEN, json).apply()
-    })
+        if (json != null) SettingsStore.putString(ctx, KEY_SEEN, json)
+    }
 }
 
 /** Splits a stored entry into its type and value, or null when it has no type. */
@@ -257,7 +255,7 @@ fun split(entry: String?): Array<String>? {
 
 private fun load() {
     if (loaded) return
-    val ctx = appContext() ?: return
+    val ctx = HandleSettings.appContext() ?: return
     loaded = true
     read(ctx, KEY_OVERRIDES, OVERRIDES)
     publishOverrides()
@@ -265,7 +263,7 @@ private fun load() {
 }
 
 private fun read(ctx: Context, key: String, into: MutableMap<String, String>) {
-    val raw = prefs(ctx).getString(key, "")
+    val raw = SettingsStore.string(ctx, key, "")
     if (raw == null || raw.length == 0) return
     try {
         val obj = JSONObject(raw)
@@ -292,8 +290,3 @@ private fun json(from: Map<String, String>): String? {
     }
     return obj.toString()
 }
-
-private fun prefs(ctx: Context): SharedPreferences =
-    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-private fun appContext(): Context? = HandleSettings.appContext()

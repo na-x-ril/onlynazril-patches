@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 
+
 import java.lang.ref.WeakReference
 
 import app.onlynazril.extension.tiktok.internal.AppContext
@@ -54,13 +55,11 @@ object TikTokActivityHook {
      * where the window is not edge to edge, because the bars report a zero inset there.
      */
     private fun padForSystemBars(screen: View) {
-        screen.setOnApplyWindowInsetsListener(object : View.OnApplyWindowInsetsListener {
-            override fun onApplyWindowInsets(view: View, insets: WindowInsets): WindowInsets {
-                val bars = systemBars(insets)
-                view.setPadding(bars[0], bars[1], bars[2], bars[3])
-                return insets
-            }
-        })
+        screen.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = systemBars(insets)
+            view.setPadding(bars[0], bars[1], bars[2], bars[3])
+            insets
+        }
         screen.requestApplyInsets()
     }
 

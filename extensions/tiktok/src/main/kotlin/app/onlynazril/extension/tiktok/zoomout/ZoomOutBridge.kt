@@ -13,6 +13,7 @@ import android.widget.ImageView
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.HandleSettings
+import app.onlynazril.extension.tiktok.settings.SettingsStore
 import app.onlynazril.extension.tiktok.settings.ZoomOutSettings
 
 import java.lang.reflect.Constructor
@@ -39,7 +40,6 @@ object ZoomOutBridge {
     private const val ALIGN_WIDTH = "WIDTH"
     private const val ALIGN_HEIGHT = "HEIGHT"
 
-    private const val PREFS = "tiktokHandle_prefs"
 
     private val LOCK = Any()
 
@@ -83,17 +83,12 @@ object ZoomOutBridge {
         transitionTarget.remove()
     }
 
-    private val prefListener = object : SharedPreferences.OnSharedPreferenceChangeListener {
-        override fun onSharedPreferenceChanged(
-            sharedPreferences: SharedPreferences?,
-            key: String?,
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (ZoomOutSettings.ENABLED_KEY == key ||
+            ZoomOutSettings.SCALE_KEY == key ||
+            ZoomOutSettings.POSITION_KEY == key
         ) {
-            if (ZoomOutSettings.ENABLED_KEY == key ||
-                ZoomOutSettings.SCALE_KEY == key ||
-                ZoomOutSettings.POSITION_KEY == key
-            ) {
-                applyScaleToTrackedViews()
-            }
+            applyScaleToTrackedViews()
         }
     }
 
@@ -389,7 +384,7 @@ object ZoomOutBridge {
                 parameters[6] == java.lang.Integer.TYPE &&
                 parameters[7] == java.lang.Integer.TYPE
             ) {
-                candidate.isAccessible = true
+                Reflect.accessible(candidate)
                 return candidate
             }
             index++
@@ -429,15 +424,13 @@ object ZoomOutBridge {
     }
 
     private fun schedulePhotoRefresh(view: View) {
-        view.post(object : Runnable {
-            override fun run() {
-                try {
-                    applyPhoto(view)
-                } catch (failure: Throwable) {
-                    Debug.warn("zoom out: could not refresh posted photo image", failure)
-                }
+        view.post {
+            try {
+                applyPhoto(view)
+            } catch (failure: Throwable) {
+                Debug.warn("zoom out: could not refresh posted photo image", failure)
             }
-        })
+        }
     }
 
     private fun applyPhoto(view: View) {
@@ -534,7 +527,7 @@ object ZoomOutBridge {
                             candidate.parameterTypes.size == 1 &&
                             candidate.parameterTypes[0].isEnum
                         ) {
-                            candidate.isAccessible = true
+                            Reflect.accessible(candidate)
                             val constants = candidate.parameterTypes[0].enumConstants
                             if (constants != null) {
                                 var constantIndex = 0
@@ -584,7 +577,7 @@ object ZoomOutBridge {
     private fun ensurePrefsListener(context: Context?) {
         if (prefs != null || context == null) return
         val app = context.applicationContext ?: return
-        val created = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val created = SettingsStore.prefs(app)
         created.registerOnSharedPreferenceChangeListener(prefListener)
         prefs = created
     }
@@ -653,7 +646,7 @@ object ZoomOutBridge {
         synchronized(LOCK) {
             val inside = thresholdParts
             if (inside != null) return inside
-            val operatorClass = Class.forName(THRESHOLD_OPERATOR_CLASS)
+            val operatorClass = Reflect.findClass(THRESHOLD_OPERATOR_CLASS) ?: throw ClassNotFoundException(THRESHOLD_OPERATOR_CLASS)
             var constructor: Constructor<*>? = null
             val constructors = operatorClass.declaredConstructors
             var index = 0
@@ -673,7 +666,7 @@ object ZoomOutBridge {
                 ?: throw NoSuchMethodException(
                     "$THRESHOLD_OPERATOR_CLASS has no enum-based constructor",
                 )
-            found.isAccessible = true
+            Reflect.accessible(found)
             val scaleType = found.parameterTypes[0]
             val alignType = found.parameterTypes[1]
             val fit = enumValue(scaleType, SCALE_FIT)
@@ -690,7 +683,7 @@ object ZoomOutBridge {
         synchronized(LOCK) {
             val inside = resultConstructor
             if (inside != null) return inside
-            val resultClass = Class.forName(ADAPTION_RESULT_CLASS)
+            val resultClass = Reflect.findClass(ADAPTION_RESULT_CLASS) ?: throw ClassNotFoundException(ADAPTION_RESULT_CLASS)
             val constructors = resultClass.declaredConstructors
             var index = 0
             while (index < constructors.size) {
@@ -700,7 +693,7 @@ object ZoomOutBridge {
                     parameters[0] == java.lang.Integer.TYPE &&
                     parameters[1] == java.lang.Integer.TYPE
                 ) {
-                    candidate.isAccessible = true
+                    Reflect.accessible(candidate)
                     resultConstructor = candidate
                     return candidate
                 }

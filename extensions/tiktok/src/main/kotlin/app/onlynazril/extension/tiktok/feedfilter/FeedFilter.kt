@@ -5,7 +5,6 @@ import android.os.Looper
 
 import java.lang.Void as JavaVoid
 import java.lang.reflect.Method
-import java.util.List as JavaList
 
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
@@ -132,11 +131,9 @@ object FeedFilter {
     private fun scheduleNextPage(model: Any, filtered: Int) {
         emptyRetries++
         val attempt = emptyRetries
-        Handler(Looper.getMainLooper()).post(object : Runnable {
-            override fun run() {
-                requestNextPage(model, filtered, attempt)
-            }
-        })
+        Handler(Looper.getMainLooper()).post {
+            requestNextPage(model, filtered, attempt)
+        }
     }
 
     private fun requestNextPage(model: Any, filtered: Int, attempt: Int) {
@@ -146,7 +143,7 @@ object FeedFilter {
             val retry = findFeedRetryMethod(component.javaClass)
             if (retry != null) {
                 try {
-                    retry.isAccessible = true
+                    Reflect.accessible(retry)
                     retry.invoke(component)
                     Debug.print(
                         "feedfilter: requested feed retry after empty filter (attempt " +
@@ -170,7 +167,7 @@ object FeedFilter {
                 Debug.print("feedfilter: next page skipped, loadMoreList was not found")
                 return
             }
-            method.isAccessible = true
+            Reflect.accessible(method)
             val args = arrayOfNulls<Any?>(2)
             args[0] = Integer.valueOf(QUERY_TYPE_LOAD_MORE)
             args[1] = params
@@ -244,7 +241,7 @@ object FeedFilter {
         val raw = Reflect.readField(page, "mItems")
         if (raw !is List<*>) return
         @Suppress("UNCHECKED_CAST")
-        filterSearchItems(raw as JavaList<Any?>, "search", true)
+        filterSearchItems(raw as MutableList<Any?>, "search", true)
     }
 
     /**
@@ -255,11 +252,11 @@ object FeedFilter {
     fun filterSearchList(list: Any?) {
         if (list !is List<*>) return
         @Suppress("UNCHECKED_CAST")
-        filterSearchItems(list as JavaList<Any?>, "search-list", false)
+        filterSearchItems(list as MutableList<Any?>, "search-list", false)
     }
 
     private fun filterSearchItems(
-        items: JavaList<Any?>,
+        items: MutableList<Any?>,
         site: String,
         dumpAll: Boolean,
     ) {
@@ -391,11 +388,12 @@ object FeedFilter {
                 val field = fields[i]
                 i++
                 try {
-                    field.isAccessible = true
+                    Reflect.accessible(field)
                     val value = field.get(item)
                     if (value != null) {
-                        val shown = when (value) {
-                            is Number, is Boolean, is String -> value.toString()
+                        val shown = when {
+                            value is Number || value is Boolean || value is String ->
+                                value.toString()
                             else -> value.javaClass.simpleName
                         }
                         out.append(' ').append(field.name).append('=').append(shown)
@@ -602,7 +600,7 @@ object FeedFilter {
             index++
             if (!ArrayList::class.java.isAssignableFrom(field.type)) continue
             try {
-                field.isAccessible = true
+                Reflect.accessible(field)
                 val value = field.get(store)
                 if (value !is List<*> || value is AdFreeList) continue
                 field.set(store, AdFreeList(value))
@@ -739,7 +737,7 @@ object FeedFilter {
                 preloadCount = preload.size
                 if (active.adsFilter != null && preloadCount > 0) {
                     @Suppress("UNCHECKED_CAST")
-                    val preloadList = preload as JavaList<Any?>
+                    val preloadList = preload as MutableList<Any?>
                     preloadList.clear()
                     preloadCleared = true
                 }
@@ -877,7 +875,7 @@ object FeedFilter {
         if (range[0] == 0L && range[1] == Long.MAX_VALUE) null else range
 
     private fun describe(
-        items: JavaList<Any?>,
+        items: MutableList<Any?>,
         before: Int,
         removed: Int,
         active: Active,
@@ -904,10 +902,10 @@ object FeedFilter {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun itemsOf(value: Any?): JavaList<Any?>? {
-        if (value is List<*>) return value as JavaList<Any?>
+    private fun itemsOf(value: Any?): MutableList<Any?>? {
+        if (value is List<*>) return value as MutableList<Any?>
         val items = Reflect.property(value, "getItems", "items")
-        return if (items is List<*>) items as JavaList<Any?> else null
+        return if (items is List<*>) items as MutableList<Any?> else null
     }
 
 
