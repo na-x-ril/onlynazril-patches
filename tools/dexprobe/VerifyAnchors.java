@@ -172,6 +172,8 @@ public class VerifyAnchors {
             requirePollDate(bridge);
             // Repost sheet row date: the (seconds -> millis) conversion beside its TextView.setText.
             requireRepostDate(bridge);
+            // Search user row writer: the posted run() that writes the unique-id second line.
+            requireSearchUserBind(bridge);
             // The feed cell root's touch dispatch, which owns the long-press speed-up gesture.
             requireMethod(bridge, VIDEO_CELL_ROOT, "dispatchTouchEvent", "boolean", 1);
 
@@ -866,6 +868,23 @@ public class VerifyAnchors {
                     + " " + method.getParamTypeNames());
         } else {
             fail("repost date: expected one repost time write, matched " + methods.size());
+        }
+    }
+
+    private static void requireSearchUserBind(DexKitBridge bridge) {
+        MethodDataList methods = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .returnType("void")
+                        .paramTypes()
+                        .name("run")
+                        .usingStrings("SearchUserViewHolder@dde6.bindSecondLine$1")));
+        if (methods.size() == 1) {
+            MethodData method = methods.get(0);
+            pass("search user row writer " + method.getDeclaredClassName() + "#" + method.getName()
+                    + " " + method.getParamTypeNames());
+        } else {
+            fail("search user row writer: expected one run() carrying bindSecondLine, matched "
+                    + methods.size());
         }
     }
 

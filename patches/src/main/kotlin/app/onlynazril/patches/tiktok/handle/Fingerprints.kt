@@ -165,6 +165,25 @@ internal val RepostTimeWriteFingerprint = Fingerprint(
 )
 
 /**
+ * The search user row's second-line writer: a posted `Runnable` whose `run()` carries the
+ * `bindSecondLine` trace string and delegates to the method that ellipsizes the unique-id line
+ * into its `TextView`. The holder and runnable classes are obfuscated, so the trace string inside
+ * `run()` is the anchor; it is the only such method on 48.3.3. Hooking the click/analytics bind
+ * instead stamps an empty line, because this writer runs later, from a posted runnable.
+ */
+internal val SearchUserRowWriteFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    name = "run",
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            instruction.getReference<StringReference>()?.string
+                ?.contains("bindSecondLine") == true
+        } ?: false
+    },
+)
+
+/**
  * The comment composer's mention insert: `(int, name, uid, secUid, tako) -> boolean`.
  *
  * The name it inserts is appended to a literal "@" by the method itself. `HandleDelegate` already

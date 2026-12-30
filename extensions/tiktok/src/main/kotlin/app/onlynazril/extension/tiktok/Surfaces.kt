@@ -10,9 +10,10 @@ object Surfaces {
     const val FEED = "feed"
     const val COMMENTS = "comments"
     const val REPOSTS = "reposts"
+    const val SEARCH = "search"
 
     @JvmField
-    val ALL: Array<String> = arrayOf(FEED, COMMENTS, REPOSTS)
+    val ALL: Array<String> = arrayOf(FEED, COMMENTS, REPOSTS, SEARCH)
 
     @JvmField
     val COMMENT_CLASSES: Array<String> = arrayOf(

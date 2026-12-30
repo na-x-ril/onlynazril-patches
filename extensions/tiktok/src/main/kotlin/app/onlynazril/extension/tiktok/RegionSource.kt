@@ -35,6 +35,9 @@ object RegionSource {
     @JvmStatic
     fun accountRegion(user: Any?): String? =
         upper(Reflect.string(user, "getRegion", "region"))
+            ?: upper(Reflect.string(user, "getAccountRegion", "accountRegion"))
+            ?: upper(Reflect.string(user, "getIsoCountryCode", "isoCountryCode"))
+            ?: codeOnly(Reflect.string(user, "getCountry", "country"))
 
     @JvmStatic
     fun forUser(user: Any?, handle: String?): String? {
@@ -145,6 +148,12 @@ object RegionSource {
     }
 
     private fun key(handle: String): String = (handle.trim { it <= ' ' }).lowercase()
+
+    /** Two-letter code or null: `getCountry` also carries full names, which are not codes. */
+    private fun codeOnly(value: String?): String? {
+        val code = upper(value) ?: return null
+        return if (code.length == 2) code else null
+    }
 
     private fun upper(value: String?): String? {
         if (value == null) return null

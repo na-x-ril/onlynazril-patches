@@ -33,6 +33,7 @@ private const val AUTHOR_INFO_BRIDGE = "Lapp/onlynazril/extension/tiktok/AuthorI
 private const val COMMENT_DATE_BRIDGE = "Lapp/onlynazril/extension/tiktok/CommentDateBridge;"
 private const val POLL_DATE_BRIDGE = "Lapp/onlynazril/extension/tiktok/PollDateBridge;"
 private const val REPOST_DATE_BRIDGE = "Lapp/onlynazril/extension/tiktok/RepostDateBridge;"
+private const val SEARCH_REGION_BRIDGE = "Lapp/onlynazril/extension/tiktok/SearchRegionBridge;"
 private const val COMMENT_MODEL = "Lcom/ss/android/ugc/aweme/comment/model/Comment;"
 private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val MENTION_TEXT = "Lapp/onlynazril/extension/tiktok/MentionText;"
@@ -404,6 +405,26 @@ val tiktokHandlePatch = bytecodePatch(
                 writeIndex + 1,
                 """
                     invoke-static {v$wrapper, v$view}, $REPOST_DATE_BRIDGE->attach(Ljava/lang/Object;Landroid/widget/TextView;)V
+                """.trimIndent(),
+            )
+        }
+
+        // A search user row has no time view, so its handle goes on the unique-id line the row
+        // already shows. That line is written by a posted runnable after the bind
+        // returns, so the hook hangs on the writer's own returns, with the writer as `this`: the
+        // bridge reads the bound user and the line view off its holder by field type.
+        val searchWriters = SearchUserRowWriteFingerprint.matchAll()
+        if (searchWriters.size != 1) {
+            throw PatchException(
+                "Search region: expected one search user row writer, found " +
+                    searchWriters.size.toString() + ".",
+            )
+        }
+        searchWriters.single().method.apply {
+            injectVoidBeforeReturns(
+                """
+                    move-object/from16 v0, p0
+                    invoke-static {v0}, $SEARCH_REGION_BRIDGE->attachRow(Ljava/lang/Object;)V
                 """.trimIndent(),
             )
         }
