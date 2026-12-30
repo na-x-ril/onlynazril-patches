@@ -246,10 +246,13 @@ Two earlier attempts failed in ways worth recording, because both were reasonabl
 The long press is installed at runtime, not by a bytecode hook. The bottom bar is the view with id
 `bottom_tab_container` (fallback `bottom_tab_layout`), accepted only when it sits in the lower half
 of the screen; the first tab-sized clickable child is Home. Both id names are readable in 47.7.1 through
-47.7.3. If a build strips them, a fallback takes the first tab-sized clickable view in the bottom
-fifth of the screen; a bar drawn as one opaque view takes the press itself. The log names the view
-that received it. There is no second entry: if nothing is found, the log line is the only evidence
-that the shortcut needs another shape.
+47.7.3. 48.3.3 strips them from `resources.arsc`, so the fallback there is shape-based: a row of at
+least four tab-sized clickables on one line in the bottom fifth, spanning most of the screen width.
+A lone tab-sized view never qualifies: the comment sheet's replies button is one, and attaching to
+it opened Tweaks on a replies hold. A bar drawn as one opaque view takes the press itself. The press
+handler re-resolves the tabs and fires only when the held view is still the resolved Home or Profile.
+The log names the view that received it. There is no second entry: if nothing is found, the log line
+is the only evidence that the shortcut needs another shape.
 
 ## Profile background: what the hook can and cannot do
 
