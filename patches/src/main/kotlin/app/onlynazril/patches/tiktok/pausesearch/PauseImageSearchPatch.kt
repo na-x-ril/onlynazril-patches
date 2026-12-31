@@ -3,7 +3,7 @@ package app.onlynazril.patches.tiktok.pausesearch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tiktok.shared.guardAtEntry
-import app.morphe.util.findMutableMethodOf
+import app.morphe.patcher.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 
 private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/pausesearch/PauseImageSearchBridge;"

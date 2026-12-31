@@ -36,7 +36,8 @@ private val HEX = Regex("#([0-9a-fA-F]{8}|[0-9a-fA-F]{6})")
 val amoledPatch = resourcePatch(
     name = "AMOLED theme",
     description = "Full AMOLED: every dark resource colour and code-held constant becomes " +
-        "black, alpha kept. Borders and controls lose their separation too; repatch to undo.",
+        "black, alpha kept, with guarded runtime hooks for Lynx/Spark and WebView pages. " +
+        "Borders and controls lose their separation too; repatch to undo.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_TIKTOK)

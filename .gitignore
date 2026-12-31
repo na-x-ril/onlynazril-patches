@@ -159,3 +159,6 @@ AGENTS.md
 .aider*
 graphify-out/
 .opencode/
+
+# Local tooling, signing and patched outputs.
+.local/

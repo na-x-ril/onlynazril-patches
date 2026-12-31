@@ -2,16 +2,19 @@ package app.onlynazril.patches.tiktok.amoled
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.anyInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.literal
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.findMutableMethodOf
+import app.morphe.patcher.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
 /**
  * Opaque dark surface colors that appear as constants in code rather than as resources.
@@ -57,6 +60,82 @@ private fun isDarkNarrow(instruction: Instruction): Boolean {
 private fun isDarkWide(instruction: Instruction): Boolean {
     val literal = (instruction as? WideLiteralInstruction)?.wideLiteral ?: return false
     return literal ushr 32 == 0L && (literal and 0xFFFFFFFFL) in DARK_LITERALS
+}
+
+private const val AMOLED_BRIDGE = "Lapp/onlynazril/extension/tiktok/AmoledBridge;"
+
+/**
+ * The Lynx colour parser: one static `(String) -> int` method in the class that declares the
+ * native color parser and validator. Names are obfuscated per build, the native pair is not.
+ */
+private val LynxColorParserFingerprint = Fingerprint(
+    returnType = "I",
+    parameters = listOf("Ljava/lang/String;"),
+    custom = { _, classDef ->
+        val methods = classDef.methods
+        methods.any { method ->
+            method.name == "nativeParse" &&
+                method.returnType == "I" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+        } &&
+            methods.any { method ->
+                method.name == "nativeValidate" &&
+                    method.returnType == "Z" &&
+                    method.parameterTypes.map(CharSequence::toString) ==
+                        listOf("Ljava/lang/String;")
+            }
+    },
+)
+
+/**
+ * The runtime colour holder that Spark and Lynx schema use for container and loading colours.
+ */
+private val SparkColorFingerprint = Fingerprint(
+    name = "getColorDark",
+    returnType = "I",
+    parameters = emptyList(),
+    custom = { _, classDef ->
+        val methods = classDef.methods.map { it.name }.toSet()
+        "getColor" in methods &&
+            "getColorLight" in methods &&
+            "setColor" in methods &&
+            "setColorDark" in methods &&
+            "setColorLight" in methods
+    },
+)
+
+/**
+ * The base hybrid WebView client. It is the only direct `WebViewClient` subclass that implements
+ * `Cloneable` and carries `onPageCommitVisible`; its `onPageFinished` runs for every hybrid page.
+ */
+private val WebViewClientFingerprint = Fingerprint(
+    name = "onPageFinished",
+    returnType = "V",
+    parameters = listOf("Landroid/webkit/WebView;", "Ljava/lang/String;"),
+    custom = { _, classDef ->
+        classDef.superclass == "Landroid/webkit/WebViewClient;" &&
+            "Ljava/lang/Cloneable;" in classDef.interfaces &&
+            classDef.methods.any { it.name == "onPageCommitVisible" }
+    },
+)
+
+/** Darkens the int returned by every return path of [this] method. */
+private fun MutableMethod.darkenIntReturns() {
+    val returns = implementation!!.instructions
+        .withIndex()
+        .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN }
+        .map { (index, instruction) -> index to (instruction as OneRegisterInstruction).registerA }
+    for ((index, register) in returns.asReversed()) {
+        val call = if (register <= 15) {
+            "invoke-static {v$register}, $AMOLED_BRIDGE->darken(I)I"
+        } else {
+            "invoke-static/range { v$register .. v$register }, $AMOLED_BRIDGE->darken(I)I"
+        }
+        addInstructions(
+            index,
+            "$call\nmove-result v$register",
+        )
+    }
 }
 
 /**
@@ -134,6 +213,44 @@ val amoledCodePatch = bytecodePatch(
         }
         if (changed == 0) {
             throw PatchException("AMOLED: no dark colour constant was found in the dex files.")
+        }
+
+        // Lynx parses remote CSS/template colours through its native parser wrapper. Darkening
+        // the wrapper's returned int reaches hybrid pages without touching their templates.
+        LynxColorParserFingerprint.matchOrNull()?.let { match ->
+            mutableClassDefBy(match.originalClassDef.type)
+                .findMutableMethodOf(match.originalMethod)
+                .darkenIntReturns()
+        }
+
+        // Spark/Lynx schema colors keep light/dark variants in one wrapper; darken getter
+        // results so container and loading surfaces follow the same rule as XML colors.
+        SparkColorFingerprint.matchOrNull()?.let { match ->
+            val classDef = match.originalClassDef
+            val mutableClass = mutableClassDefBy(classDef.type)
+            classDef.methods
+                .filter { method ->
+                    method.returnType == "I" &&
+                        method.parameterTypes.map(CharSequence::toString).all {
+                            it == "Landroid/content/Context;" || it == "Ljava/lang/String;"
+                        } &&
+                        method.name in setOf("getColor", "getColorDark", "getColorLight")
+                }
+                .forEach { method ->
+                    mutableClass.findMutableMethodOf(method).darkenIntReturns()
+                }
+        }
+
+        // Hybrid WebView pages compute their colours in Blink. Inject a small stylesheet after
+        // each finished page to blacken only dark backgrounds/borders, leaving text and media.
+        WebViewClientFingerprint.matchOrNull()?.let { match ->
+            mutableClassDefBy(match.originalClassDef.type)
+                .findMutableMethodOf(match.originalMethod)
+                .addInstructions(
+                    0,
+                    "invoke-static {p1, p2}, $AMOLED_BRIDGE->onWebPageFinished(" +
+                        "Landroid/webkit/WebView;Ljava/lang/String;)V",
+                )
         }
     }
 }

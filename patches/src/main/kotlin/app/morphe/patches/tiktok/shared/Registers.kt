@@ -7,7 +7,7 @@ package app.morphe.patches.tiktok.shared
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.util.numberOfParameterRegisters
+import app.morphe.patcher.util.numberOfParameterRegisters
 
 /** How much of the frame an argument takes, and how it has to be copied. */
 internal enum class Width(val move: String, val registers: Int) {

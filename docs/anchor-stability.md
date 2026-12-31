@@ -5,7 +5,7 @@ Every anchor the patches depend on, why it was chosen, and what happens when it 
 a non-zero exit means an anchor is missing. `app` defaults to `tiktok`, and each app has its own set
 of checks inside the probe.
 
-Support is narrowed to **47.9.1, 47.9.2, 47.9.3, 48.0.1 and 48.0.2**. The per-feature dumps that used to sit beside this
+Support covers **48.4.2**. The per-feature dumps that used to sit beside this
 file were retired with the older versions; the sections below carry the behaviour worth keeping, and
 the code that implements each hook is the source of truth for its shape. Obfuscated names from
 47.7.x and 47.8.3 still appear in some notes as historical evidence; those versions are no longer
@@ -50,6 +50,8 @@ supported.
 | `Aweme#getCreateTime()` | the source of the post time | real-named getter | the post time is not filled in when TikTok hides it |
 | `BaseCommentCell` (comment list), the method that reads `Comment#getCreateTime` and then writes text | the comment's time view, where the post time and the region are written; the comment is fetched again through the getter that filled the `getCreateTime` receiver register | the method name is obfuscated (`S8` on 47.7.1, `T8` on 47.7.3) and it writes the time twice, in two branches, so the pairs of calls are the anchor. 47.7.1 reuses the comment register for an unrelated check before the write, so the register is not treated as live across the pair | patch fails (`Comment: … writes no text after a create time`) |
 | `PollCell`, the `(PollInfo) -> void` method that reads `PollInfo#createTime` and then calls `TextView#setText` | the poll's date view, where the post time and the creator's region are written | both the row and the model are real-named; only the method name moves (`H6` on 47.9.1, `Z6` on 47.7.1), so the field read and the text write are the anchor | patch fails (`Poll date: … writes no poll time text`) |
+| `BaseRepostCell`, the method that converts the create time with `TimeUnit#toMillis` and then calls `TextView#setText` | the reposts sheet row's time view, where the post time and the reposter's region are written; the item wrapper register must survive to the write | the cell is real-named; the method name is obfuscated (`v6` on 48.3.3), so the conversion beside the text write is the anchor, and exactly one method may match | patch fails (`Repost date: expected one repost time write in BaseRepostCell`) |
+| the search user row's posted second-line writer: `run() -> void` carrying the `bindSecondLine` trace string | the search row's unique-id line, stamped at the writer's returns, after it wrote the text | the holder and runnable classes are obfuscated (`LX/0hXK` / `LX/0FYm` on 48.3.3); the trace string in `run()` is unique in the bundle, and the bridge only stamps the `TextView` field that still shows that user's unique id | patch fails (`Search region: expected one search user row writer`) |
 | `VideoViewCellRootView#dispatchTouchEvent(MotionEvent)` | letting a touch that starts on the @handle go straight to normal view dispatch, so the cell's long-press speed-up does not start the 2x playback | the cell root and the framework method are both real-named and do not move | the patch fails (`the feed cell root's touch dispatch was not found`) |
 | `VideoItemParams#getAweme` / `.mAweme` | getting the item at bind | read by the extension through reflection, so it is checked by `VerifyAnchors` | region falls back |
 | `Aweme#getAuthor` / `.author` | getting the item's author | same | region falls back |
@@ -83,6 +85,7 @@ supported.
 | `com.tts.oecverify.BdTuring#showVerifyDialog` (both shapes) | the captcha patch's second surface: the Turing (oecverify) dialog the `sec` entry points never carry, and the one behind a puzzle that appears while they stay silent | real-named class and method (`com.tts.oecverify.BdTuring`), with the real-named `com.tts.oecverify.BdTuringCallback` as the last parameter and the `Activity` as the first, so the obfuscated middle parameter is never written down. The callback is told the SDK's own close answer (`onFail(3, null)`), read off the callback's dismiss method; the patch fails unless it finds exactly the two shapes | the patch fails, naming the shapes found; the Turing dialog keeps showing |
 | `BaseActivity#onResume` and `#onPause` | the keep-screen patch's two hooks: set the window flag while a screen is in front, clear it when it leaves | real-named lifecycle overrides on the real-named ByteDance base (`com.bytedance.ies.foundation.activity.BaseActivity`), instance methods with no parameters and `V`; the activity is `p0`, so no register is assumed | the patch fails (the fingerprint has to match); the screen follows the system timeout |
 | `VideoViewCellRootView#dispatchTouchEvent(MotionEvent)`, and `EdgeSpeedupAssem`'s `(F, F) → Z` zone check with its digg and comment hit tests | the speed-up-only patch: the release the guard takes, and the two refusals it turns into a speed-up zone (and into the mark the long-press actions read) | structural: the real-named feed cell root, and the real-named speed-up component's only `(F, F) → Z` method; the two refusals are the `return` that follows a `(F, F) → Z` call on the real-named digg and comment abilities. The long-press actions are read off the `View.OnLongClickListener` classes that hold the real-named digg and comment components, so no obfuscated name is written down | the patch fails (`the speed-up zone check was not found`, or a long-press listener), and the buttons keep their own long press and release |
+| the threshold operator decision `(float, float, int, int, int, int) -> ThresholdAdaptionResultOperator`, and the result builder `(int, int, int, int, operator) -> VideoAdaptionResult` | the zoom-out patch: the threshold answer is forced to `FIT` (keeping the axis that matches the video's aspect), and the result builder recomputes the final layout size as the largest frame with the video's aspect ratio that fits inside the container | structural: the holder class is obfuscated and renames every build (`X.08TS` on 48.2.4), while both model types are real-named. The threshold method is the one static two-float/four-int method answering `ThresholdAdaptionResultOperator`; the builder is the one static four-int/one-reference method answering `VideoAdaptionResult`. The operator parameter is an obfuscated interface inside the second signature, so only its shape is matched. Both hooks return null while the switch is off, leaving TikTok's own code to run. The result builder also applies the zoom-out scale set in Tweaks (100% keeps the fit, 90% makes it 0.9x that size), while the adaption apply hook chooses the vertical anchor (TikTok default, Top as default, Center, or Bottom), replaces the result's translation on every apply, and tracks each laid-out view so scale and position changes update the live feed without reopening the app. Photo mode shares the controls through the real-named `SmartImagePhotoViewHolderV2`: its `(int, int, Bitmap, boolean, boolean) -> void` image apply and its `(long, boolean) -> void` / `(long) -> void` scale-type refresh methods are matched by shape, and the bridge fits the image and transforms its frame without touching TikTok's pinch view | the patch fails (`expected one adaption threshold method…`, or `expected one adaption result builder…`); TikTok keeps its own center-crop decision and pinch resets within that crop |
 
 ## Surfaces (where the stamp appears)
 
@@ -97,6 +100,10 @@ from the caller list. What is used instead:
   does not care which obfuscated method calls the getter, and being per-thread it cannot leak into
   the next render. The stack is only walked while the relevant surface toggle is ON, so the default
   configuration pays nothing for it.
+- **Reposts sheet**: recognised from the **class on the stack** (`aweme.upvote.detail.replypanel`,
+  real-named cells) while a name is rendered, the same way comments are. It defaults on with the
+  feed, because its rows carry their own time view: the region and the rebuilt post time land on
+  that view exactly as they do on a comment row, never on the name line.
 - **Master switch** turns the whole feature off. Without the app being able to read its preferences,
   every switch other than the feed falls back to its default — which is why `Application#onCreate`
   is hooked to hand over a Context as early as possible.
@@ -245,10 +252,13 @@ Two earlier attempts failed in ways worth recording, because both were reasonabl
 The long press is installed at runtime, not by a bytecode hook. The bottom bar is the view with id
 `bottom_tab_container` (fallback `bottom_tab_layout`), accepted only when it sits in the lower half
 of the screen; the first tab-sized clickable child is Home. Both id names are readable in 47.7.1 through
-47.7.3. If a build strips them, a fallback takes the first tab-sized clickable view in the bottom
-fifth of the screen; a bar drawn as one opaque view takes the press itself. The log names the view
-that received it. There is no second entry: if nothing is found, the log line is the only evidence
-that the shortcut needs another shape.
+47.7.3. 48.3.3 strips them from `resources.arsc`, so the fallback there is shape-based: a row of at
+least four tab-sized clickables on one line in the bottom fifth, spanning most of the screen width.
+A lone tab-sized view never qualifies: the comment sheet's replies button is one, and attaching to
+it opened Tweaks on a replies hold. A bar drawn as one opaque view takes the press itself. The press
+handler re-resolves the tabs and fires only when the held view is still the resolved Home or Profile.
+The log names the view that received it. There is no second entry: if nothing is found, the log line
+is the only evidence that the shortcut needs another shape.
 
 ## Profile background: what the hook can and cannot do
 
@@ -262,7 +272,7 @@ account is in the rollout.
 
 See [feed-filter.md](feed-filter.md) for the full behaviour.
 
-Five hooks, scoped by what each list is allowed to remove.
+Nine hooks, scoped by what each list is allowed to remove.
 
 1. **The home presenter's page entry**, the `(FeedItemList) -> void` method on the class that carries
    the pager model's methods (`getItems`, `getListCount`, `insertItemList`, `setItems`). The full
@@ -284,6 +294,16 @@ Five hooks, scoped by what each list is allowed to remove.
    before it. The adapter is found structurally (a panel field with `setData`, `getCount`,
    `getItem`), then its item model (an `ArrayList` field plus a no-arg `List` getter). Only ads are
    refused; the full filter never runs on a live list.
+7. **The home pager's `sendRequest(Object[])`**, matched on the pager model's superclass chain: the
+   request arguments are remembered as a fallback next-page request when the home feed component is
+   unavailable.
+8. **The home feed component's `onCreate`**, on the real-named `RecommendFeedComponent`: its
+   instance is kept so an emptied page can invoke the component's own no-argument retry method, the
+   same one the error view's tap calls. The retry method name is obfuscated per build, so the
+   extension selects it by shape (a non-lifecycle void zero-argument method).
+9. **The pager model's `handleMsg(Message)`** on its superclass chain, at the `handleData` call:
+   while an empty page's retry is pending, the success notification is skipped so the loading state
+   stays up and the error view is not shown before the replacement page arrives.
 
 No full filter touches a list the pager counts. Editing one shifts the positions it holds, and
 refusing the last item empties the feed, which the app draws as its own error view. Both failures

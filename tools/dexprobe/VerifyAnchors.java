@@ -13,6 +13,7 @@ import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.FieldMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.query.enums.StringMatchType;
 import org.luckypray.dexkit.query.enums.UsingType;
 import org.luckypray.dexkit.result.ClassData;
 import org.luckypray.dexkit.result.ClassDataList;
@@ -48,8 +49,14 @@ public class VerifyAnchors {
     private static final String POLL_CELL =
             "com.ss.android.ugc.aweme.commentv2.commentlist.powercell.PollCell";
     private static final String POLL_INFO = "com.ss.android.ugc.aweme.comment.model.PollInfo";
+    private static final String REPOST_CELL =
+            "com.ss.android.ugc.aweme.upvote.detail.replypanel.list.BaseRepostCell";
     private static final String VIDEO_CELL_ROOT =
             "com.ss.android.ugc.aweme.feed.VideoViewCellRootView";
+    private static final String VIDEO_ADAPTION_RESULT =
+            "com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult";
+    private static final String THRESHOLD_RESULT_OPERATOR =
+            "com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.ThresholdAdaptionResultOperator";
     private static final String VIDEO_ITEM_PARAMS =
             "com.ss.android.ugc.aweme.feed.model.VideoItemParams";
     private static final String FEED_ITEM_LIST =
@@ -164,8 +171,15 @@ public class VerifyAnchors {
             requireFeedSearchTrigger(bridge, FEED_SEARCH_TRIGGER_V2);
             // Comment poll date: the row's (PollInfo)V write of createTime through TextView.setText.
             requirePollDate(bridge);
+            // Repost sheet row date: the (seconds -> millis) conversion beside its TextView.setText.
+            requireRepostDate(bridge);
+            // Search user row writer: the posted run() that writes the unique-id second line.
+            requireSearchUserBind(bridge);
             // The feed cell root's touch dispatch, which owns the long-press speed-up gesture.
             requireMethod(bridge, VIDEO_CELL_ROOT, "dispatchTouchEvent", "boolean", 1);
+
+            // Zoom out: the adaptation threshold decision and result builder.
+            requireZoomOut(bridge);
 
             // Host activity
             requireMethod(bridge, AD_PERSONALIZATION, "onCreate", "void", 1);
@@ -206,6 +220,97 @@ public class VerifyAnchors {
             // to show a risk-control puzzle, each guarded at its top.
             requireCaptcha(bridge);
 
+            // Daily streak reminder: the render reads StreakData.streak once, and the
+            // base activity resume carries the daily check.
+            requireStreakRenew(bridge);
+
+    }
+
+    /**
+     * The streak reminder's anchors, matched as the patch finds them: the real-named streak
+     * service's `(Conversation, String)` render, which reads `StreakData->streak` exactly once
+     * next to its `streak_remind` scene, and the real-named base activity's `onResume`.
+     */
+    private static void requireStreakRenew(DexKitBridge bridge) {
+        requireField(bridge, "com.ss.android.ugc.aweme.im.streak.api.StreakData", "streak");
+        requireMethod(bridge, "com.bytedance.ies.foundation.activity.BaseActivity",
+                "onResume", "void", 0);
+
+        MethodDataList renders = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .declaredClass("com.ss.android.ugc.aweme.im.streak.impl.StreakService")
+                        .paramTypes(
+                                "com.bytedance.im.core.conversation.core.model.Conversation",
+                                "java.lang.String")));
+        int streakReads = 0;
+        boolean seenRemind = false;
+        for (MethodData m : renders) {
+            for (UsingFieldData used : m.getUsingFields()) {
+                if ("com.ss.android.ugc.aweme.im.streak.api.StreakData"
+                        .equals(used.getField().getDeclaredClassName())
+                        && "streak".equals(used.getField().getName())) {
+                    streakReads++;
+                }
+            }
+            for (String used : m.getUsingStrings()) {
+                if (used.contains("streak_remind")) seenRemind = true;
+            }
+        }
+        if (streakReads == 1 && seenRemind) {
+            System.out.println("  ok  streak count render reads StreakData->streak once");
+        } else {
+            failures++;
+            System.out.println("  FAIL streak count render (reads=" + streakReads
+                    + ", streak_remind=" + seenRemind + ")");
+        }
+    }
+
+    /**
+     * The zoom-out patch's anchors, matched exactly as the patch finds them: the one static
+     * threshold decision `(float, float, int, int, int, int) -> ThresholdAdaptionResultOperator`,
+     * and the one static result builder
+     * `(int, int, int, int, operator) -> VideoAdaptionResult`. The holder class and the result
+     * builder's operator interface are obfuscated, so only the shapes are checked.
+     */
+    private static void requireZoomOut(DexKitBridge bridge) {
+        MethodDataList thresholds = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .returnType(THRESHOLD_RESULT_OPERATOR)
+                        .paramTypes("float", "float", "int", "int", "int", "int")));
+        int thresholdMatches = 0;
+        String thresholdFound = null;
+        for (MethodData m : thresholds) {
+            if ((m.getModifiers() & 0x8) == 0) continue;
+            thresholdMatches++;
+            thresholdFound = m.getDeclaredClassName() + "#" + m.getName();
+        }
+        if (thresholdMatches == 1) {
+            pass("zoom out threshold decision " + thresholdFound);
+        } else {
+            fail("zoom out threshold decision: expected one static shape, matched "
+                    + thresholdMatches);
+        }
+
+        MethodDataList results = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create().returnType(VIDEO_ADAPTION_RESULT)));
+        int resultMatches = 0;
+        String resultFound = null;
+        for (MethodData m : results) {
+            if ((m.getModifiers() & 0x8) == 0) continue;
+            java.util.List<String> params = m.getParamTypeNames();
+            if (params.size() != 5) continue;
+            if (!"int".equals(params.get(0)) || !"int".equals(params.get(1))
+                    || !"int".equals(params.get(2)) || !"int".equals(params.get(3))) continue;
+            if (params.get(4).isEmpty()) continue;
+            resultMatches++;
+            resultFound = m.getDeclaredClassName() + "#" + m.getName();
+        }
+        if (resultMatches == 1) {
+            pass("zoom out adaption result builder " + resultFound);
+        } else {
+            fail("zoom out adaption result builder: expected one static shape, matched "
+                    + resultMatches);
+        }
     }
 
     /**
@@ -791,6 +896,39 @@ public class VerifyAnchors {
                     + " " + method.getParamTypeNames());
         } else {
             fail("poll date: expected one (PollInfo) date write, matched " + methods.size());
+        }
+    }
+
+    private static void requireRepostDate(DexKitBridge bridge) {
+        MethodDataList methods = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .declaredClass(REPOST_CELL)
+                        .returnType("void")
+                        .addInvoke("Ljava/util/concurrent/TimeUnit;->toMillis(J)J")
+                        .addInvoke("Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V")));
+        if (methods.size() == 1) {
+            MethodData method = methods.get(0);
+            pass("repost date " + method.getDeclaredClassName() + "#" + method.getName()
+                    + " " + method.getParamTypeNames());
+        } else {
+            fail("repost date: expected one repost time write, matched " + methods.size());
+        }
+    }
+
+    private static void requireSearchUserBind(DexKitBridge bridge) {
+        MethodDataList methods = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .returnType("void")
+                        .paramTypes()
+                        .name("run")
+                        .usingStrings(List.of("bindSecondLine"), StringMatchType.Contains)));
+        if (methods.size() == 1) {
+            MethodData method = methods.get(0);
+            pass("search user row writer " + method.getDeclaredClassName() + "#" + method.getName()
+                    + " " + method.getParamTypeNames());
+        } else {
+            fail("search user row writer: expected one run() carrying bindSecondLine, matched "
+                    + methods.size());
         }
     }
 

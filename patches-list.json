@@ -1,10 +1,10 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.9.0-dev.7",
   "patches": [
     {
       "name": "AMOLED theme",
-      "description": "Full AMOLED: every dark resource colour and code-held constant becomes black, alpha kept. Borders and controls lose their separation too; repatch to undo.",
+      "description": "Full AMOLED: every dark resource colour and code-held constant becomes black, alpha kept, with guarded runtime hooks for Lynx/Spark and WebView pages. Borders and controls lose their separation too; repatch to undo.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -16,37 +16,66 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Always auto-translate comments",
+      "description": "Translates comments as they load with TikTok's own translator. On by default; the switch is in Tweaks.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.0.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Always show seekbar",
+      "description": "Shows the seekbar on every video, not only long ones. On by default; the switch is in Tweaks.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -71,37 +100,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -126,37 +128,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -181,37 +156,96 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Daily streak alarm",
+      "description": "Registers the receiver that fires the daily streak send at the picked time even with TikTok closed, and re-arms it after a reboot. Off by default in Tweaks.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.0.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Daily streak auto-send",
+      "description": "Auto-sends the picked text and/or favorite sticker to your selected streak chats at the HH:MM:SS time set in Tweaks, including with TikTok closed. Shows one extra day on the local streak count after it fires. Off by default.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "Daily streak alarm"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "47.9.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debuggable app",
+      "description": "Marks TikTok debuggable so ADB run-as can read its private files for on-device debugging. Off by default; do not ship a daily-driver build with this on.",
+      "default": false,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -236,37 +270,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -279,8 +286,8 @@
     },
     {
       "name": "Feature flags",
-      "description": "Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. Off by default; a flag without an override keeps the app's own value.",
-      "default": false,
+      "description": "Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. On by default; a flag without an override keeps the app's own value.",
+      "default": true,
       "category": null,
       "dependencies": [],
       "compatiblePackages": [
@@ -291,37 +298,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -334,7 +314,7 @@
     },
     {
       "name": "Feed filter",
-      "description": "Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, and videos outside a view- or like-count range from the feed. Each part has a switch in Tweaks; ads are on by default, survey, LIVE and drama are off.",
+      "description": "Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, TikTok Shop posts, and videos outside a view- or like-count range from the feed. Each part has a switch in Tweaks; ads and TikTok Shop posts are on by default, survey, LIVE and drama are off.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -346,37 +326,66 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix login",
+      "description": "Makes signing in with Google and Facebook work in the patched app.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.0.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Guard TTM feature writes",
+      "description": "Stops TikTok force-closing when its TTM feature pipeline sends a null string to the native feature container. On by default.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -389,7 +398,7 @@
     },
     {
       "name": "Handle, time & region",
-      "description": "Shows the @handle, the region and the post time on feed videos and comments, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks.",
+      "description": "Shows the @handle, the region and the post time on feed videos, comments and the reposts sheet, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -401,37 +410,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -456,37 +438,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -511,37 +466,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -566,37 +494,66 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep the refresh rate",
+      "description": "Stops TikTok from lowering the screen's refresh rate. The fixed app rate wins while set. Off by default; the switch is in Tweaks.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.0.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "More tweaks",
+      "description": "Adds extra tweaks backed by TikTok's feature flags: avatar alignment on the left, a shorter video-opening transition, the smoother search transition, faster startup/splash, comment media, 3x playback, creator HD upload and an optional Lite mode startup boost.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -621,37 +578,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -676,37 +606,38 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove contacts access popup",
+      "description": "Stops the contacts access and Facebook friends/email prompts. On by default; the switch is in Tweaks.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -731,37 +662,38 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip passkey",
+      "description": "Skips TikTok's passkey login option and passkey setup popup.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -786,37 +718,10 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -841,37 +746,38 @@
           "apkFileType": "APK",
           "appIconColor": "#FE2C55",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.0.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Zoom out video",
+      "description": "Fits each video and photo post inside the player instead of center-cropping it, using TikTok's own layout adaptation, so pinch zoom resets back to the fitted frame. Tweaks can shrink that fitted frame further and anchor it at the top, center, or bottom (top by default). On by default.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.0.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "47.9.1",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

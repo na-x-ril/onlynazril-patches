@@ -52,13 +52,15 @@ branch and no pull request for one.
 Summary rules:
 
 - The summary says **what changes for the user**, not "fix bug" or "update".
+- Wrap versions, patch names, setting names, option names and code identifiers in backticks.
 - **A new patch** reads ``Add `Patch name` patch``. A switch or option inside a patch that already
   exists reads ``Add "setting name" setting`` or ``Add "option name" option``.
 - **A bug fix names the symptom, not the fix.** The reader wants to know whether the thing they
   reported is gone, so the summary is the defect: a noun phrase (`Wrong flyout drawable`) or a
   negative sentence (`Music videos do not play at 1x speed`). The repair goes in the body.
 - **A new app version** reads ``Add support for `47.2.0` `` or, when untested,
-  ``Add experimental support for `47.2.0` ``.
+  ``Add experimental support for `47.2.0` ``. When the supported range narrows, keep the
+  dropped line: ``Add support for `48.4.2` and drop `48.3.x` ``.
 - Anything that fits none of those is still allowed, but it reads as prose in the changelog, so
   prefer the closest pattern above.
 
@@ -66,7 +68,7 @@ Summary rules:
 |---|---|
 | `feat` | ``Add `Custom font` setting`` · ``Add "Hide ads" to the feed`` |
 | `fix` | `Screen draws under the system bars` · `Segments may not load for some versions` |
-| `bump` | ``Add support for `47.2.0` `` |
+| `bump` | ``Add support for `47.2.0` `` · ``Add support for `48.4.2` and drop `48.3.x` `` |
 | `perf` | a symptom, like `fix`: what was slow or heavy before |
 
 Other message rules:

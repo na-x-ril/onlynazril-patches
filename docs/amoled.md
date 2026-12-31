@@ -25,6 +25,15 @@ of as resources. That is what reaches Compose colour schemes and views that buil
 from a literal, such as the Notes composer. The bytecode pass is an unnamed dependency, so it does
 not appear as a second patch in the list.
 
+The runtime hooks cover the other UI frameworks TikTok uses without relaxing the resource rules:
+
+- **Lynx**: the colour parser wrapper that turns remote CSS/template colours into ARGB values is
+  blackened on return, and the Spark/Lynx schema colour holder is blackened through its getters.
+- **WebView**: after a hybrid page finishes loading, a stylesheet is injected that blackens only
+  dark background and border colours. Text, images, video and canvas are left alone.
+- **Compose and native Kotlin/Java**: the same opaque dark palette pass as before; no broad sweep of
+  every integer constant or vector fill.
+
 ## What it does not do
 
 - **It is not a burn-in cure.** Panel aging and power use depend mostly on brightness, static
@@ -33,9 +42,10 @@ not appear as a second patch in the list.
 - **It removes the surface and border tiers.** With borders, buttons and cards turned black too,
   the only separation left is text, icons and whatever sits above `DARK_MAX`. That is the trade-off
   of the total variant.
-- **It does not cover every screen.** Colours baked into images (PNG, 9-patch), drawn by a WebView
-  page, or held in a secondary resource package are outside this patch, so a screen can stay gray.
-  Code and Compose constants are covered by the same patch's bytecode pass.
+- **It does not cover every screen.** Colours baked into images (PNG, 9-patch), canvas/video,
+  WebView gradients/background images, or held in a secondary resource package are outside this
+  patch, so a screen can stay gray. Code and Compose constants are covered by the same patch's
+  bytecode pass, and Lynx/Spark and WebView use the guarded runtime hooks above.
 - **There is one values set.** TikTok 47.7.x does not ship `values-night`, so a colour shared by
   both themes can change in the light theme too.
 - **It cannot be switched off in Tweaks.** The choice is made when the APK is patched.

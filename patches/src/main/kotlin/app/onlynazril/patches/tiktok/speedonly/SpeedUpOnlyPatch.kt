@@ -3,7 +3,7 @@ package app.onlynazril.patches.tiktok.speedonly
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.getReference
+import app.morphe.patcher.util.getReference
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.FeedCellTouchDispatchFingerprint
 import com.android.tools.smali.dexlib2.Opcode
