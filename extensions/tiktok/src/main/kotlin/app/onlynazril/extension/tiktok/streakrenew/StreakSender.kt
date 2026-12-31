@@ -563,25 +563,25 @@ object StreakSender {
         val urls = ArrayList<String>()
         if (!sticker.imageUrl.isNullOrBlank()) urls.add(sticker.imageUrl)
         setHostField(image, "urlList", urls)
-        if (sticker.width > 0) setHostField(image, "width", java.lang.Integer.valueOf(sticker.width))
+        if (sticker.width > 0) setHostField(image, "width", sticker.width)
         if (sticker.height > 0) {
-            setHostField(image, "height", java.lang.Integer.valueOf(sticker.height))
+            setHostField(image, "height", sticker.height)
         }
 
         val base = newHostInstance(baseClass) ?: return null
         val stickerId = sticker.stickerId.toLongOrNull() ?: 0L
-        setHostField(base, "id", java.lang.Long.valueOf(stickerId))
+        setHostField(base, "id", stickerId)
         setHostField(base, "image", image)
-        setHostField(base, "stickerType", java.lang.Integer.valueOf(sticker.stickerType))
+        setHostField(base, "stickerType", sticker.stickerType)
 
         val user = newHostInstance(userClass) ?: return null
-        setHostField(user, "creatorUid", java.lang.Long.valueOf(sticker.creatorUid))
+        setHostField(user, "creatorUid", sticker.creatorUid)
         setHostField(user, "creatorNickname", sticker.creatorNickname)
 
         val item = newHostInstance(itemClass) ?: return null
         setHostField(item, "stickerBase", base)
         setHostField(item, "userInfo", user)
-        setHostField(item, "setId", java.lang.Long.valueOf(sticker.setId))
+        setHostField(item, "setId", sticker.setId)
         return item
     }
 

@@ -1,6 +1,7 @@
 package app.onlynazril.extension.tiktok.ui.pages.misc.streakpicker
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.view.Gravity
@@ -13,6 +14,7 @@ import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.ui.components.ActionView
 import app.onlynazril.extension.tiktok.ui.dialogs.DialogKit
 import app.onlynazril.extension.tiktok.ui.pages.misc.STREAK_PICKER_CONTENT
+import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.support.horizontalLayout
 import app.onlynazril.extension.tiktok.ui.support.linearParams
 import app.onlynazril.extension.tiktok.ui.support.setPaddingDp
@@ -37,8 +39,7 @@ internal class StreakPickerDialog(
         StreakTargetAdapter(context, this)
     private val stickerAdapter: StreakStickerGridAdapter =
         StreakStickerGridAdapter(context, this)
-    private var dialog: android.app.Dialog? = null
-    private var shownKind = -1
+    private var dialog: Dialog? = null
 
     fun showUsers(currentlyChecked: Set<String>) {
         val host = activity ?: return
@@ -46,7 +47,6 @@ internal class StreakPickerDialog(
         val panel = buildPanel(host, StreakPickerUiState.KIND_USERS)
         val created = DialogKit.create(host)
         dialog = created
-        shownKind = StreakPickerUiState.KIND_USERS
         created.setContentView(panel)
         created.setOnDismissListener {
             dialog = null
@@ -63,7 +63,6 @@ internal class StreakPickerDialog(
         val panel = buildPanel(host, StreakPickerUiState.KIND_STICKERS)
         val created = DialogKit.create(host)
         dialog = created
-        shownKind = StreakPickerUiState.KIND_STICKERS
         created.setContentView(panel)
         created.setOnDismissListener {
             dialog = null
@@ -83,7 +82,7 @@ internal class StreakPickerDialog(
         controller.onStickerSelected(stickerId)
     }
 
-    private val renderer = object : app.onlynazril.extension.tiktok.ui.pages.support.StateSink<StreakPickerUiState> {
+    private val renderer = object : StateSink<StreakPickerUiState> {
         override fun render(state: StreakPickerUiState) {
             renderState(state)
         }
@@ -178,27 +177,25 @@ internal class StreakPickerDialog(
         actions.addView(cancel, host.linearParams(width = 0, weight = 1f))
         // Both pickers confirm with Save. The sticker grid used to dismiss on tap, which made a
         // mistap final; now a tap only moves the brighter border, Save commits and closes.
-        run {
-            val save = ActionView(
-                host,
-                "Save",
-                Tokens.BG_WHITE,
-                Tokens.TEXT_ON_LIGHT,
-                {
-                    if (kind == StreakPickerUiState.KIND_USERS) {
-                        controller.onSaveUsers()
-                    } else {
-                        controller.onSaveSticker()
-                    }
-                    dialog?.dismiss()
-                },
-                true,
-            ).apply { usePrimaryFill() }
-            actions.addView(
-                save,
-                host.linearParams(width = 0, weight = 1f, leftDp = Tokens.SPACE_2),
-            )
-        }
+        val save = ActionView(
+            host,
+            "Save",
+            Tokens.BG_WHITE,
+            Tokens.TEXT_ON_LIGHT,
+            {
+                if (kind == StreakPickerUiState.KIND_USERS) {
+                    controller.onSaveUsers()
+                } else {
+                    controller.onSaveSticker()
+                }
+                dialog?.dismiss()
+            },
+            true,
+        ).apply { usePrimaryFill() }
+        actions.addView(
+            save,
+            host.linearParams(width = 0, weight = 1f, leftDp = Tokens.SPACE_2),
+        )
         column.addView(actions)
         return column
     }

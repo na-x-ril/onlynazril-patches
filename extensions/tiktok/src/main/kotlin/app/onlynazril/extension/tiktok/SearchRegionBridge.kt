@@ -3,6 +3,8 @@ package app.onlynazril.extension.tiktok
 import android.util.Log
 import android.widget.TextView
 
+import java.lang.reflect.Field
+
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.HandleSettings
@@ -152,7 +154,7 @@ object SearchRegionBridge {
         report("'" + target + "'")
     }
 
-    private fun read(field: java.lang.reflect.Field, target: Any): Any? {
+    private fun read(field: Field, target: Any): Any? {
         return try {
             Reflect.accessible(field).get(target)
         } catch (_: Throwable) {

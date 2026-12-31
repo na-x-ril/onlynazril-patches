@@ -1,6 +1,7 @@
 package app.onlynazril.extension.tiktok.ui.pages.misc.streakpicker
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -353,7 +354,7 @@ internal class StreakStickerGridAdapter(
  * with the brighter border, matching [ChoiceDialog]'s selected treatment. Ripple is the
  * standard pressed surface in both states.
  */
-private fun rowBackground(context: Context, selected: Boolean): android.graphics.drawable.Drawable {
+private fun rowBackground(context: Context, selected: Boolean): Drawable {
     return rippleShape(
         if (selected) Tokens.CHOICE_SELECTED else Tokens.SURFACE,
         context.dp(12).toFloat(),
@@ -369,7 +370,7 @@ private fun rowBackground(context: Context, selected: Boolean): android.graphics
 private fun stickerCellBackground(
     context: Context,
     selected: Boolean,
-): android.graphics.drawable.Drawable {
+): Drawable {
     return rippleShape(
         if (selected) Tokens.CHOICE_SELECTED else Tokens.SURFACE,
         context.dp(16).toFloat(),

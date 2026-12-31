@@ -24,8 +24,7 @@ internal val STREAK_MODE_VALUES: IntArray = intArrayOf(
 )
 
 internal fun streakRenewTimeSummary(secondsOfDay: Int): String {
-    val time = app.onlynazril.extension.tiktok.settings.StreakRenewSettings
-        .formatTime(secondsOfDay)
+    val time = StreakRenewSettings.formatTime(secondsOfDay)
     return "Sends daily at $time local time. Tap to change."
 }
 

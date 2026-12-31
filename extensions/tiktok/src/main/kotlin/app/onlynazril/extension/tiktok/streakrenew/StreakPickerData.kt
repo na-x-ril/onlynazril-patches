@@ -205,7 +205,7 @@ object StreakPickerData {
                     stickers.add(
                         FavoriteSticker(
                             id,
-                            stickerLabel(id, type, url),
+                            stickerLabel(id),
                             url,
                             type,
                             it.getLong(3),
@@ -478,7 +478,7 @@ object StreakPickerData {
         }
     }
 
-    private fun stickerLabel(id: String, type: Int, url: String?): String {
+    private fun stickerLabel(id: String): String {
         // favourite_sticker carries no display name; the url's last segment stays unique on screen.
         return "Sticker $id"
     }

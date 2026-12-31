@@ -27,8 +27,6 @@ internal const val STREAK_PICKER_CONTENT = 1
 internal const val STREAK_PICKER_EMPTY = 2
 internal const val STREAK_PICKER_ERROR = 3
 
-/** At most one host fetch in flight per picker; documented bound, not a cache. */
-internal const val STREAK_PICKER_MAX_IN_FLIGHT = 1
 
 internal fun streakTargetDetail(entry: StreakTargetEntry): String {
     return if (entry.streakDays > 0) {

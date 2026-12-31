@@ -4,12 +4,12 @@ import android.content.Context
 import android.util.Log
 import android.widget.TextView
 
-import java.lang.reflect.Field
-import java.util.concurrent.ConcurrentHashMap
-
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.HandleSettings
+
+import java.lang.reflect.Field
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Puts the repost time and the reposter's region on the reposts sheet's own time view.
@@ -150,7 +150,7 @@ object RepostDateBridge {
         for (field in Reflect.allFields(type)) {
             if (field.type == userType && userField == null) {
                 userField = Reflect.accessible(field)
-            } else if ((field.type == java.lang.Long.TYPE || field.type == Long::class.javaObjectType) &&
+            } else if ((field.type == Long::class.javaPrimitiveType || field.type == Long::class.javaObjectType) &&
                 timeField == null
             ) {
                 timeField = Reflect.accessible(field)

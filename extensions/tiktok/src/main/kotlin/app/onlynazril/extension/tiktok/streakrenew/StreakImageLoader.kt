@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.content.res.Resources
 import android.os.Build
 import android.widget.ImageView
 
@@ -137,13 +139,13 @@ object StreakImageLoader {
                 drawable
             } else {
                 BitmapFactory.decodeFile(file.absolutePath)?.let { bitmap ->
-                    android.graphics.drawable.BitmapDrawable(bitmapDrawableResources(), bitmap)
+                    BitmapDrawable(bitmapDrawableResources(), bitmap)
                 }
             }
         } catch (_: Throwable) {
             try {
                 BitmapFactory.decodeFile(file.absolutePath)?.let { bitmap ->
-                    android.graphics.drawable.BitmapDrawable(bitmapDrawableResources(), bitmap)
+                    BitmapDrawable(bitmapDrawableResources(), bitmap)
                 }
             } catch (_: Throwable) {
                 null
@@ -158,15 +160,15 @@ object StreakImageLoader {
                 ImageDecoder.decodeDrawable(source)
             } else {
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-                android.graphics.drawable.BitmapDrawable(bitmapDrawableResources(), bitmap)
+                BitmapDrawable(bitmapDrawableResources(), bitmap)
             }
         } catch (_: Throwable) {
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-            android.graphics.drawable.BitmapDrawable(bitmapDrawableResources(), bitmap)
+            BitmapDrawable(bitmapDrawableResources(), bitmap)
         }
     }
 
-    private fun bitmapDrawableResources(): android.content.res.Resources {
+    private fun bitmapDrawableResources(): Resources {
         val context = HandleSettings.appContext()
             ?: throw IllegalStateException("no app context")
         return context.resources

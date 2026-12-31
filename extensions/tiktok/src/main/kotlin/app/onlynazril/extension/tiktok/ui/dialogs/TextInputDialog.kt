@@ -1,7 +1,9 @@
 package app.onlynazril.extension.tiktok.ui.dialogs
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
+import android.graphics.Color
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -50,7 +52,7 @@ object TextInputDialog {
 
     private fun panel(
         activity: Activity,
-        dialog: android.app.Dialog,
+        dialog: Dialog,
         title: String?,
         hintText: String?,
         field: EditText,
@@ -86,7 +88,7 @@ object TextInputDialog {
         val cancelButton = ActionView(
             activity,
             "Cancel",
-            android.graphics.Color.TRANSPARENT,
+            Color.TRANSPARENT,
             Tokens.TEXT_DANGER,
             dismissAction(dialog),
             true,
