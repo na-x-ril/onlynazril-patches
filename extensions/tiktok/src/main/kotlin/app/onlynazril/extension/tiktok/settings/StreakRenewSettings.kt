@@ -176,25 +176,5 @@ object StreakRenewSettings {
         return "${pad(hour)}:${pad(minute)}:${pad(second)}"
     }
 
-    /**
-     * Parses a strict `HH:MM:SS` string into seconds-inside-day, or null when malformed.
-     * Accepts one or two digits per field in the `H:M:S` sense only through the strict form so
-     * the Tweaks field and the stored value never disagree about meaning.
-     */
-    @JvmStatic
-    fun parseTime(text: String?): Int? {
-        if (text == null) return null
-        val parts = text.trim().split(":")
-        if (parts.size != 3) return null
-        val values = IntArray(3)
-        for (index in parts.indices) {
-            val part = parts[index]
-            if (part.isEmpty() || part.length > 2 || !part.all { it.isDigit() }) return null
-            values[index] = part.toInt()
-        }
-        if (values[0] !in 0..23 || values[1] !in 0..59 || values[2] !in 0..59) return null
-        return values[0] * 3600 + values[1] * 60 + values[2]
-    }
-
     private fun pad(value: Int): String = value.toString().padStart(2, '0')
 }

@@ -22,8 +22,8 @@ import app.onlynazril.extension.tiktok.ui.theme.Tokens
 /**
  * One free-text field and Save/Cancel, on the screen's own palette like [NumberDialog].
  *
- * Used for the streak time (`HH:MM:SS`) and the daily message text. The caller validates; this
- * dialog only hands back what was typed.
+ * Used for the daily streak message text. The caller validates; this dialog only hands back what
+ * was typed.
  */
 object TextInputDialog {
     /** Return false to keep the dialog open (the caller's validation rejected the text). */
@@ -38,14 +38,13 @@ object TextInputDialog {
         hintText: String?,
         fieldHint: String?,
         initial: String,
-        numeric: Boolean,
         save: OnTextListener,
     ) {
         val activity = Activities.of(context)
         if (activity == null || activity.isFinishing) return
 
         val dialog = DialogKit.create(activity)
-        val field = field(activity, fieldHint, initial, numeric)
+        val field = field(activity, fieldHint, initial)
         dialog.setContentView(panel(activity, dialog, title, hintText, field, save))
         DialogKit.show(dialog, activity)
     }
@@ -120,19 +119,11 @@ object TextInputDialog {
         context: Context,
         fieldHint: String?,
         initial: String,
-        numeric: Boolean,
     ): EditText {
-        // `HH:MM:SS` needs digits plus colons, so the number keyboard keeps the colon key
-        // reachable through the decimal variation. Plain text class for everything else.
-        val type = if (numeric) {
-            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        } else {
-            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-        }
         return TextField.create(context)
             .hint(fieldHint ?: "")
             .text(initial)
-            .inputType(type)
+            .inputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
             .widthDp(160)
             .build()
     }

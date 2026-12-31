@@ -22,6 +22,7 @@ import app.onlynazril.extension.tiktok.streakrenew.BackgroundPowerPrompt
 import app.onlynazril.extension.tiktok.streakrenew.StreakRenewBridge
 import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
 import app.onlynazril.extension.tiktok.ui.dialogs.TextInputDialog
+import app.onlynazril.extension.tiktok.ui.dialogs.TimeDialog
 import app.onlynazril.extension.tiktok.ui.pages.misc.streakpicker.StreakPickerController
 import app.onlynazril.extension.tiktok.ui.pages.misc.streakpicker.StreakPickerDialog
 import app.onlynazril.extension.tiktok.ui.pages.support.StateController
@@ -147,20 +148,16 @@ internal class MiscController(
 
     override fun onStreakRenewTimeClicked() {
         if (closing) return
-        TextInputDialog.show(
+        TimeDialog.show(
             context,
             "Daily streak time",
-            "Local time in HH:MM:SS. The send fires once a day at this time.",
-            "20:00:00",
-            StreakRenewSettings.formatTime(StreakRenewSettings.secondsOfDay(context)),
-            true,
-        ) { text ->
-            if (closing) return@show false
-            val parsed = StreakRenewSettings.parseTime(text) ?: return@show false
-            StreakRenewSettings.setSecondsOfDay(context, parsed)
+            "Swipe the hour, minute and second wheels. The send fires once a day at this local time.",
+            StreakRenewSettings.secondsOfDay(context),
+        ) { picked ->
+            if (closing) return@show
+            StreakRenewSettings.setSecondsOfDay(context, picked)
             StreakRenewBridge.scheduleCheck(context)
             publish(readState())
-            true
         }
     }
 
@@ -172,7 +169,6 @@ internal class MiscController(
             "Free text sent to your streak conversations at the picked time.",
             "Message text",
             StreakRenewSettings.messageText(context),
-            false,
         ) { text ->
             if (closing) return@show false
             StreakRenewSettings.setMessageText(context, text)
