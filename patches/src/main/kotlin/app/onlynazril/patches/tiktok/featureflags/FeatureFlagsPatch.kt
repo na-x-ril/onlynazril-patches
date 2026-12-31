@@ -116,14 +116,14 @@ private var hookLabel = 0
  * register there, so the override only replaces it and nothing has to be recomputed. A class is the
  * AB class when it carries one getter of every type; the names are never written down.
  *
- * Off by default. Without an override every getter returns the app's own answer.
+ * On by default. Without an override every getter returns the app's own answer.
  */
 @Suppress("unused")
 val tiktokFeatureFlagsPatch = bytecodePatch(
     name = "Feature flags",
     description = "Override TikTok's AB flags from the Tweaks screen and list every flag the app " +
-        "reads. Off by default; a flag without an override keeps the app's own value.",
-    default = false,
+        "reads. On by default; a flag without an override keeps the app's own value.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_TIKTOK)
 
