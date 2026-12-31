@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.9.0-dev.6",
+  "version": "1.9.0-dev.7",
   "patches": [
     {
       "name": "AMOLED theme",
@@ -19,21 +19,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -61,21 +47,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -103,21 +75,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -145,21 +103,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -187,21 +131,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -229,21 +159,65 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Daily streak alarm",
+      "description": "Registers the receiver that fires the daily streak send at the picked time even with TikTok closed, and re-arms it after a reboot. Off by default in Tweaks.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.3.2",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Daily streak auto-send",
+      "description": "Auto-sends the picked text and/or favorite sticker to your selected streak chats at the HH:MM:SS time set in Tweaks, including with TikTok closed. Shows one extra day on the local streak count after it fires. Off by default.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "Daily streak alarm"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": "Handle, region and post time next to names, feed filtering, resume playback, watermark-free downloads, profile backgrounds, an imported font, comment copying without the username, and CAPTCHA popups hidden.",
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -271,21 +245,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -313,21 +273,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -340,8 +286,8 @@
     },
     {
       "name": "Feature flags",
-      "description": "Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. Off by default; a flag without an override keeps the app's own value.",
-      "default": false,
+      "description": "Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. On by default; a flag without an override keeps the app's own value.",
+      "default": true,
       "category": null,
       "dependencies": [],
       "compatiblePackages": [
@@ -355,21 +301,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -397,21 +329,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -439,21 +357,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -481,21 +385,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -508,7 +398,7 @@
     },
     {
       "name": "Handle, time & region",
-      "description": "Shows the @handle, the region and the post time on feed videos and comments, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks.",
+      "description": "Shows the @handle, the region and the post time on feed videos, comments and the reposts sheet, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -523,21 +413,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -565,21 +441,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -607,21 +469,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -649,21 +497,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -691,21 +525,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -733,21 +553,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -775,21 +581,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -817,21 +609,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -859,21 +637,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -901,21 +665,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -943,21 +693,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -985,21 +721,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1027,21 +749,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1069,21 +777,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "48.2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "48.3.3",
+              "version": "48.4.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -1,3 +1,33 @@
+## [1.9.0-dev.7](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **TikTok:** auto-enable streak after battery grant ([d4caed1](https://github.com/na-x-ril/onlynazril-patches/commit/d4caed130135b72f02539389fb46e3babe02dcb3))
+* **TikTok:** clean streak snapshots and anchor checks ([e382722](https://github.com/na-x-ril/onlynazril-patches/commit/e3827220467fbd7b1ad036b20d31f5db78cd13be))
+* **TikTok:** disable streak settings while auto-send is off ([f4efd65](https://github.com/na-x-ril/onlynazril-patches/commit/f4efd65a72ca350b009a33786ef5263398529bb8))
+* **TikTok:** harden streak delivery and diagnostics ([60b3bdb](https://github.com/na-x-ril/onlynazril-patches/commit/60b3bdbb0e1a483c96c9ad751d6b11433d5901e6))
+* **TikTok:** polish streak picker layout ([327b099](https://github.com/na-x-ril/onlynazril-patches/commit/327b099bedb855ce32fa75048ba7666df00ee5af))
+* **TikTok:** require battery opt-in for streak auto-send ([1cde7b8](https://github.com/na-x-ril/onlynazril-patches/commit/1cde7b8b5501530ac6a0e4481eff54d793324e96))
+* **TikTok:** resolve IM send path structurally for 48.4.2 ([6bc698a](https://github.com/na-x-ril/onlynazril-patches/commit/6bc698aeaee1967116b29d51de988da9ea1be686))
+* **TikTok:** stop replies hold opening Tweaks ([3e36467](https://github.com/na-x-ril/onlynazril-patches/commit/3e364679ad4a5f4a8eadc4c383aade4d99e46117))
+* **TikTok:** stop streak settings from triggering catch-up sends ([92f9e82](https://github.com/na-x-ril/onlynazril-patches/commit/92f9e82cefbc2488a7275d2d434ffa8b6872903d))
+* **TikTok:** support streak groups and video stickers ([b823fe3](https://github.com/na-x-ril/onlynazril-patches/commit/b823fe3f237a83a5e7a243596962fe55ea999235))
+* **TikTok:** sync toggle view with rejected state ([ef156f8](https://github.com/na-x-ril/onlynazril-patches/commit/ef156f865abb6297860b1b20838324b9b7389393))
+* **TikTok:** use default avatar and label for streak groups ([3527d70](https://github.com/na-x-ril/onlynazril-patches/commit/3527d70b53b671b381119fafa5e9b2793b221731))
+
+### ✨ New Features
+
+* **TikTok:** add daily streak auto-send ([a319cde](https://github.com/na-x-ril/onlynazril-patches/commit/a319cdefe46aee825c04d38f6344f24bd6f425f5))
+* **TikTok:** add support for `48.4.2` and drop `48.3.x` ([323d73a](https://github.com/na-x-ril/onlynazril-patches/commit/323d73abd7b29b6327dcd9fa1cc6b5ecb4f699f5))
+* **TikTok:** add vertical streak time wheels ([1334469](https://github.com/na-x-ril/onlynazril-patches/commit/13344696e8989979cd12df4c94c8253dff6441a6))
+* **TikTok:** configure streak retries and back up streak settings ([79768e7](https://github.com/na-x-ril/onlynazril-patches/commit/79768e7833ccb8c30986184bdc680b6da52b46b7))
+* **TikTok:** enable feature flags patch by default ([759c3ea](https://github.com/na-x-ril/onlynazril-patches/commit/759c3ea72b5820e961e9230bdf197f277f1e3e9b))
+* **TikTok:** stamp [@handle](https://github.com/handle) on search user rows ([e2d01ff](https://github.com/na-x-ril/onlynazril-patches/commit/e2d01ff89ec9f2023d85f9636fd657c0b97b51ea))
+* **TikTok:** stamp handle, region and copy-on-hold in the reposts sheet ([977443f](https://github.com/na-x-ril/onlynazril-patches/commit/977443f9fa8cf89023709c35f45e453fdeedd1d1))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
 ## [1.9.0-dev.6](https://github.com/na-x-ril/onlynazril-patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-29)
 
 ### 🐛 Bug Fixes

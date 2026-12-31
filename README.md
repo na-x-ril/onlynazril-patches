@@ -29,15 +29,15 @@ off. More apps are planned.
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.0-dev.6](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.9.0-dev.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
+> **[v1.9.0-dev.7](https://github.com/na-x-ril/onlynazril-patches/releases/tag/v1.9.0-dev.7)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
 <details open>
-<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;26 patches</summary>
+<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;28 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 48.2.4 | 48.3.2 | 48.3.3 |
-| :---: | :---: | :---: |
+| 48.4.2 |
+| :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description |
 |----------|----------------|
@@ -47,13 +47,15 @@ off. More apps are planned.
 | [App refresh rate](#app-refresh-rate) | Sets the app's preferred display refresh rate. In Tweaks: Default (system), 60 fps, 90 fps or 120 fps. On by default; Default leaves the rate to Android. |
 | [Copy comments without username](#copy-comments-without-username) | Leaves the username out of a copied comment: the clipboard gets the comment's own text. On by default; the switch is in Tweaks. |
 | [Custom font](#custom-font) | Answers every resolver TikTok gets one of its own faces from - the native factory, the Compose loader, the asset loader Lynx reads and the WebView interceptor hybrid pages are fed through - so an imported font file replaces TikTok's own text on every surface. The switch and the picker are in Tweaks; off by default, and inert until a font is imported. |
+| [Daily streak alarm](#daily-streak-alarm) | Registers the receiver that fires the daily streak send at the picked time even with TikTok closed, and re-arms it after a reboot. Off by default in Tweaks. |
+| [Daily streak auto-send](#daily-streak-auto-send) | Auto-sends the picked text and/or favorite sticker to your selected streak chats at the HH:MM:SS time set in Tweaks, including with TikTok closed. Shows one extra day on the local streak count after it fires. Off by default. |
 | [Debuggable app](#debuggable-app) | Marks TikTok debuggable so ADB run-as can read its private files for on-device debugging. Off by default; do not ship a daily-driver build with this on. |
 | [Download](#download) | Opens the app's own download for every share sheet and saves the file without the watermark, taking the highest quality variant. Each part has a switch in Tweaks; the feature is off by default. |
-| [Feature flags](#feature-flags) | Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. Off by default; a flag without an override keeps the app's own value. |
+| [Feature flags](#feature-flags) | Override TikTok's AB flags from the Tweaks screen and list every flag the app reads. On by default; a flag without an override keeps the app's own value. |
 | [Feed filter](#feed-filter) | Removes ads, promotional-music posts, survey cards, LIVE items, drama videos, TikTok Shop posts, and videos outside a view- or like-count range from the feed. Each part has a switch in Tweaks; ads and TikTok Shop posts are on by default, survey, LIVE and drama are off. |
 | [Fix login](#fix-login) | Makes signing in with Google and Facebook work in the patched app. |
 | [Guard TTM feature writes](#guard-ttm-feature-writes) | Stops TikTok force-closing when its TTM feature pipeline sends a null string to the native feature container. On by default. |
-| [Handle, time & region](#handle-time-region) | Shows the @handle, the region and the post time on feed videos and comments, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks. |
+| [Handle, time & region](#handle-time-region) | Shows the @handle, the region and the post time on feed videos, comments and the reposts sheet, including comment polls and a video shared into a chat. Each surface and each part has a switch in Tweaks. |
 | [Hide CAPTCHA popups](#hide-captcha-popups) | Skips the risk-control puzzle TikTok shows while browsing, and lets the app carry on. Account verification (login, SMS or two-factor) is never hidden. On by default; the switch is in Tweaks. |
 | [Hide feed search suggestion](#hide-feed-search-suggestion) | Adds a switch to hide the search suggestion bar TikTok adds under a video in the feed. On by default; turn it off to show it again. |
 | [Keep screen on](#keep-screen-on) | Keeps the display awake while TikTok is open, so a video does not dim the screen. Off returns the system screen timeout. On by default; the switch is in Tweaks. |
