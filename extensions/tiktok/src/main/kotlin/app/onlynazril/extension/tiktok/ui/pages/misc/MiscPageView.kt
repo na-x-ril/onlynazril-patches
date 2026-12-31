@@ -9,6 +9,7 @@ import app.onlynazril.extension.tiktok.ui.components.ChoiceAction
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.SectionHeader
 import app.onlynazril.extension.tiktok.ui.components.SettingRow
+import app.onlynazril.extension.tiktok.ui.pages.support.RowEnabledSlot
 import app.onlynazril.extension.tiktok.ui.pages.support.StateSink
 import app.onlynazril.extension.tiktok.ui.pages.support.ToggleSlot
 import app.onlynazril.extension.tiktok.ui.support.onClick
@@ -36,6 +37,7 @@ internal class MiscPageView(
     private var streakTargetsRow: RowView? = null
     private var streakStickerRow: RowView? = null
     private var streakResetRow: RowView? = null
+    private val streakSettingRows = ArrayList<RowEnabledSlot>()
 
     fun build(listener: MiscEvents, initialState: MiscUiState) {
         if (events != null) return
@@ -244,6 +246,7 @@ internal class MiscPageView(
         )
         timeRow.onClick { events?.onStreakRenewTimeClicked() }
         streakRenewTimeRow = timeRow
+        streakSettingRows.add(RowEnabledSlot(timeRow))
         content.addView(timeRow)
         content.addView(SettingRow.divider(context))
         val textRow = RowView(
@@ -254,6 +257,7 @@ internal class MiscPageView(
         )
         textRow.onClick { events?.onStreakRenewTextClicked() }
         streakRenewTextRow = textRow
+        streakSettingRows.add(RowEnabledSlot(textRow))
         content.addView(textRow)
         content.addView(SettingRow.divider(context))
         val targetsRow = RowView(
@@ -264,6 +268,7 @@ internal class MiscPageView(
         )
         targetsRow.onClick { events?.onStreakTargetsClicked() }
         streakTargetsRow = targetsRow
+        streakSettingRows.add(RowEnabledSlot(targetsRow))
         content.addView(targetsRow)
         content.addView(SettingRow.divider(context))
         val stickerRow = RowView(
@@ -274,6 +279,7 @@ internal class MiscPageView(
         )
         stickerRow.onClick { events?.onStreakStickerClicked() }
         streakStickerRow = stickerRow
+        streakSettingRows.add(RowEnabledSlot(stickerRow))
         content.addView(stickerRow)
         content.addView(
             RowView(
@@ -290,7 +296,9 @@ internal class MiscPageView(
                         events?.onStreakRenewModeChanged(index)
                     },
                 ),
-            ),
+            ).also { row ->
+                streakSettingRows.add(RowEnabledSlot(row))
+            },
         )
         content.addView(SettingRow.divider(context))
         content.addView(
@@ -310,7 +318,9 @@ internal class MiscPageView(
                         events?.onStreakRenewRetryChanged(index)
                     },
                 ),
-            ),
+            ).also { row ->
+                streakSettingRows.add(RowEnabledSlot(row))
+            },
         )
         content.addView(SettingRow.divider(context))
         val resetRow = RowView(
@@ -329,6 +339,7 @@ internal class MiscPageView(
             ),
         )
         streakResetRow = resetRow
+        streakSettingRows.add(RowEnabledSlot(resetRow))
         content.addView(resetRow)
     }
 
@@ -414,6 +425,11 @@ internal class MiscPageView(
         if (keepRate != null) keepRate.bind(state.keepRefreshRate)
         val streak = streakRenew
         if (streak != null) streak.bind(state.streakRenewEnabled)
+        var streakRowIndex = 0
+        while (streakRowIndex < streakSettingRows.size) {
+            streakSettingRows.get(streakRowIndex).bind(state.streakRenewEnabled)
+            streakRowIndex++
+        }
         val timeRow = streakRenewTimeRow
         if (timeRow != null) {
             timeRow.bind(

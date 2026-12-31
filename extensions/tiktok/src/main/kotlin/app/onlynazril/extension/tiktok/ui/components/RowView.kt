@@ -108,6 +108,7 @@ class RowView(
      * its views is, so a group's children are disabled with it.
      */
     fun setRowEnabled(enabled: Boolean) {
+        isEnabled = enabled
         titleView.setTextColor(if (enabled) Tokens.TEXT_PRIMARY else Tokens.TEXT_DISABLED)
         summaryView.setTextColor(
             if (enabled) Tokens.TEXT_SECONDARY else Tokens.TEXT_DISABLED,
