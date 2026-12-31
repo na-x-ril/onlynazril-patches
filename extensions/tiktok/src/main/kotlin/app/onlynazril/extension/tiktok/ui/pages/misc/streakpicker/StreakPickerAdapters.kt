@@ -1,10 +1,13 @@
 package app.onlynazril.extension.tiktok.ui.pages.misc.streakpicker
 
 import android.content.Context
+import android.graphics.Outline
 import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -39,8 +42,10 @@ internal fun interface StreakStickerListener {
 private const val ROW_TARGET = 0
 private const val ROW_NOTE = 1
 
-private const val AVATAR_SIZE_DP = 40
-private const val STICKER_CELL_DP = 72
+private const val AVATAR_SIZE_DP = 44
+private const val STICKER_CELL_FALLBACK_DP = 96
+private const val STICKER_CELL_RADIUS_DP = 12
+private const val STICKER_IMAGE_RADIUS_DP = 8
 
 /**
  * Recycled conversation rows for the streak picker.
@@ -53,6 +58,11 @@ internal class StreakTargetAdapter(
     private val context: Context,
     private val listener: StreakTargetListener,
 ) : BaseAdapter() {
+    private val avatarOutline = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setOval(0, 0, view.width, view.height)
+        }
+    }
     private var phase = -1
     private var items: List<StreakTargetEntry> = emptyList()
     private var checkedIds: Set<String> = emptySet()
@@ -123,13 +133,15 @@ internal class StreakTargetAdapter(
             holder = convertView.tag as TargetHolder
         } else {
             row = context.horizontalLayout(Gravity.CENTER_VERTICAL)
-            row.setPaddingDp(Tokens.SPACE_4, Tokens.SPACE_3)
+            row.setPaddingDp(Tokens.SPACE_3, Tokens.SPACE_2)
             row.setBackground(rowBackground(context, false))
             row.isClickable = true
             row.isFocusable = true
 
             val avatar = ImageView(context)
             avatar.scaleType = ImageView.ScaleType.CENTER_CROP
+            avatar.outlineProvider = avatarOutline
+            avatar.clipToOutline = true
             row.addView(
                 avatar,
                 LinearLayout.LayoutParams(
@@ -216,7 +228,30 @@ internal class StreakTargetAdapter(
 internal class StreakStickerGridAdapter(
     private val context: Context,
     private val listener: StreakStickerListener,
+    private val columns: Int,
 ) : BaseAdapter() {
+    private val cellOutline = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setRoundRect(
+                0,
+                0,
+                view.width,
+                view.height,
+                context.dp(STICKER_CELL_RADIUS_DP).toFloat(),
+            )
+        }
+    }
+    private val imageOutline = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setRoundRect(
+                0,
+                0,
+                view.width,
+                view.height,
+                context.dp(STICKER_IMAGE_RADIUS_DP).toFloat(),
+            )
+        }
+    }
     private var phase = -1
     private var items: List<StreakStickerEntry> = emptyList()
     private var selectedId: String? = null
@@ -288,17 +323,20 @@ internal class StreakStickerGridAdapter(
             cell = context.verticalLayout()
             cell.setPaddingDp(0, 0, 0, 0)
             cell.setBackground(stickerCellBackground(context, false))
+            cell.outlineProvider = cellOutline
+            cell.clipToOutline = true
             cell.isClickable = true
             cell.isFocusable = true
 
             val image = ImageView(context)
-            // FIT_CENTER keeps the whole sticker visible; the cell is sized to the column
-            // width by the GridView, so the image spans it without cropping or floating.
+            // FIT_CENTER keeps the whole sticker visible; the square cell gives the image the
+            // same width and height inside its inset, so no crop or letterbox strip appears.
             image.scaleType = ImageView.ScaleType.FIT_CENTER
+            image.outlineProvider = imageOutline
             image.clipToOutline = true
             val imageParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                context.dp(STICKER_CELL_DP),
+                ViewGroup.LayoutParams.MATCH_PARENT,
             )
             imageParams.setMargins(
                 context.dp(Tokens.SPACE_1),
@@ -311,8 +349,32 @@ internal class StreakStickerGridAdapter(
             holder = StickerHolder(cell, image, listener)
             cell.tag = holder
         }
+        resizeCell(cell, stickerCellSize(parent))
         holder.bind(entry, selectedId == entry.stickerId)
         return cell
+    }
+
+    /** Matches the cell height to the GridView column width so each sticker tile is square. */
+    private fun stickerCellSize(parent: ViewGroup?): Int {
+        val width = parent?.width ?: 0
+        if (width <= 0) return context.dp(STICKER_CELL_FALLBACK_DP)
+        val spacing = context.dp(Tokens.SPACE_2)
+        val size = (width - spacing * (columns - 1)) / columns
+        return if (size > 0) size else context.dp(STICKER_CELL_FALLBACK_DP)
+    }
+
+    private fun resizeCell(cell: View, size: Int) {
+        val params = cell.layoutParams
+        if (params == null) {
+            cell.layoutParams = AbsListView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                size,
+            )
+            return
+        }
+        if (params.height == size) return
+        params.height = size
+        cell.layoutParams = params
     }
 
     private class StickerHolder(
@@ -373,9 +435,9 @@ private fun stickerCellBackground(
 ): Drawable {
     return rippleShape(
         if (selected) Tokens.CHOICE_SELECTED else Tokens.SURFACE,
-        context.dp(16).toFloat(),
+        context.dp(STICKER_CELL_RADIUS_DP).toFloat(),
         Tokens.SURFACE_PRESSED,
         context.dp(if (selected) 2 else 1),
-        if (selected) Tokens.CHOICE_SELECTED_BORDER else Tokens.HAIRLINE,
+        if (selected) Tokens.BG_WHITE else Tokens.HAIRLINE,
     )
 }

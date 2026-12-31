@@ -38,7 +38,7 @@ internal class StreakPickerDialog(
     private val targetAdapter: StreakTargetAdapter =
         StreakTargetAdapter(context, this)
     private val stickerAdapter: StreakStickerGridAdapter =
-        StreakStickerGridAdapter(context, this)
+        StreakStickerGridAdapter(context, this, GRID_COLUMNS)
     private var dialog: Dialog? = null
 
     fun showUsers(currentlyChecked: Set<String>) {
