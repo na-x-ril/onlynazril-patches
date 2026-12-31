@@ -503,6 +503,7 @@ object SettingsBackup {
                 val requested = root.optBoolean("streak_renew_enabled")
                 val ignoring = BackgroundPowerPrompt.isIgnoringRestrictions(context)
                 StreakRenewSettings.setEnabled(context, requested && ignoring)
+                StreakRenewSettings.setEnablePending(context, requested && !ignoring)
                 restoredStreak = true
                 askBattery = requested && !ignoring
             }

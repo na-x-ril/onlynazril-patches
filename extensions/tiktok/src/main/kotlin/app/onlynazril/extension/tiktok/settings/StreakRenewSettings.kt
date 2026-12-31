@@ -24,6 +24,7 @@ object StreakRenewSettings {
     const val KEY_STICKER_LABEL = "streak_renew_sticker_label"
     const val KEY_RETRY_ATTEMPTS = "streak_renew_retry_attempts"
     const val KEY_CATCHUP_BLOCKED_DAY = "streak_renew_catchup_blocked_day"
+    const val KEY_ENABLE_PENDING = "streak_renew_enable_pending"
 
     /** 20:00:00, late enough that the day's real streak message has usually landed already. */
     const val DEFAULT_SECONDS_OF_DAY = 20 * 60 * 60
@@ -137,6 +138,16 @@ object StreakRenewSettings {
             KEY_RETRY_ATTEMPTS,
             value.coerceIn(MIN_RETRY_ATTEMPTS, MAX_RETRY_ATTEMPTS),
         )
+    }
+
+    /** True while a toggle-on request waits for the battery-optimization grant. */
+    @JvmStatic
+    fun isEnablePending(ctx: Context?): Boolean =
+        SettingsStore.boolean(ctx, KEY_ENABLE_PENDING, false)
+
+    @JvmStatic
+    fun setEnablePending(ctx: Context?, value: Boolean) {
+        SettingsStore.putBoolean(ctx, KEY_ENABLE_PENDING, value)
     }
 
     /** Epoch day whose resume catch-up is suppressed after a settings change, or -1. */

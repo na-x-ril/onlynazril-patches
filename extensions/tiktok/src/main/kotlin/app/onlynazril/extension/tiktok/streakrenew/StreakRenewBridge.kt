@@ -7,6 +7,7 @@ import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.HandleSettings
 import app.onlynazril.extension.tiktok.settings.StreakRenewSettings
+import app.onlynazril.extension.tiktok.settings.TikTokActivityHook
 
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
@@ -65,6 +66,14 @@ object StreakRenewBridge {
         if (activity == null) return
         val app = activity.applicationContext
         try {
+            if (StreakRenewSettings.isEnablePending(app) &&
+                BackgroundPowerPrompt.isIgnoringRestrictions(app)
+            ) {
+                StreakRenewSettings.setEnabled(app, true)
+                StreakRenewSettings.setEnablePending(app, false)
+                scheduleCheck(app)
+                TikTokActivityHook.refreshScreen()
+            }
             if (!StreakRenewSettings.isEnabled(app)) return
         } catch (failure: Throwable) {
             Debug.warn("streak renew: resume settings check failed", failure)
