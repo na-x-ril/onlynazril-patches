@@ -43,6 +43,7 @@ internal interface MiscEvents {
     fun onStreakRenewTimeClicked()
     fun onStreakRenewTextClicked()
     fun onStreakRenewModeChanged(index: Int)
+    fun onStreakRenewRetryChanged(index: Int)
     fun onStreakTargetsClicked()
     fun onStreakStickerClicked()
     fun onStreakResetFiredClicked()
@@ -185,6 +186,13 @@ internal class MiscController(
         publish(readState())
     }
 
+    override fun onStreakRenewRetryChanged(index: Int) {
+        if (closing) return
+        if (index < 0 || index >= STREAK_RETRY_VALUES.size) return
+        StreakRenewSettings.setRetryAttempts(context, STREAK_RETRY_VALUES[index])
+        publish(readState())
+    }
+
     override fun onStreakTargetsClicked() {
         if (closing) return
         showStreakUsersPicker()
@@ -290,6 +298,7 @@ internal class MiscController(
             StreakRenewSettings.secondsOfDay(context),
             StreakRenewSettings.messageText(context),
             streakModeIndex(StreakRenewSettings.sendMode(context)),
+            StreakRenewSettings.retryAttempts(context),
             StreakRenewSettings.conversations(context).size,
             StreakRenewSettings.stickerLabel(context),
             StreakRenewSettings.lastFiredDay(context),

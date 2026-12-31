@@ -366,6 +366,18 @@ object SettingsBackup {
         root.put("search_animation_enabled", FeedSearchSettings.isSearchAnimationEnabled(context))
         root.put("tweaks_hold_tab", HoldTweaksSettings.target(context))
 
+        root.put("streak_renew_enabled", StreakRenewSettings.isEnabled(context))
+        root.put("streak_renew_seconds_of_day", StreakRenewSettings.secondsOfDay(context))
+        root.put("streak_renew_message_text", StreakRenewSettings.messageText(context))
+        root.put(
+            "streak_renew_conversations",
+            StreakRenewSettings.conversations(context).joinToString("\n"),
+        )
+        root.put("streak_renew_send_mode", StreakRenewSettings.sendMode(context))
+        root.put("streak_renew_sticker_id", StreakRenewSettings.stickerId(context))
+        root.put("streak_renew_sticker_label", StreakRenewSettings.stickerLabel(context))
+        root.put("streak_renew_retry_attempts", StreakRenewSettings.retryAttempts(context))
+
         val flags = JSONObject()
         for ((key, value) in flagOverrides()) flags.put(key, value)
         root.put("flag_overrides", flags)
@@ -468,6 +480,53 @@ object SettingsBackup {
             }
             if (root.has("tweaks_hold_tab")) {
                 HoldTweaksSettings.setTarget(context, root.optInt("tweaks_hold_tab"))
+            }
+
+            if (root.has("streak_renew_enabled")) {
+                StreakRenewSettings.setEnabled(
+                    context,
+                    root.optBoolean("streak_renew_enabled"),
+                )
+            }
+            if (root.has("streak_renew_seconds_of_day")) {
+                StreakRenewSettings.setSecondsOfDay(
+                    context,
+                    root.optInt(
+                        "streak_renew_seconds_of_day",
+                        StreakRenewSettings.DEFAULT_SECONDS_OF_DAY,
+                    ),
+                )
+            }
+            if (root.has("streak_renew_message_text")) {
+                StreakRenewSettings.setMessageText(
+                    context,
+                    root.optString("streak_renew_message_text", ""),
+                )
+            }
+            if (root.has("streak_renew_conversations")) {
+                val stored = root.optString("streak_renew_conversations", "")
+                val ids = stored.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+                StreakRenewSettings.setConversations(context, ids)
+            }
+            if (root.has("streak_renew_send_mode")) {
+                StreakRenewSettings.setSendMode(
+                    context,
+                    root.optInt("streak_renew_send_mode", StreakRenewSettings.MODE_TEXT),
+                )
+            }
+            if (root.has("streak_renew_sticker_id")) {
+                val stickerId = root.optString("streak_renew_sticker_id", "")
+                val stickerLabel = root.optString("streak_renew_sticker_label", stickerId)
+                StreakRenewSettings.setSticker(context, stickerId, stickerLabel)
+            }
+            if (root.has("streak_renew_retry_attempts")) {
+                StreakRenewSettings.setRetryAttempts(
+                    context,
+                    root.optInt(
+                        "streak_renew_retry_attempts",
+                        StreakRenewSettings.DEFAULT_RETRY_ATTEMPTS,
+                    ),
+                )
             }
             if (root.has("flag_overrides")) {
                 val flags = root.optJSONObject("flag_overrides")

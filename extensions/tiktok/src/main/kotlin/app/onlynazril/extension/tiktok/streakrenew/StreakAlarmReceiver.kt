@@ -38,11 +38,12 @@ class StreakAlarmReceiver : BroadcastReceiver() {
         // The next day's alarm is armed before the send can fail or the process can die.
         StreakScheduler.schedule(app)
         val pending = goAsync()
-        val wakeLock = acquireWakeLock(app)
+        val maxAttempts = StreakRenewSettings.retryAttempts(app)
+        val wakeLock = acquireWakeLock(app, maxAttempts)
         try {
             Thread({
                 try {
-                    deliver(app)
+                    deliver(app, maxAttempts)
                 } catch (failure: Throwable) {
                     Debug.warn("streak renew: alarm send failed", failure)
                 } finally {
@@ -57,10 +58,10 @@ class StreakAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun deliver(app: Context) {
+    private fun deliver(app: Context, maxAttempts: Int) {
         val zone = ZoneId.systemDefault()
         var attempt = 0
-        while (attempt < MAX_ATTEMPTS) {
+        while (attempt < maxAttempts) {
             if (!StreakRenewSettings.isEnabled(app)) return
             val now = System.currentTimeMillis()
             val today = StreakRenewSettings.epochDay(now, zone)
@@ -71,7 +72,7 @@ class StreakAlarmReceiver : BroadcastReceiver() {
             val sent = StreakRenewBridge.sendToday(app)
             if (sent > 0) return
             attempt++
-            if (attempt < MAX_ATTEMPTS) {
+            if (attempt < maxAttempts) {
                 try {
                     Thread.sleep(RETRY_DELAY_MS)
                 } catch (_: InterruptedException) {
@@ -82,14 +83,15 @@ class StreakAlarmReceiver : BroadcastReceiver() {
         Debug.warn("streak renew: alarm delivered nothing (attempts=$attempt)")
     }
 
-    private fun acquireWakeLock(app: Context): PowerManager.WakeLock? {
+    private fun acquireWakeLock(app: Context, maxAttempts: Int): PowerManager.WakeLock? {
         return try {
             val power = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
             val lock = power?.newWakeLock(
                 PowerManager.PARTIAL_WAKE_LOCK,
                 "streakrenew:daily",
             )
-            lock?.acquire(WAKE_LOCK_TIMEOUT_MS)
+            val timeout = WAKE_LOCK_TIMEOUT_MS + maxAttempts * RETRY_DELAY_MS
+            lock?.acquire(timeout)
             lock
         } catch (failure: Throwable) {
             Debug.warn("streak renew: wake lock unavailable", failure)
@@ -106,7 +108,6 @@ class StreakAlarmReceiver : BroadcastReceiver() {
 
     private companion object {
         const val RETRY_DELAY_MS = 5_000L
-        const val MAX_ATTEMPTS = 6
         const val WAKE_LOCK_TIMEOUT_MS = 60_000L
     }
 }

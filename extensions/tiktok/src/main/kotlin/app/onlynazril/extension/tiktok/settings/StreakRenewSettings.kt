@@ -22,9 +22,15 @@ object StreakRenewSettings {
     const val KEY_USE_STICKER = "streak_renew_use_sticker"
     const val KEY_STICKER_ID = "streak_renew_sticker_id"
     const val KEY_STICKER_LABEL = "streak_renew_sticker_label"
+    const val KEY_RETRY_ATTEMPTS = "streak_renew_retry_attempts"
 
     /** 20:00:00, late enough that the day's real streak message has usually landed already. */
     const val DEFAULT_SECONDS_OF_DAY = 20 * 60 * 60
+
+    /** Total alarm tries per day, including the first try. */
+    const val DEFAULT_RETRY_ATTEMPTS = 6
+    const val MIN_RETRY_ATTEMPTS = 1
+    const val MAX_RETRY_ATTEMPTS = 10
 
     const val SECONDS_PER_DAY = 24 * 60 * 60
 
@@ -114,6 +120,22 @@ object StreakRenewSettings {
         val label = SettingsStore.string(ctx, KEY_STICKER_LABEL, "") ?: ""
         if (label.isNotBlank()) return label
         return stickerId(ctx)
+    }
+
+    /** Total alarm tries per day, including the first try. */
+    @JvmStatic
+    fun retryAttempts(ctx: Context?): Int {
+        val stored = SettingsStore.int(ctx, KEY_RETRY_ATTEMPTS, DEFAULT_RETRY_ATTEMPTS)
+        return stored.coerceIn(MIN_RETRY_ATTEMPTS, MAX_RETRY_ATTEMPTS)
+    }
+
+    @JvmStatic
+    fun setRetryAttempts(ctx: Context?, value: Int) {
+        SettingsStore.putInt(
+            ctx,
+            KEY_RETRY_ATTEMPTS,
+            value.coerceIn(MIN_RETRY_ATTEMPTS, MAX_RETRY_ATTEMPTS),
+        )
     }
 
     /** Epoch day of the last fired send, or -1 when it has never fired. */

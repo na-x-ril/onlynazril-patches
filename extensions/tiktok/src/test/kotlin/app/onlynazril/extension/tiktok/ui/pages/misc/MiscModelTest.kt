@@ -21,4 +21,17 @@ class MiscModelTest {
     fun rateIndexFallsBackToDefault() {
         assertEquals(0, miscRateIndex(-1))
     }
+
+    @Test
+    fun streakRetrySummaryNamesAttemptsAndRetries() {
+        assertEquals(
+            "Up to 6 attempts total, 5 retries, 5 seconds apart. Tap to change.",
+            streakRetrySummary(6),
+        )
+    }
+
+    @Test
+    fun streakRetryIndexFallsBackToDefaultAttempts() {
+        assertEquals(2, streakRetryIndex(7))
+    }
 }

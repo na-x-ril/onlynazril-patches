@@ -23,6 +23,14 @@ internal val STREAK_MODE_VALUES: IntArray = intArrayOf(
     StreakRenewSettings.MODE_BOTH,
 )
 
+internal val STREAK_RETRY_LABELS: Array<String> =
+    arrayOf("1 attempt", "3 attempts", "6 attempts", "10 attempts")
+
+internal val STREAK_RETRY_DETAILS: Array<String> =
+    arrayOf("No retries.", "2 retries.", "5 retries.", "9 retries.")
+
+internal val STREAK_RETRY_VALUES: IntArray = intArrayOf(1, 3, 6, 10)
+
 internal fun streakRenewTimeSummary(secondsOfDay: Int): String {
     val time = StreakRenewSettings.formatTime(secondsOfDay)
     return "Sends daily at $time local time. Tap to change."
@@ -51,6 +59,21 @@ internal fun streakFiredSummary(lastFiredDay: Long, todayEpochDay: Long): String
         return "Already sent today. Tap to reset so it can send again."
     }
     return "Last sent earlier. Tap to reset the sent mark."
+}
+
+internal fun streakRetrySummary(attempts: Int): String {
+    val retries = attempts.coerceAtLeast(1) - 1
+    val retryText = if (retries == 1) "1 retry" else "$retries retries"
+    return "Up to $attempts attempts total, $retryText, 5 seconds apart. Tap to change."
+}
+
+internal fun streakRetryIndex(attempts: Int): Int {
+    var index = 0
+    while (index < STREAK_RETRY_VALUES.size) {
+        if (STREAK_RETRY_VALUES[index] == attempts) return index
+        index++
+    }
+    return 2
 }
 
 internal fun streakModeIndex(mode: Int): Int {

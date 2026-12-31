@@ -293,6 +293,26 @@ internal class MiscPageView(
             ),
         )
         content.addView(SettingRow.divider(context))
+        content.addView(
+            RowView(
+                context,
+                "Retry attempts",
+                streakRetrySummary(initial.streakRenewRetryAttempts),
+                ChoiceAction.create(
+                    context,
+                    "Retry attempts",
+                    "How many times the daily alarm tries when a send is not confirmed. " +
+                        "The first try is included.",
+                    STREAK_RETRY_LABELS,
+                    STREAK_RETRY_DETAILS,
+                    streakRetryIndex(initial.streakRenewRetryAttempts),
+                    { index ->
+                        events?.onStreakRenewRetryChanged(index)
+                    },
+                ),
+            ),
+        )
+        content.addView(SettingRow.divider(context))
         val resetRow = RowView(
             context,
             "Reset sent mark",
