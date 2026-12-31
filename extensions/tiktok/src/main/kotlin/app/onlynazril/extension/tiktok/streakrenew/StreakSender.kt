@@ -6,12 +6,15 @@ import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.internal.Reflect
 import app.onlynazril.extension.tiktok.settings.StreakRenewSettings
 
+import java.lang.reflect.Constructor
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -156,6 +159,21 @@ object StreakSender {
     private const val THIRD_PARTY_GIPHY = 7
     private const val THIRD_PARTY_TENOR = 8
 
+    private const val IM_CORE_PROXY_SERVICE =
+        "com.bytedance.ies.im.core.api.proxy.IIMCoreProxyService"
+    private const val SCOPE_FIELD = "TIKTOK_SOCIAL_IM"
+    private const val STATE_CONVERSATION_FIELD = "LJFF"
+    private const val STATE_CONTENT_LIST_FIELD = "LJI"
+    private const val STATE_TEMPLATE_LIST_FIELD = "LJII"
+    private const val STATE_SCENE_FIELD = "LJIIL"
+
+    private const val STICKER_API = "com.ss.android.ugc.aweme.im.sticker.api.IMStickerApi"
+    private const val STICKER_ITEM = "com.ss.android.ugc.aweme.im.common.model.StickerItem"
+    private const val STICKER_TEMPLATE =
+        "com.ss.android.ugc.aweme.im.message.template.card.StickerTemplate"
+    private const val PLUGGABLE_EXTENSIONS =
+        "com.ss.android.ugc.aweme.framework.services.PluggableExtentionKt"
+
     /**
      * Runs the host builder setup for one already-built content object, then submits it
      * through the direct core send.
@@ -167,35 +185,18 @@ object StreakSender {
      * event. Calling `LJIIIZ(event)` on the state sends directly through `LX/0Cfz.LJII`.
      */
     private fun sendViaBuilder(convId: String, content: Any): Boolean {
-        val prepared = prepareBuilder(convId) ?: return false
-        val builder = prepared.first
-        val state = prepared.second
-        // The content object itself is the `LX/0EKn` entry. Its class is the message type
-        // (`LX/0Dyx.LJIJ` reads it back at execute time), so a bare marker instance here
-        // produces a typeless `{}` payload that execution skips without any error.
-        if (!invokeOne(content, builder, "LJIIIIZZ")) return false
+        val state = newMessageState(convId) ?: return false
+        if (!addStateItem(state, STATE_CONTENT_LIST_FIELD, content)) return false
         return submitDirect(state, content.javaClass.simpleName)
     }
 
-    /** Same builder setup, with a `StickerTemplate` added through `LJIILJJIL`. */
+    /** Same builder state, with a `StickerTemplate` added to its template list. */
     private fun sendTemplateViaBuilder(convId: String, template: Any, stickerType: Int): Boolean {
-        val prepared = prepareBuilder(convId) ?: return false
-        val builder = prepared.first
-        val state = prepared.second
+        val state = newMessageState(convId) ?: return false
         // Host send path also tags the state's scene string; the server validates sticker
         // messages against it (text content does not need it).
-        if (!invokeOne(builder, "LJIILIIL", String::class.java, stickerScene(stickerType))) {
-            return false
-        }
-        val templateClass = Reflect.findClass(
-            "com.ss.android.ugc.aweme.im.message.template.card.BaseTemplate",
-        )
-        val added = if (templateClass != null) {
-            invokeOne(builder, "LJIILJJIL", templateClass, template)
-        } else {
-            invokeBuilderOneArg(builder, "LJIILJJIL", template)
-        }
-        if (!added) return false
+        if (!setStateString(state, STATE_SCENE_FIELD, stickerScene(stickerType))) return false
+        if (!addStateItem(state, STATE_TEMPLATE_LIST_FIELD, template)) return false
         return submitDirect(state, template.javaClass.simpleName)
     }
 
@@ -210,8 +211,8 @@ object StreakSender {
     private const val VIDEO_STICKER_ANIMATED = 4
     private const val AIMOJI_STICKER_STATIC = 5
 
-    /** Builder and its state with the conversation set, or null when any host hop fails. */
-    private fun prepareBuilder(convId: String): Pair<Any, Any>? {
+    /** Builds the message state with the conversation already set, or null on any host hop fail. */
+    private fun newMessageState(convId: String): Any? {
         if (!coreReady()) {
             Debug.warn("streak renew: IM core send is not ready yet")
             return null
@@ -220,13 +221,57 @@ object StreakSender {
             Debug.warn("streak renew: blank conversation id")
             return null
         }
-        val builder = builderOrNull() ?: return null
-        if (!invokeOne(builder, "LIZIZ", String::class.java, convId)) return null
-        val state = Reflect.field(builder.javaClass, "LIZIZ")?.get(builder) ?: run {
-            Debug.warn("streak renew: builder state missing on ${builder.javaClass.name}")
+        val context = proxyContext() ?: return null
+        val plan = statePlan(context) ?: run {
+            Debug.warn("streak renew: message state plan missing")
             return null
         }
-        return Pair(builder, state)
+        val state = try {
+            plan.constructor.newInstance(nextStateId(plan.stateClass), *plan.deps.toTypedArray())
+        } catch (failure: Throwable) {
+            Debug.warn("streak renew: cannot create message state", failure)
+            return null
+        }
+        if (!setStateString(state, STATE_CONVERSATION_FIELD, convId)) return null
+        return state
+    }
+
+    private fun setStateString(state: Any, fieldName: String, value: String): Boolean {
+        return try {
+            val field = Reflect.field(state.javaClass, fieldName) ?: return false
+            field.set(state, value)
+            true
+        } catch (failure: Throwable) {
+            Debug.warn("streak renew: cannot set state field $fieldName", failure)
+            false
+        }
+    }
+
+    private fun addStateItem(state: Any, fieldName: String, item: Any): Boolean {
+        val list = try {
+            Reflect.field(state.javaClass, fieldName)?.get(state) as? MutableList<*>
+        } catch (failure: Throwable) {
+            Debug.warn("streak renew: cannot read state list $fieldName", failure)
+            null
+        } ?: run {
+            Debug.warn("streak renew: state list $fieldName missing")
+            return false
+        }
+        @Suppress("UNCHECKED_CAST")
+        return (list as MutableList<Any?>).add(item)
+    }
+
+    private fun nextStateId(stateClass: Class<*>): Int {
+        val counter = stateClass.declaredFields.firstOrNull { field ->
+            Modifier.isStatic(field.modifiers) && AtomicInteger::class.java.isAssignableFrom(field.type)
+        }?.let { field ->
+            try {
+                Reflect.accessible(field).get(null) as? AtomicInteger
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        return counter?.incrementAndGet() ?: 1
     }
 
     /** Submits a populated builder state and waits for the core's send callback. */
@@ -255,42 +300,136 @@ object StreakSender {
         return false
     }
 
-    /** True when TikTok's IM core proxy and send sink are available in this process. */
+    private class ProxyContext(
+        val apiClass: Class<*>,
+        val proxy: Any,
+        val scope: Any,
+    )
+
+    private class StatePlan(
+        val stateClass: Class<*>,
+        val constructor: Constructor<*>,
+        val deps: List<Any>,
+    )
+
+    /** True when TikTok's IM core proxy and message state can be resolved in this process. */
     @JvmStatic
     fun coreReady(): Boolean {
         return try {
-            val scope = scopeOf() ?: return false
-            val proxyClass = Reflect.findClass("X.0CJz") ?: return false
-            val proxy = Reflect.method(proxyClass, "LIZ")?.invoke(null) ?: return false
-            val kernelMethod = Reflect.declaredMethod(proxy.javaClass, "LIZJ", scope.javaClass)
-                ?: return false
-            val kernel = kernelMethod.invoke(proxy, scope) ?: return false
-            Reflect.method(kernel.javaClass, "LJ")?.invoke(kernel) != null
+            val context = proxyContext() ?: return false
+            statePlan(context) != null
         } catch (_: Throwable) {
             false
         }
     }
 
-    private fun scopeOf(): Any? {
-        val scopeClass = Reflect.findClass("X.0CGV") ?: return null
-        return Reflect.field(scopeClass, "TIKTOK_SOCIAL_IM")?.get(null)
+    private fun proxyContext(): ProxyContext? {
+        val apiClass = Reflect.findClass(IM_CORE_PROXY_SERVICE) ?: return null
+        val host = apiClass.declaredFields.firstOrNull { field ->
+            Modifier.isStatic(field.modifiers) && field.type != apiClass
+        }?.let { field ->
+            try {
+                Reflect.accessible(field).get(null)
+            } catch (_: Throwable) {
+                null
+            }
+        } ?: return null
+        val serviceMethod = host.javaClass.methods.firstOrNull { method ->
+            method.parameterCount == 0 && apiClass.isAssignableFrom(method.returnType)
+        } ?: return null
+        val proxy = try {
+            Reflect.accessible(serviceMethod).invoke(host)
+        } catch (_: Throwable) {
+            null
+        } ?: return null
+        val scope = scopeOf(apiClass) ?: return null
+        return ProxyContext(apiClass, proxy, scope)
+    }
+
+    private fun scopeOf(apiClass: Class<*>): Any? {
+        val scopeClass = apiClass.declaredMethods.asSequence()
+            .flatMap { method -> method.parameterTypes.asSequence() }
+            .firstOrNull { type ->
+                Reflect.field(type, SCOPE_FIELD) != null ||
+                    type.enumConstants?.any { constant ->
+                        (constant as? Enum<*>)?.name == SCOPE_FIELD
+                    } == true
+            } ?: return null
+        return Reflect.field(scopeClass, SCOPE_FIELD)?.get(null)
+            ?: scopeClass.enumConstants?.firstOrNull { constant ->
+                (constant as? Enum<*>)?.name == SCOPE_FIELD
+            }
     }
 
     /**
-     * `LX/0Z8M->LJIIIZ(LX/0E0t;)V` and the event interface. The parameter is resolved through
-     * the host type, with a one-parameter fallback so an obfuscated interface rename cannot
-     * hide the send method.
+     * Resolves the message-state class from the config object the IM core returns for the scope.
+     * Its constructor takes the scope id and three of the config's own services; the builder
+     * interface and its method names move between builds, so only those shapes are matched.
      */
+    private fun statePlan(context: ProxyContext): StatePlan? {
+        val scopeClass = context.scope.javaClass
+        val scopeMethods = context.apiClass.declaredMethods.filter { method ->
+            method.parameterCount == 1 &&
+                method.parameterTypes[0].isAssignableFrom(scopeClass) &&
+                method.returnType != Void.TYPE
+        }
+        for (method in scopeMethods) {
+            val config = try {
+                Reflect.accessible(method).invoke(context.proxy, context.scope)
+            } catch (_: Throwable) {
+                null
+            } ?: continue
+            val configValues = config.javaClass.declaredFields.mapNotNull { field ->
+                try {
+                    Reflect.accessible(field).get(config)
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            for (value in configValues) {
+                if (value is String || value is Number || value is Boolean) continue
+                for (candidate in value.javaClass.methods) {
+                    if (candidate.parameterCount != 1 || candidate.returnType != Void.TYPE) continue
+                    val stateClass = candidate.parameterTypes[0]
+                    if (stateClass.isPrimitive || stateClass.isInterface) continue
+                    if (!hasDirectSend(stateClass)) continue
+                    val constructor = stateClass.declaredConstructors.firstOrNull { ctor ->
+                        ctor.parameterCount == 4 &&
+                            ctor.parameterTypes[0] == Integer.TYPE &&
+                            ctor.parameterTypes.drop(1).all { type ->
+                                configValues.any { type.isInstance(it) }
+                            }
+                    } ?: continue
+                    val deps = constructor.parameterTypes.drop(1).map { type ->
+                        configValues.first { type.isInstance(it) }
+                    }
+                    return StatePlan(
+                        stateClass,
+                        Reflect.accessible(constructor),
+                        deps,
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    private fun hasDirectSend(stateClass: Class<*>): Boolean {
+        return stateClass.methods.any { method ->
+            method.parameterCount == 1 &&
+                method.returnType == Void.TYPE &&
+                method.parameterTypes[0].isInterface
+        }
+    }
+
+    /** The state's single-argument send method and its callback interface. */
     private fun directSendMethod(state: Any): Pair<Method, Class<*>>? {
         val stateClass = state.javaClass
-        val eventClass = Reflect.findClass("X.0E0t")
-        val method = if (eventClass != null) {
-            Reflect.declaredMethod(stateClass, "LJIIIZ", eventClass)
-        } else {
-            stateClass.declaredMethods.firstOrNull { candidate ->
-                candidate.name == "LJIIIZ" && candidate.parameterCount == 1
-            }?.let { Reflect.accessible(it) }
-        } ?: return null
+        val method = stateClass.declaredMethods.firstOrNull { candidate ->
+            candidate.parameterCount == 1 &&
+                candidate.returnType == Void.TYPE &&
+                candidate.parameterTypes[0].isInterface
+        }?.let { Reflect.accessible(it) } ?: return null
         val eventType = method.parameterTypes.firstOrNull() ?: return null
         return Pair(method, eventType)
     }
@@ -356,78 +495,6 @@ object StreakSender {
         }
     }
 
-    /** The concrete builder from the factory, or null (already logged) when any hop is missing. */
-    private fun builderOrNull(): Any? {
-        val builderClass = Reflect.findClass("X.0KBY") ?: run {
-            Debug.warn("streak renew: builder factory class missing")
-            return null
-        }
-        val holderClass = Reflect.findClass("X.0KBV") ?: run {
-            Debug.warn("streak renew: builder holder class missing")
-            return null
-        }
-        val factoryArg = Reflect.field(holderClass, "LIZ")?.get(null) ?: run {
-            Debug.warn("streak renew: builder holder instance missing")
-            return null
-        }
-        val factory = Reflect.declaredMethod(builderClass, "LIZ", builderClass) ?: run {
-            Debug.warn("streak renew: builder factory method missing")
-            return null
-        }
-        return factory.invoke(null, factoryArg) ?: run {
-            Debug.warn("streak renew: builder factory returned null")
-            null
-        }
-    }
-
-    /** Invokes the named one-argument method resolved by its exact parameter type. */
-    private fun invokeOne(target: Any, name: String, parameterType: Class<*>, argument: Any): Boolean {
-        val method = Reflect.declaredMethod(target.javaClass, name, parameterType) ?: run {
-            Debug.warn(
-                "streak renew: builder method $name missing on ${target.javaClass.name}",
-            )
-            return false
-        }
-        method.invoke(target, argument)
-        return true
-    }
-
-    /** Fallback when the host interface type is not loadable: pick the one-arg setter. */
-    private fun invokeBuilderOneArg(target: Any, name: String, argument: Any): Boolean {
-        val method = target.javaClass.declaredMethods.firstOrNull { candidate ->
-            candidate.name == name &&
-                candidate.parameterCount == 1 &&
-                candidate.parameterTypes[0].isInstance(argument)
-        }?.let { Reflect.accessible(it) }
-        if (method == null) {
-            Debug.warn(
-                "streak renew: builder method $name missing on ${target.javaClass.name}",
-            )
-            return false
-        }
-        method.invoke(target, argument)
-        return true
-    }
-
-    /**
-     * Appends [content] through `LJIIIIZZ`.
-     *
-     * The declared parameter is the empty marker superclass `LX/0EKn`, which `BaseContent`
-     * extends, so the content object is assignable to it directly. No marker instance is
-     * created.
-     */
-    private fun invokeOne(content: Any, builder: Any, name: String): Boolean {
-        val contentClass = Reflect.findClass("X.0EKn") ?: run {
-            Debug.warn("streak renew: content marker class missing")
-            return false
-        }
-        if (!contentClass.isInstance(content)) {
-            Debug.warn("streak renew: content ${content.javaClass.name} is not a LX/0EKn")
-            return false
-        }
-        return invokeOne(builder, name, contentClass, content)
-    }
-
     private fun textContentOf(text: String): Any? {
         val companionClass = Reflect.findClass(
             "com.ss.android.ugc.aweme.im.message.content.TextContent\$Companion",
@@ -458,26 +525,13 @@ object StreakSender {
         context: Context,
     ): Any? {
         val item = stickerItemOf(sticker) ?: return null
-        val hostClass = Reflect.findClass("X.0EA7") ?: run {
-            Debug.warn("streak renew: IMStickerApi host missing")
-            return null
-        }
-        val host = Reflect.field(hostClass, "LIZ")?.get(null) ?: run {
-            Debug.warn("streak renew: IMStickerApi host instance missing")
-            return null
-        }
-        val api = Reflect.method(host.javaClass, "LIZIZ")?.invoke(host) ?: run {
-            Debug.warn("streak renew: IMStickerApi service missing")
-            return null
-        }
+        val api = stickerApi() ?: return null
         val service = Reflect.method(api.javaClass, "getImStickerMessageService")?.invoke(api)
             ?: run {
                 Debug.warn("streak renew: sticker message service missing")
                 return null
             }
-        val build = service.javaClass.methods.firstOrNull { method ->
-            method.name == "LJIILL" && method.parameterCount == 5
-        }?.let { Reflect.accessible(it) } ?: run {
+        val build = stickerTemplateBuilder(service) ?: run {
             Debug.warn("streak renew: sticker template builder missing")
             return null
         }
@@ -489,6 +543,58 @@ object StreakSender {
             Debug.warn("streak renew: sticker template returned null for ${sticker.stickerId}")
         }
         return template
+    }
+
+    /** The real-named IM sticker API, resolved through the app's own SPI helper. */
+    private fun stickerApi(): Any? {
+        val apiClass = Reflect.findClass(STICKER_API) ?: run {
+            Debug.warn("streak renew: IMStickerApi class missing")
+            return null
+        }
+        val extensions = Reflect.findClass(PLUGGABLE_EXTENSIONS) ?: run {
+            Debug.warn("streak renew: PluggableExtentionKt missing")
+            return null
+        }
+        val forReal = Reflect.declaredMethod(
+            extensions,
+            "pluggableSpiForReal",
+            Class::class.java,
+        )
+        if (forReal != null) {
+            try {
+                val api = forReal.invoke(null, apiClass)
+                if (api != null) return api
+            } catch (failure: Throwable) {
+                Debug.warn("streak renew: IMStickerApi lookup failed", failure)
+            }
+        }
+        val fallback = Reflect.declaredMethod(
+            extensions,
+            "pluggableSpi",
+            Class::class.java,
+        )
+        if (fallback != null) {
+            try {
+                return fallback.invoke(null, apiClass)
+            } catch (failure: Throwable) {
+                Debug.warn("streak renew: IMStickerApi fallback lookup failed", failure)
+            }
+        }
+        Debug.warn("streak renew: IMStickerApi service missing")
+        return null
+    }
+
+    /**
+     * The five-parameter `StickerItem -> StickerTemplate` builder. Its method name moves between
+     * builds, while the real-named parameter and return types stay put.
+     */
+    private fun stickerTemplateBuilder(service: Any): Method? {
+        return service.javaClass.methods.firstOrNull { method ->
+            method.parameterCount == 5 &&
+                method.parameterTypes[0].name == STICKER_ITEM &&
+                method.parameterTypes[1].name == "android.content.Context" &&
+                method.returnType.name == STICKER_TEMPLATE
+        }?.let { Reflect.accessible(it) }
     }
 
     /** Minimal `StickerItem` mirroring one `favourite_sticker` row. */
