@@ -266,7 +266,7 @@ internal class FeedController(
         return FeedUiState(
             HandleSettings.isEnabled(context),
             HandleSettings.isCopyOnHoldEnabled(context),
-            FEED_SURFACE_ROWS.map { row -> HandleSettings.isSurfaceEnabled(context, row[0]) },
+            FEED_SURFACE_ROWS.map { row -> HandleSettings.isSurfaceEnabled(context, row[0]) }.toList(),
             HandleSettings.regionMode(context),
             HandleSettings.isPostTimeEnabled(context),
             HandleSettings.isCompactEnabled(context),

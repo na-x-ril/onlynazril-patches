@@ -125,14 +125,14 @@ internal class StreakPickerController(
         } else {
             nextChecked.add(conversationId)
         }
-        state = current.copy(checkedIds = nextChecked)
+        state = current.copy(checkedIds = nextChecked.toSet())
         publish(state)
     }
 
     /** Saves the checked conversations to the host listener, exactly once per tap. */
     fun onSaveUsers() {
         if (closing) return
-        listener.onSaved(ArrayList(state.checkedIds), null, null)
+        listener.onSaved(state.checkedIds.toList(), null, null)
     }
 
     /** Moves the sticker selection without saving; the dialog stays open. */

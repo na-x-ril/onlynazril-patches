@@ -38,7 +38,7 @@ internal data class StreakPickerUiState(
             STREAK_PICKER_LOADING,
             emptyList(),
             emptyList(),
-            HashSet(checked),
+            checked.toSet(),
             null,
             streakLoadingText(),
         )
@@ -47,9 +47,9 @@ internal data class StreakPickerUiState(
             StreakPickerUiState(
                 KIND_USERS,
                 STREAK_PICKER_CONTENT,
-                ArrayList(targets),
+                targets.toList(),
                 emptyList(),
-                HashSet(checked),
+                checked.toSet(),
                 null,
                 "",
             )
@@ -59,7 +59,7 @@ internal data class StreakPickerUiState(
             STREAK_PICKER_EMPTY,
             emptyList(),
             emptyList(),
-            HashSet(checked),
+            checked.toSet(),
             null,
             streakEmptyText(),
         )
@@ -69,7 +69,7 @@ internal data class StreakPickerUiState(
             STREAK_PICKER_ERROR,
             emptyList(),
             emptyList(),
-            HashSet(checked),
+            checked.toSet(),
             null,
             streakErrorText(),
         )
@@ -92,7 +92,7 @@ internal data class StreakPickerUiState(
                 KIND_STICKERS,
                 STREAK_PICKER_CONTENT,
                 emptyList(),
-                ArrayList(entries),
+                entries.toList(),
                 emptySet(),
                 selectedStickerId,
                 "",

@@ -13,6 +13,7 @@ import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.FieldMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.query.enums.StringMatchType;
 import org.luckypray.dexkit.query.enums.UsingType;
 import org.luckypray.dexkit.result.ClassData;
 import org.luckypray.dexkit.result.ClassDataList;
@@ -920,7 +921,7 @@ public class VerifyAnchors {
                         .returnType("void")
                         .paramTypes()
                         .name("run")
-                        .usingStrings("SearchUserViewHolder@dde6.bindSecondLine$1")));
+                        .usingStrings(List.of("bindSecondLine"), StringMatchType.Contains)));
         if (methods.size() == 1) {
             MethodData method = methods.get(0);
             pass("search user row writer " + method.getDeclaredClassName() + "#" + method.getName()

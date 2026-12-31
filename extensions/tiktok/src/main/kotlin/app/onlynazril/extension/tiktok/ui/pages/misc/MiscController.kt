@@ -3,6 +3,8 @@ package app.onlynazril.extension.tiktok.ui.pages.misc
 import android.content.Context
 import android.content.Intent
 
+import java.time.ZoneId
+
 import app.onlynazril.extension.tiktok.KeepScreenBridge
 import app.onlynazril.extension.tiktok.internal.Activities
 import app.onlynazril.extension.tiktok.internal.RestartPrompt
@@ -295,6 +297,7 @@ internal class MiscController(
             StreakRenewSettings.conversations(context).size,
             StreakRenewSettings.stickerLabel(context),
             StreakRenewSettings.lastFiredDay(context),
+            StreakRenewSettings.epochDay(System.currentTimeMillis(), ZoneId.systemDefault()),
             miscFlagsSummary(seenFlagCount(), flagOverrideCount()),
         )
     }

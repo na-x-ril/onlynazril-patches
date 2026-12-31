@@ -298,7 +298,7 @@ internal class MiscPageView(
             "Reset sent mark",
             streakFiredSummary(
                 initial.streakRenewLastFiredDay,
-                streakTodayEpochDay(),
+                initial.streakRenewTodayEpochDay,
             ),
             ActionView(
                 context,
@@ -310,11 +310,6 @@ internal class MiscPageView(
         )
         streakResetRow = resetRow
         content.addView(resetRow)
-    }
-
-    private fun streakTodayEpochDay(): Long {
-        val zone = java.time.ZoneId.systemDefault()
-        return java.time.LocalDate.now(zone).toEpochDay()
     }
 
     private fun buildFlags(initial: MiscUiState) {
@@ -425,7 +420,10 @@ internal class MiscPageView(
         if (reset != null) {
             reset.bind(
                 "Reset sent mark",
-                streakFiredSummary(state.streakRenewLastFiredDay, streakTodayEpochDay()),
+                streakFiredSummary(
+                    state.streakRenewLastFiredDay,
+                    state.streakRenewTodayEpochDay,
+                ),
             )
         }
         val previous = boundFlagsSummary

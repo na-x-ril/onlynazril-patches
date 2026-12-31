@@ -42,35 +42,30 @@ internal class StreakPickerDialog(
     private var dialog: Dialog? = null
 
     fun showUsers(currentlyChecked: Set<String>) {
-        val host = activity ?: return
-        if (host.isFinishing) return
-        val panel = buildPanel(host, StreakPickerUiState.KIND_USERS)
-        val created = DialogKit.create(host)
-        dialog = created
-        created.setContentView(panel)
-        created.setOnDismissListener {
-            dialog = null
-            controller.close()
+        show(StreakPickerUiState.KIND_USERS) {
+            controller.openUsers(currentlyChecked)
         }
-        DialogKit.show(created, host)
-        controller.attachDialog(renderer)
-        controller.openUsers(currentlyChecked)
     }
 
     fun showStickers(currentStickerId: String? = null) {
+        show(StreakPickerUiState.KIND_STICKERS) {
+            controller.openStickers(currentStickerId)
+        }
+    }
+
+    private fun show(kind: Int, open: () -> Unit) {
         val host = activity ?: return
         if (host.isFinishing) return
-        val panel = buildPanel(host, StreakPickerUiState.KIND_STICKERS)
         val created = DialogKit.create(host)
         dialog = created
-        created.setContentView(panel)
+        created.setContentView(buildPanel(host, kind))
         created.setOnDismissListener {
             dialog = null
             controller.close()
         }
         DialogKit.show(created, host)
         controller.attachDialog(renderer)
-        controller.openStickers(currentStickerId)
+        open()
     }
 
     override fun onTargetClicked(conversationId: String) {

@@ -242,7 +242,7 @@ object HomeHold {
             val view = sorted[index]
             val at = IntArray(2)
             view.getLocationOnScreen(at)
-            if (index > 0 && at[0] < previousRight / 2) return false
+            if (index > 0 && at[0] < previousRight) return false
             if (at[0] < left) left = at[0]
             if (at[0] + view.width > right) right = at[0] + view.width
             previousRight = at[0] + view.width

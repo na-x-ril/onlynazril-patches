@@ -20,5 +20,6 @@ internal data class MiscUiState(
     val streakRenewTargetCount: Int,
     val streakRenewStickerLabel: String,
     val streakRenewLastFiredDay: Long,
+    val streakRenewTodayEpochDay: Long,
     val flagsSummary: String,
 )
