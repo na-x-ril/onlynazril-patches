@@ -11,7 +11,7 @@ internal class ToggleSlot(private val toggle: ToggleView) {
     private var current = false
 
     fun bind(next: Boolean) {
-        if (bound && current == next) return
+        if (bound && current == next && toggle.isChecked() == next) return
         toggle.setChecked(next)
         current = next
         bound = true
