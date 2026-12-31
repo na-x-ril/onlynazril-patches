@@ -27,8 +27,12 @@ internal object SettingsStore {
     fun long(ctx: Context?, key: String, default: Long): Long =
         ctx?.let { prefs(it).getLong(key, default) } ?: default
 
+    /**
+     * Writes synchronously because this backs the fired-day mark; an async apply can be lost
+     * when the alarm receiver's process dies right after delivery.
+     */
     fun putLong(ctx: Context?, key: String, value: Long) {
-        ctx?.let { prefs(it).edit().putLong(key, value).apply() }
+        ctx?.let { prefs(it).edit().putLong(key, value).commit() }
     }
 
     fun string(ctx: Context?, key: String, default: String? = null): String? =

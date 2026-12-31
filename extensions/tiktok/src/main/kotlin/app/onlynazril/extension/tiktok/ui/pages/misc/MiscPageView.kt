@@ -30,6 +30,12 @@ internal class MiscPageView(
     private var searchAnimation: ToggleSlot? = null
     private var keepScreen: ToggleSlot? = null
     private var keepRefreshRate: ToggleSlot? = null
+    private var streakRenew: ToggleSlot? = null
+    private var streakRenewTimeRow: RowView? = null
+    private var streakRenewTextRow: RowView? = null
+    private var streakTargetsRow: RowView? = null
+    private var streakStickerRow: RowView? = null
+    private var streakResetRow: RowView? = null
 
     fun build(listener: MiscEvents, initialState: MiscUiState) {
         if (events != null) return
@@ -38,6 +44,7 @@ internal class MiscPageView(
         buildMoreTweaks(initialState)
         buildDisplay()
         buildRefreshRate(initialState)
+        buildStreakRenew(initialState)
         buildFlags(initialState)
         buildBackup()
     }
@@ -212,6 +219,104 @@ internal class MiscPageView(
         )
     }
 
+    private fun buildStreakRenew(initial: MiscUiState) {
+        content.addView(SectionHeader.create(context, "Daily streak"))
+        val toggle = SettingRow.toggle(context) { checked ->
+            events?.onStreakRenewChanged(checked)
+        }
+        streakRenew = ToggleSlot(toggle)
+        content.addView(
+            RowView(
+                context,
+                "Daily streak auto-send",
+                "At the picked HH:MM:SS time, sends the message below to your streak chats, " +
+                    "with the app closed too. The count also shows one extra day locally after " +
+                    "that time. Off by default.",
+                toggle,
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val timeRow = RowView(
+            context,
+            "Send time (HH:MM:SS)",
+            streakRenewTimeSummary(initial.streakRenewSecondsOfDay),
+            ChevronView(context),
+        )
+        timeRow.onClick { events?.onStreakRenewTimeClicked() }
+        streakRenewTimeRow = timeRow
+        content.addView(timeRow)
+        content.addView(SettingRow.divider(context))
+        val textRow = RowView(
+            context,
+            "Daily message",
+            streakRenewTextSummary(initial.streakRenewMessageText),
+            ChevronView(context),
+        )
+        textRow.onClick { events?.onStreakRenewTextClicked() }
+        streakRenewTextRow = textRow
+        content.addView(textRow)
+        content.addView(SettingRow.divider(context))
+        val targetsRow = RowView(
+            context,
+            "Streak chats",
+            streakTargetsSummary(initial.streakRenewTargetCount),
+            ChevronView(context),
+        )
+        targetsRow.onClick { events?.onStreakTargetsClicked() }
+        streakTargetsRow = targetsRow
+        content.addView(targetsRow)
+        content.addView(SettingRow.divider(context))
+        val stickerRow = RowView(
+            context,
+            "Favorite sticker",
+            streakStickerSummary(initial.streakRenewStickerLabel),
+            ChevronView(context),
+        )
+        stickerRow.onClick { events?.onStreakStickerClicked() }
+        streakStickerRow = stickerRow
+        content.addView(stickerRow)
+        content.addView(
+            RowView(
+                context,
+                "What to send",
+                "Text, the picked favorite sticker, or both.",
+                ChoiceAction.create(
+                    context,
+                    "What to send",
+                    "Favorite sticker means the sticker picked above.",
+                    STREAK_MODE_LABELS,
+                    initial.streakRenewModeIndex,
+                    { index ->
+                        events?.onStreakRenewModeChanged(index)
+                    },
+                ),
+            ),
+        )
+        content.addView(SettingRow.divider(context))
+        val resetRow = RowView(
+            context,
+            "Reset sent mark",
+            streakFiredSummary(
+                initial.streakRenewLastFiredDay,
+                streakTodayEpochDay(),
+            ),
+            ActionView(
+                context,
+                "Reset",
+                {
+                    events?.onStreakResetFiredClicked()
+                },
+            ),
+        )
+        streakResetRow = resetRow
+        content.addView(resetRow)
+    }
+
+    private fun streakTodayEpochDay(): Long {
+        val zone = java.time.ZoneId.systemDefault()
+        return java.time.LocalDate.now(zone).toEpochDay()
+    }
+
     private fun buildFlags(initial: MiscUiState) {
         content.addView(SectionHeader.create(context, "Feature flags"))
         val row = RowView(
@@ -292,6 +397,37 @@ internal class MiscPageView(
         if (keepAwake != null) keepAwake.bind(state.keepScreenOn)
         val keepRate = keepRefreshRate
         if (keepRate != null) keepRate.bind(state.keepRefreshRate)
+        val streak = streakRenew
+        if (streak != null) streak.bind(state.streakRenewEnabled)
+        val timeRow = streakRenewTimeRow
+        if (timeRow != null) {
+            timeRow.bind(
+                "Send time (HH:MM:SS)",
+                streakRenewTimeSummary(state.streakRenewSecondsOfDay),
+            )
+        }
+        val textRow = streakRenewTextRow
+        if (textRow != null) {
+            textRow.bind("Daily message", streakRenewTextSummary(state.streakRenewMessageText))
+        }
+        val targets = streakTargetsRow
+        if (targets != null) {
+            targets.bind("Streak chats", streakTargetsSummary(state.streakRenewTargetCount))
+        }
+        val sticker = streakStickerRow
+        if (sticker != null) {
+            sticker.bind(
+                "Favorite sticker",
+                streakStickerSummary(state.streakRenewStickerLabel),
+            )
+        }
+        val reset = streakResetRow
+        if (reset != null) {
+            reset.bind(
+                "Reset sent mark",
+                streakFiredSummary(state.streakRenewLastFiredDay, streakTodayEpochDay()),
+            )
+        }
         val previous = boundFlagsSummary
         val row = flagsRow
         if (row != null && (previous == null || previous != state.flagsSummary)) {

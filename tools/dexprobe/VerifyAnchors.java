@@ -219,6 +219,49 @@ public class VerifyAnchors {
             // to show a risk-control puzzle, each guarded at its top.
             requireCaptcha(bridge);
 
+            // Daily streak reminder: the render reads StreakData.streak once, and the
+            // base activity resume carries the daily check.
+            requireStreakRenew(bridge);
+
+    }
+
+    /**
+     * The streak reminder's anchors, matched as the patch finds them: the real-named streak
+     * service's `(Conversation, String)` render, which reads `StreakData->streak` exactly once
+     * next to its `streak_remind` scene, and the real-named base activity's `onResume`.
+     */
+    private static void requireStreakRenew(DexKitBridge bridge) {
+        requireField(bridge, "com.ss.android.ugc.aweme.im.streak.api.StreakData", "streak");
+        requireMethod(bridge, "com.bytedance.ies.foundation.activity.BaseActivity",
+                "onResume", "void", 0);
+
+        MethodDataList renders = bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                        .declaredClass("com.ss.android.ugc.aweme.im.streak.impl.StreakService")
+                        .paramTypes(
+                                "com.bytedance.im.core.conversation.core.model.Conversation",
+                                "java.lang.String")));
+        int streakReads = 0;
+        boolean seenRemind = false;
+        for (MethodData m : renders) {
+            for (UsingFieldData used : m.getUsingFields()) {
+                if ("com.ss.android.ugc.aweme.im.streak.api.StreakData"
+                        .equals(used.getField().getDeclaredClassName())
+                        && "streak".equals(used.getField().getName())) {
+                    streakReads++;
+                }
+            }
+            for (String used : m.getUsingStrings()) {
+                if (used.contains("streak_remind")) seenRemind = true;
+            }
+        }
+        if (streakReads == 1 && seenRemind) {
+            System.out.println("  ok  streak count render reads StreakData->streak once");
+        } else {
+            failures++;
+            System.out.println("  FAIL streak count render (reads=" + streakReads
+                    + ", streak_remind=" + seenRemind + ")");
+        }
     }
 
     /**

@@ -13,5 +13,12 @@ internal data class MiscUiState(
     val keepScreenOn: Boolean,
     val refreshRateIndex: Int,
     val keepRefreshRate: Boolean,
+    val streakRenewEnabled: Boolean,
+    val streakRenewSecondsOfDay: Int,
+    val streakRenewMessageText: String,
+    val streakRenewModeIndex: Int,
+    val streakRenewTargetCount: Int,
+    val streakRenewStickerLabel: String,
+    val streakRenewLastFiredDay: Long,
     val flagsSummary: String,
 )

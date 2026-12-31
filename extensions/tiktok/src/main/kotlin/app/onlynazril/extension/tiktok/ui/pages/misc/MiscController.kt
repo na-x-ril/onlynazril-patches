@@ -13,9 +13,15 @@ import app.onlynazril.extension.tiktok.settings.KeepScreenSettings
 import app.onlynazril.extension.tiktok.settings.RefreshRateSettings
 import app.onlynazril.extension.tiktok.settings.SettingsBackup
 import app.onlynazril.extension.tiktok.settings.SettingsReset
+import app.onlynazril.extension.tiktok.settings.StreakRenewSettings
 import app.onlynazril.extension.tiktok.settings.overrideCount as flagOverrideCount
 import app.onlynazril.extension.tiktok.settings.seenCount as seenFlagCount
+import app.onlynazril.extension.tiktok.streakrenew.BackgroundPowerPrompt
+import app.onlynazril.extension.tiktok.streakrenew.StreakRenewBridge
 import app.onlynazril.extension.tiktok.ui.dialogs.Prompt
+import app.onlynazril.extension.tiktok.ui.dialogs.TextInputDialog
+import app.onlynazril.extension.tiktok.ui.pages.misc.streakpicker.StreakPickerController
+import app.onlynazril.extension.tiktok.ui.pages.misc.streakpicker.StreakPickerDialog
 import app.onlynazril.extension.tiktok.ui.pages.support.StateController
 
 internal interface MiscEvents {
@@ -30,6 +36,13 @@ internal interface MiscEvents {
     fun onKeepScreenChanged(checked: Boolean)
     fun onRefreshRateChanged(index: Int)
     fun onKeepRefreshRateChanged(checked: Boolean)
+    fun onStreakRenewChanged(checked: Boolean)
+    fun onStreakRenewTimeClicked()
+    fun onStreakRenewTextClicked()
+    fun onStreakRenewModeChanged(index: Int)
+    fun onStreakTargetsClicked()
+    fun onStreakStickerClicked()
+    fun onStreakResetFiredClicked()
     fun onOpenFlags()
     fun onExportSettings()
     fun onImportSettings()
@@ -120,6 +133,100 @@ internal class MiscController(
         publish(readState())
     }
 
+    override fun onStreakRenewChanged(checked: Boolean) {
+        if (closing) return
+        StreakRenewSettings.setEnabled(context, checked)
+        if (checked) {
+            StreakRenewBridge.scheduleCheck(context)
+            BackgroundPowerPrompt.maybePrompt(context, true)
+        }
+        publish(readState())
+    }
+
+    override fun onStreakRenewTimeClicked() {
+        if (closing) return
+        TextInputDialog.show(
+            context,
+            "Daily streak time",
+            "Local time in HH:MM:SS. The send fires once a day at this time.",
+            "20:00:00",
+            StreakRenewSettings.formatTime(StreakRenewSettings.secondsOfDay(context)),
+            true,
+        ) { text ->
+            if (closing) return@show false
+            val parsed = StreakRenewSettings.parseTime(text) ?: return@show false
+            StreakRenewSettings.setSecondsOfDay(context, parsed)
+            StreakRenewBridge.scheduleCheck(context)
+            publish(readState())
+            true
+        }
+    }
+
+    override fun onStreakRenewTextClicked() {
+        if (closing) return
+        TextInputDialog.show(
+            context,
+            "Daily streak message",
+            "Free text sent to your streak conversations at the picked time.",
+            "Message text",
+            StreakRenewSettings.messageText(context),
+            false,
+        ) { text ->
+            if (closing) return@show false
+            StreakRenewSettings.setMessageText(context, text)
+            publish(readState())
+            true
+        }
+    }
+
+    override fun onStreakRenewModeChanged(index: Int) {
+        if (closing) return
+        if (index < 0 || index >= STREAK_MODE_VALUES.size) return
+        StreakRenewSettings.setSendMode(context, STREAK_MODE_VALUES[index])
+        StreakRenewBridge.scheduleCheck(context)
+        publish(readState())
+    }
+
+    override fun onStreakTargetsClicked() {
+        if (closing) return
+        showStreakUsersPicker()
+    }
+
+    override fun onStreakStickerClicked() {
+        if (closing) return
+        showStreakStickerPicker()
+    }
+
+    override fun onStreakResetFiredClicked() {
+        if (closing) return
+        // Clears today's fired mark and re-arms. If the picked time already passed, the next
+        // resume catch-up fires immediately; if not, the alarm armed here covers it.
+        StreakRenewSettings.setLastFiredDay(context, -1L)
+        StreakRenewBridge.scheduleCheck(context)
+        publish(readState())
+    }
+
+    private fun showStreakUsersPicker() {
+        val checked = StreakRenewSettings.conversations(context).toSet()
+        val controller = StreakPickerController(context) { pickedIds, _, _ ->
+            if (closing) return@StreakPickerController
+            StreakRenewSettings.setConversations(context, pickedIds)
+            publish(readState())
+        }
+        val dialog = StreakPickerDialog(context, controller)
+        dialog.showUsers(checked)
+    }
+
+    private fun showStreakStickerPicker() {
+        val controller = StreakPickerController(context) { _, pickedId, pickedLabel ->
+            if (closing || pickedId == null) return@StreakPickerController
+            StreakRenewSettings.setSticker(context, pickedId, pickedLabel ?: pickedId)
+            publish(readState())
+        }
+        val dialog = StreakPickerDialog(context, controller)
+        dialog.showStickers(StreakRenewSettings.stickerId(context).ifBlank { null })
+    }
+
     override fun onOpenFlags() {
         if (closing) return
         host.openFlags()
@@ -181,6 +288,13 @@ internal class MiscController(
             KeepScreenSettings.isEnabled(context),
             miscRateIndex(fps),
             RefreshRateSettings.isKeepRefreshRateEnabled(context),
+            StreakRenewSettings.isEnabled(context),
+            StreakRenewSettings.secondsOfDay(context),
+            StreakRenewSettings.messageText(context),
+            streakModeIndex(StreakRenewSettings.sendMode(context)),
+            StreakRenewSettings.conversations(context).size,
+            StreakRenewSettings.stickerLabel(context),
+            StreakRenewSettings.lastFiredDay(context),
             miscFlagsSummary(seenFlagCount(), flagOverrideCount()),
         )
     }
