@@ -54,11 +54,11 @@ internal fun streakStickerSummary(label: String): String {
 }
 
 internal fun streakFiredSummary(lastFiredDay: Long, todayEpochDay: Long): String {
-    if (lastFiredDay < 0L) return "Not sent today yet. Tap to reset the sent mark."
+    if (lastFiredDay < 0L) return "Not sent today yet."
     if (lastFiredDay == todayEpochDay) {
-        return "Already sent today. Tap to reset so it can send again."
+        return "Already sent today. Tap to clear the sent mark."
     }
-    return "Last sent earlier. Tap to reset the sent mark."
+    return "Last sent earlier. Tap to clear the sent mark."
 }
 
 internal fun streakRetrySummary(attempts: Int): String {

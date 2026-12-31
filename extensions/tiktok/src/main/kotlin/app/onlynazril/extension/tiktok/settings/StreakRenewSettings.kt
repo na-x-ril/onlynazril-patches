@@ -23,6 +23,7 @@ object StreakRenewSettings {
     const val KEY_STICKER_ID = "streak_renew_sticker_id"
     const val KEY_STICKER_LABEL = "streak_renew_sticker_label"
     const val KEY_RETRY_ATTEMPTS = "streak_renew_retry_attempts"
+    const val KEY_CATCHUP_BLOCKED_DAY = "streak_renew_catchup_blocked_day"
 
     /** 20:00:00, late enough that the day's real streak message has usually landed already. */
     const val DEFAULT_SECONDS_OF_DAY = 20 * 60 * 60
@@ -136,6 +137,16 @@ object StreakRenewSettings {
             KEY_RETRY_ATTEMPTS,
             value.coerceIn(MIN_RETRY_ATTEMPTS, MAX_RETRY_ATTEMPTS),
         )
+    }
+
+    /** Epoch day whose resume catch-up is suppressed after a settings change, or -1. */
+    @JvmStatic
+    fun catchUpBlockedDay(ctx: Context?): Long =
+        SettingsStore.long(ctx, KEY_CATCHUP_BLOCKED_DAY, NO_FIRED_DAY)
+
+    @JvmStatic
+    fun setCatchUpBlockedDay(ctx: Context?, epochDay: Long) {
+        SettingsStore.putLong(ctx, KEY_CATCHUP_BLOCKED_DAY, epochDay)
     }
 
     /** Epoch day of the last fired send, or -1 when it has never fired. */

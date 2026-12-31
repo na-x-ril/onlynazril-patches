@@ -140,8 +140,8 @@ internal class MiscController(
     override fun onStreakRenewChanged(checked: Boolean) {
         if (closing) return
         StreakRenewSettings.setEnabled(context, checked)
+        StreakRenewBridge.scheduleCheck(context)
         if (checked) {
-            StreakRenewBridge.scheduleCheck(context)
             BackgroundPowerPrompt.maybePrompt(context, true)
         }
         publish(readState())
@@ -173,6 +173,7 @@ internal class MiscController(
         ) { text ->
             if (closing) return@show false
             StreakRenewSettings.setMessageText(context, text)
+            StreakRenewBridge.scheduleCheck(context)
             publish(readState())
             true
         }
@@ -190,6 +191,7 @@ internal class MiscController(
         if (closing) return
         if (index < 0 || index >= STREAK_RETRY_VALUES.size) return
         StreakRenewSettings.setRetryAttempts(context, STREAK_RETRY_VALUES[index])
+        StreakRenewBridge.scheduleCheck(context)
         publish(readState())
     }
 
@@ -205,8 +207,8 @@ internal class MiscController(
 
     override fun onStreakResetFiredClicked() {
         if (closing) return
-        // Clears today's fired mark and re-arms. If the picked time already passed, the next
-        // resume catch-up fires immediately; if not, the alarm armed here covers it.
+        // Clears today's fired mark and re-arms. A settings change never fires today's send;
+        // when the picked time already passed, the next armed alarm is tomorrow's.
         StreakRenewSettings.setLastFiredDay(context, -1L)
         StreakRenewBridge.scheduleCheck(context)
         publish(readState())
@@ -217,6 +219,7 @@ internal class MiscController(
         val controller = StreakPickerController(context) { pickedIds, _, _ ->
             if (closing) return@StreakPickerController
             StreakRenewSettings.setConversations(context, pickedIds)
+            StreakRenewBridge.scheduleCheck(context)
             publish(readState())
         }
         val dialog = StreakPickerDialog(context, controller)
@@ -227,6 +230,7 @@ internal class MiscController(
         val controller = StreakPickerController(context) { _, pickedId, pickedLabel ->
             if (closing || pickedId == null) return@StreakPickerController
             StreakRenewSettings.setSticker(context, pickedId, pickedLabel ?: pickedId)
+            StreakRenewBridge.scheduleCheck(context)
             publish(readState())
         }
         val dialog = StreakPickerDialog(context, controller)

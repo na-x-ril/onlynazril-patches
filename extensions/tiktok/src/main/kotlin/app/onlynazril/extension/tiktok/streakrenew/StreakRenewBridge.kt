@@ -92,6 +92,22 @@ object StreakRenewBridge {
         val app = context?.applicationContext ?: return
         try {
             if (StreakRenewSettings.isEnabled(app)) {
+                val now = System.currentTimeMillis()
+                val zone = ZoneId.systemDefault()
+                val today = StreakRenewSettings.epochDay(now, zone)
+                if (StreakRenewSettings.isDueToday(
+                        now,
+                        StreakRenewSettings.secondsOfDay(app),
+                        zone,
+                    )
+                ) {
+                    // A settings edit after today's picked time moves the next alarm to tomorrow.
+                    // Suppress the resume catch-up so that edit cannot fire today's send.
+                    StreakRenewSettings.setCatchUpBlockedDay(app, today)
+                } else if (StreakRenewSettings.catchUpBlockedDay(app) == today) {
+                    // Picking a later time today re-enables the normal missed-alarm catch-up.
+                    StreakRenewSettings.setCatchUpBlockedDay(app, -1L)
+                }
                 StreakScheduler.schedule(app)
             } else {
                 StreakScheduler.cancel(app)
@@ -130,13 +146,28 @@ object StreakRenewBridge {
         return sent
     }
 
+    /**
+     * Resume-only send for a missed alarm. Suppressed for a day whose streak settings were edited
+     * after the picked time, so changing a setting cannot trigger an immediate send. The alarm
+     * receiver calls [sendToday] directly and is not affected.
+     */
+    @JvmStatic
+    @Synchronized
+    fun catchUpToday(context: Context?): Int {
+        val app = context?.applicationContext ?: return 0
+        val now = System.currentTimeMillis()
+        val today = StreakRenewSettings.epochDay(now, ZoneId.systemDefault())
+        if (StreakRenewSettings.catchUpBlockedDay(app) == today) return 0
+        return sendToday(app)
+    }
+
     private fun requestCatchUp(context: Context) {
         if (!catchUpRunning.compareAndSet(false, true)) return
         val app = context.applicationContext
         Thread({
             try {
                 if (StreakRenewSettings.isEnabled(app)) {
-                    sendToday(app)
+                    catchUpToday(app)
                 }
             } catch (failure: Throwable) {
                 Debug.warn("streak renew: catch-up failed", failure)
