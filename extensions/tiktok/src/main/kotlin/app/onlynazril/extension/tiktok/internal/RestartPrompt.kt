@@ -78,11 +78,12 @@ object RestartPrompt {
      * installation, and dropped by the prompt itself when one is already on screen.
      */
     @JvmStatic
-    fun askNow(context: Context?) {
+    @JvmOverloads
+    fun askNow(context: Context?, onDismiss: Runnable? = null) {
         try {
             val activity = validActivity(context)
             if (activity == null) return
-            Prompt.show(activity, CHANGE_TITLE, null, RestartAction(activity))
+            Prompt.show(activity, CHANGE_TITLE, null, RestartAction(activity), onDismiss)
         } catch (t: Throwable) {
             if (Debug.verbose()) Log.w(TAG, "restart prompt failed", t)
         }

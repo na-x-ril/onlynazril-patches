@@ -36,12 +36,19 @@ object BackgroundPowerPrompt {
         return power.isIgnoringBatteryOptimizations(context.packageName)
     }
 
+    /** Clears the once-per-day mark so the next resume can ask again after a settings restore. */
+    @JvmStatic
+    fun resetPrompt(context: Context?) {
+        val app = context?.applicationContext ?: return
+        SettingsStore.putLong(app, KEY_PROMPT_DAY, -1L)
+    }
+
     @JvmStatic
     @JvmOverloads
     fun maybePrompt(context: Context?, force: Boolean = false) {
         val app = context?.applicationContext ?: return
-        if (!StreakRenewSettings.isEnabled(app)) return
         if (isIgnoringRestrictions(app)) return
+        if (!force && !StreakRenewSettings.isEnabled(app)) return
         val today = StreakRenewSettings.epochDay(
             System.currentTimeMillis(),
             ZoneId.systemDefault(),

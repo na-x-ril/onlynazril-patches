@@ -231,7 +231,7 @@ internal class MiscPageView(
                 "Daily streak auto-send",
                 "At the picked HH:MM:SS time, sends the message below to your streak chats, " +
                     "with the app closed too. The count also shows one extra day locally after " +
-                    "that time. Off by default.",
+                    "that time. Requires ignoring battery optimization. Off by default.",
                 toggle,
             ),
         )

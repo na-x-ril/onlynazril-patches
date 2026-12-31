@@ -66,6 +66,9 @@ internal class TweaksScreen(context: Context) : NavHost(context) {
     /** Returns one page; false when the root is already showing. */
     fun goBack(): Boolean = popBack()
 
+    /** Re-reads the current page after a settings import. */
+    fun refresh() = refreshCurrent()
+
     override fun createEntry(id: Long, route: NavRoute): NavEntry? {
         if (route is RootRoute) return buildRootEntry(id, route)
         if (route is SearchRoute) return buildSearchEntry(id, route)

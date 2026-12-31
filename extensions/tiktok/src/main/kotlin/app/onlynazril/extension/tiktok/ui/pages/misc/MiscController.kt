@@ -139,9 +139,10 @@ internal class MiscController(
 
     override fun onStreakRenewChanged(checked: Boolean) {
         if (closing) return
-        StreakRenewSettings.setEnabled(context, checked)
+        val allowed = checked && BackgroundPowerPrompt.isIgnoringRestrictions(context)
+        StreakRenewSettings.setEnabled(context, allowed)
         StreakRenewBridge.scheduleCheck(context)
-        if (checked) {
+        if (checked && !allowed) {
             BackgroundPowerPrompt.maybePrompt(context, true)
         }
         publish(readState())

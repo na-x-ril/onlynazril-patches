@@ -83,6 +83,12 @@ object TikTokActivityHook {
         return result
     }
 
+    /** Refreshes the visible Tweaks page after settings were replaced on disk. */
+    @JvmStatic
+    fun refreshScreen() {
+        currentScreen.get()?.refresh()
+    }
+
     @JvmStatic
     fun handleBackPressed(activity: AdPersonalizationActivity): Boolean {
         if (!isOurs(activity.intent)) return false

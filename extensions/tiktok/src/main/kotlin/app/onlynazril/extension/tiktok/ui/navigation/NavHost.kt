@@ -57,6 +57,16 @@ internal abstract class NavHost(context: Context) : FrameLayout(context) {
         return performNavigate(route, forward, clearStack)
     }
 
+    /** Re-reads the visible page after settings changed outside its own controls. */
+    protected fun refreshCurrent() {
+        if (disposed || transitioning) return
+        val entry = stack.peek() ?: return
+        val session = entry.session
+        if (session != null) session.resume()
+        val resumed = entry.onResumed
+        if (resumed != null) resumed.run()
+    }
+
     /**
      * Pops one page. Returns false only when the root is showing and no transition is running,
      * so the caller can close the screen with the guard already clear.

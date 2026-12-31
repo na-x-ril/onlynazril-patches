@@ -54,7 +54,7 @@ object Prompt {
             val activity = Activities.of(context)
             if (activity == null || activity.isFinishing) return
             activity.runOnUiThread {
-                display(activity, title, message, DISMISS, NO_OP, true)
+                display(activity, title, message, DISMISS, NO_OP, null, true)
             }
         } catch (t: Throwable) {
             if (Debug.verbose()) Log.w(TAG, "prompt failed", t)
@@ -64,7 +64,18 @@ object Prompt {
     /** Shows the prompt, or drops the request when one is already up. Nothing else is required. */
     @JvmStatic
     fun show(context: Context?, title: String?, message: String?, onConfirm: Runnable) {
-        show(context, title, message, CONFIRM, onConfirm)
+        show(context, title, message, CONFIRM, onConfirm, null)
+    }
+
+    @JvmStatic
+    fun show(
+        context: Context?,
+        title: String?,
+        message: String?,
+        onConfirm: Runnable,
+        onDismiss: Runnable?,
+    ) {
+        show(context, title, message, CONFIRM, onConfirm, onDismiss)
     }
 
     /**
@@ -79,12 +90,24 @@ object Prompt {
         confirmLabel: String?,
         onConfirm: Runnable,
     ) {
+        show(context, title, message, confirmLabel, onConfirm, null)
+    }
+
+    @JvmStatic
+    fun show(
+        context: Context?,
+        title: String?,
+        message: String?,
+        confirmLabel: String?,
+        onConfirm: Runnable,
+        onDismiss: Runnable?,
+    ) {
         try {
             if (showing) return
             val activity = Activities.of(context)
             if (activity == null || activity.isFinishing) return
             activity.runOnUiThread {
-                display(activity, title, message, confirmLabel, onConfirm, false)
+                display(activity, title, message, confirmLabel, onConfirm, onDismiss, false)
             }
         } catch (t: Throwable) {
             if (Debug.verbose()) Log.w(TAG, "prompt failed", t)
@@ -97,14 +120,23 @@ object Prompt {
         message: String?,
         confirmLabel: String?,
         onConfirm: Runnable,
+        onDismiss: Runnable?,
         scrollable: Boolean,
     ) {
         try {
             val dialog = DialogKit.create(activity)
+            val confirmed = booleanArrayOf(false)
+            val confirmAction = Runnable {
+                confirmed[0] = true
+                onConfirm.run()
+            }
             dialog.setContentView(
-                panel(activity, dialog, title, message, confirmLabel, onConfirm, scrollable),
+                panel(activity, dialog, title, message, confirmLabel, confirmAction, scrollable),
             )
-            dialog.setOnDismissListener { showing = false }
+            dialog.setOnDismissListener {
+                showing = false
+                if (!confirmed[0]) onDismiss?.run()
+            }
             // The one width every dialog uses, so a panel does not change size from one row to
             // the next.
             DialogKit.configureWindow(dialog, activity)

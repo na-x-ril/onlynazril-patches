@@ -20,6 +20,8 @@ import app.onlynazril.extension.tiktok.settings.restore as fontRestore
 import app.onlynazril.extension.tiktok.settings.select as fontSelect
 import app.onlynazril.extension.tiktok.settings.setEnabled as setFontEnabled
 import app.onlynazril.extension.tiktok.settings.storedSelection as fontStoredSelection
+import app.onlynazril.extension.tiktok.streakrenew.BackgroundPowerPrompt
+import app.onlynazril.extension.tiktok.streakrenew.StreakRenewBridge
 
 import org.json.JSONArray
 import org.json.JSONException
@@ -276,13 +278,26 @@ object SettingsBackup {
                 message,
                 if (imported.fontMissing != null) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
             ).show()
-            if (imported.ok) RestartPrompt.askNow(activity)
+            if (imported.ok) {
+                TikTokActivityHook.refreshScreen()
+                if (imported.askBattery) {
+                    RestartPrompt.askNow(activity) {
+                        BackgroundPowerPrompt.maybePrompt(activity, true)
+                    }
+                } else {
+                    RestartPrompt.askNow(activity)
+                }
+            }
         }
         return true
     }
 
-    /** What an import did, and the font it named but could not find on this device. */
-    private class Imported(@JvmField val ok: Boolean, @JvmField val fontMissing: String?)
+    /** What an import did, and whether the streak toggle needs the battery prompt. */
+    private class Imported(
+        @JvmField val ok: Boolean,
+        @JvmField val fontMissing: String?,
+        @JvmField val askBattery: Boolean = false,
+    )
 
     private fun write(context: Context, uri: Uri): Boolean {
         try {
@@ -482,11 +497,14 @@ object SettingsBackup {
                 HoldTweaksSettings.setTarget(context, root.optInt("tweaks_hold_tab"))
             }
 
+            var restoredStreak = false
+            var askBattery = false
             if (root.has("streak_renew_enabled")) {
-                StreakRenewSettings.setEnabled(
-                    context,
-                    root.optBoolean("streak_renew_enabled"),
-                )
+                val requested = root.optBoolean("streak_renew_enabled")
+                val ignoring = BackgroundPowerPrompt.isIgnoringRestrictions(context)
+                StreakRenewSettings.setEnabled(context, requested && ignoring)
+                restoredStreak = true
+                askBattery = requested && !ignoring
             }
             if (root.has("streak_renew_seconds_of_day")) {
                 StreakRenewSettings.setSecondsOfDay(
@@ -528,6 +546,10 @@ object SettingsBackup {
                     ),
                 )
             }
+            if (restoredStreak) {
+                StreakRenewBridge.scheduleCheck(context)
+                BackgroundPowerPrompt.resetPrompt(context)
+            }
             if (root.has("flag_overrides")) {
                 val flags = root.optJSONObject("flag_overrides")
                 val overrides = LinkedHashMap<String, String>()
@@ -543,7 +565,7 @@ object SettingsBackup {
             }
 
             HandleSettings.flush(context)
-            return Imported(true, fontMissing)
+            return Imported(true, fontMissing, askBattery)
         } catch (e: JSONException) {
             Debug.print("settings: invalid file (" + e + ")" + Debug.by(4))
             return Imported(false, null)
