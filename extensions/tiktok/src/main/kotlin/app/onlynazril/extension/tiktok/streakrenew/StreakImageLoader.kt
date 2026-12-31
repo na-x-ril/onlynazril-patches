@@ -13,6 +13,7 @@ import android.widget.ImageView
 import app.onlynazril.extension.tiktok.internal.Debug
 import app.onlynazril.extension.tiktok.settings.HandleSettings
 
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -34,6 +35,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object StreakImageLoader {
     private const val MAX_MEMORY_ENTRIES = 48
+    private const val MAX_DISK_FILES = 192
+    private const val MAX_IMAGE_BYTES = 4 * 1024 * 1024
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 15_000
 
@@ -117,17 +120,35 @@ object StreakImageLoader {
         connection.setRequestProperty("User-Agent", "TikTok")
         return try {
             if (connection.responseCode !in 200..299) return null
-            val bytes = connection.inputStream.use { it.readBytes() }
-            if (bytes.isEmpty()) return null
+            if (connection.contentLengthLong > MAX_IMAGE_BYTES) return null
+            val bytes = readLimited(connection) ?: return null
             if (cachedFile != null) {
                 try {
                     cachedFile.outputStream().use { it.write(bytes) }
+                    trimDisk()
                 } catch (_: Throwable) {
                 }
             }
             decodeBytes(bytes)
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /** Reads the response body, or returns null when it exceeds [MAX_IMAGE_BYTES]. */
+    private fun readLimited(connection: HttpURLConnection): ByteArray? {
+        return connection.inputStream.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8 * 1024)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > MAX_IMAGE_BYTES) return null
+                output.write(buffer, 0, read)
+            }
+            output.toByteArray()
         }
     }
 
@@ -178,9 +199,24 @@ object StreakImageLoader {
         return try {
             val dir = File(appCacheDir(), "streak-images")
             if (!dir.exists()) dir.mkdirs()
-            File(dir, url.hashCode().toString())
+            File(dir, Integer.toHexString(url.hashCode()) + "-" + url.length)
         } catch (_: Throwable) {
             null
+        }
+    }
+
+    /** Keeps the on-disk cache bounded by removing the oldest files first. */
+    private fun trimDisk() {
+        val dir = File(appCacheDir(), "streak-images")
+        val files = dir.listFiles() ?: return
+        if (files.size <= MAX_DISK_FILES) return
+        files.sortBy { file -> file.lastModified() }
+        val excess = files.size - MAX_DISK_FILES
+        for (index in 0 until excess) {
+            try {
+                files[index].delete()
+            } catch (_: Throwable) {
+            }
         }
     }
 

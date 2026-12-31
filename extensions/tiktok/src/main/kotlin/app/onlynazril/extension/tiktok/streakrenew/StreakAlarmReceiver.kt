@@ -25,11 +25,9 @@ class StreakAlarmReceiver : BroadcastReceiver() {
             if (!StreakRenewSettings.isEnabled(app)) return
             when (intent?.action) {
                 StreakScheduler.ACTION_FIRE -> startFire(app)
-                StreakScheduler.ACTION_BOOT,
                 Intent.ACTION_BOOT_COMPLETED,
                 Intent.ACTION_TIME_CHANGED,
                 Intent.ACTION_TIMEZONE_CHANGED -> StreakScheduler.schedule(app)
-                else -> StreakScheduler.schedule(app)
             }
         } catch (failure: Throwable) {
             Debug.warn("streak renew: receiver failed", failure)
@@ -81,10 +79,7 @@ class StreakAlarmReceiver : BroadcastReceiver() {
                 }
             }
         }
-        Debug.warn(
-            "streak renew: alarm delivered nothing",
-            IllegalStateException("attempts=$attempt"),
-        )
+        Debug.warn("streak renew: alarm delivered nothing (attempts=$attempt)")
     }
 
     private fun acquireWakeLock(app: Context): PowerManager.WakeLock? {

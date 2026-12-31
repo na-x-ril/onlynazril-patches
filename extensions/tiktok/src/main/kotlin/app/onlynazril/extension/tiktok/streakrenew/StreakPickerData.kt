@@ -370,18 +370,12 @@ object StreakPickerData {
     }
 
     private fun contactDatabase(context: Context): SQLiteDatabase? {
-        val dir = context.getDatabasePath("placeholder").parentFile ?: return null
-        val files = dir.listFiles() ?: return null
-        for (file in files) {
-            if (!file.name.startsWith(CONTACT_DB_PREFIX)) continue
-            if (file.name.substringAfter(CONTACT_DB_PREFIX).toLongOrNull() == null) continue
-            return try {
-                SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
-            } catch (_: Throwable) {
-                null
-            }
+        val file = contactDatabaseFile(context) ?: return null
+        return try {
+            SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+        } catch (_: Throwable) {
+            null
         }
-        return null
     }
 
     /**

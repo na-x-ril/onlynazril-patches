@@ -57,10 +57,7 @@ object StreakSender {
         return try {
             val targets = StreakRenewSettings.conversations(app)
             if (targets.isEmpty()) {
-                Debug.warn(
-                    "streak renew: no target conversations configured, nothing sent",
-                    IllegalStateException("no targets"),
-                )
+                Debug.warn("streak renew: no target conversations configured, nothing sent")
                 return 0
             }
             val text = StreakRenewSettings.messageText(app)
@@ -70,10 +67,7 @@ object StreakSender {
             val wantSticker = mode == StreakRenewSettings.MODE_STICKER ||
                 mode == StreakRenewSettings.MODE_BOTH
             if (wantText && text.isBlank()) {
-                Debug.warn(
-                    "streak renew: text mode with empty message text, nothing sent",
-                    IllegalStateException("empty text"),
-                )
+                Debug.warn("streak renew: text mode with empty message text, nothing sent")
                 return 0
             }
             val sticker = when {
@@ -83,10 +77,7 @@ object StreakSender {
                 else -> StreakPickerData.favoriteStickers().firstOrNull()
             }
             if (wantSticker && sticker == null) {
-                Debug.warn(
-                    "streak renew: no favorite sticker picked or cached, nothing sent",
-                    IllegalStateException("no sticker"),
-                )
+                Debug.warn("streak renew: no favorite sticker picked or cached, nothing sent")
                 return 0
             }
             var sent = 0
@@ -95,28 +86,21 @@ object StreakSender {
                 // the day fired: the retry has to deliver the whole picked set.
                 if (wantText) {
                     if (!sendText(convId, text)) {
-                        Debug.warn(
-                            "streak renew: text send failed, will retry full set",
-                            IllegalStateException("text failed"),
-                        )
+                        Debug.warn("streak renew: text send failed, will retry full set")
                         return 0
                     }
                     sent++
                 }
                 if (wantSticker && sticker != null) {
                     if (!sendSticker(convId, sticker, app)) {
-                        Debug.warn(
-                            "streak renew: sticker send failed, will retry full set",
-                            IllegalStateException("sticker failed"),
-                        )
+                        Debug.warn("streak renew: sticker send failed, will retry full set")
                         return 0
                     }
                     sent++
                 }
             }
-            Debug.warn(
+            Debug.info(
                 "streak renew: confirmed $sent message(s) for ${targets.size} conversation(s)",
-                IllegalStateException("sent=$sent"),
             )
             sent
         } catch (failure: Throwable) {
@@ -220,26 +204,17 @@ object StreakSender {
     /** Builder and its state with the conversation set, or null when any host hop fails. */
     private fun prepareBuilder(convId: String): Pair<Any, Any>? {
         if (!coreReady()) {
-            Debug.warn(
-                "streak renew: IM core send is not ready yet",
-                IllegalStateException("sink not ready"),
-            )
+            Debug.warn("streak renew: IM core send is not ready yet")
             return null
         }
         if (convId.isBlank()) {
-            Debug.warn(
-                "streak renew: blank conversation id",
-                IllegalStateException("no convId"),
-            )
+            Debug.warn("streak renew: blank conversation id")
             return null
         }
         val builder = builderOrNull() ?: return null
         if (!invokeOne(builder, "LIZIZ", String::class.java, convId)) return null
         val state = Reflect.field(builder.javaClass, "LIZIZ")?.get(builder) ?: run {
-            Debug.warn(
-                "streak renew: builder state missing on ${builder.javaClass.name}",
-                NoSuchFieldException("LX/0Z8N.LIZIZ"),
-            )
+            Debug.warn("streak renew: builder state missing on ${builder.javaClass.name}")
             return null
         }
         return Pair(builder, state)
@@ -249,40 +224,25 @@ object StreakSender {
     private fun submitDirect(state: Any, kind: String): Boolean {
         val valid = Reflect.declaredMethod(state.javaClass, "LJ")?.invoke(state) as? Boolean
         if (valid != true) {
-            Debug.warn(
-                "streak renew: builder state rejected before send",
-                IllegalStateException("valid=$valid"),
-            )
+            Debug.warn("streak renew: builder state rejected before send (valid=$valid)")
             return false
         }
         val direct = directSendMethod(state)
         if (direct == null) {
-            Debug.warn(
-                "streak renew: direct send method missing on ${state.javaClass.name}",
-                NoSuchMethodException("LX/0Z8M.LJIIIZ"),
-            )
+            Debug.warn("streak renew: direct send method missing on ${state.javaClass.name}")
             return false
         }
         val callback = sendCallback(direct.first.parameterTypes[0]) ?: return false
         direct.first.invoke(state, callback.event)
         if (!callback.await(SEND_CALLBACK_TIMEOUT_MS)) {
-            Debug.warn(
-                "streak renew: send callback timed out for $kind",
-                IllegalStateException("timeout"),
-            )
+            Debug.warn("streak renew: send callback timed out for $kind")
             return false
         }
         if (callback.succeeded.get()) {
-            Debug.warn(
-                "streak renew: send confirmed for $kind",
-                IllegalStateException("confirmed"),
-            )
+            Debug.info("streak renew: send confirmed for $kind")
             return true
         }
-        Debug.warn(
-            "streak renew: send rejected for $kind",
-            IllegalStateException("failure=${callback.failure.get()}"),
-        )
+        Debug.warn("streak renew: send rejected for $kind (failure=${callback.failure.get()})")
         return false
     }
 
@@ -390,26 +350,23 @@ object StreakSender {
     /** The concrete builder from the factory, or null (already logged) when any hop is missing. */
     private fun builderOrNull(): Any? {
         val builderClass = Reflect.findClass("X.0KBY") ?: run {
-            Debug.warn("streak renew: builder factory class missing", NoClassDefFoundError("X.0KBY"))
+            Debug.warn("streak renew: builder factory class missing")
             return null
         }
         val holderClass = Reflect.findClass("X.0KBV") ?: run {
-            Debug.warn("streak renew: builder holder class missing", NoClassDefFoundError("X.0KBV"))
+            Debug.warn("streak renew: builder holder class missing")
             return null
         }
         val factoryArg = Reflect.field(holderClass, "LIZ")?.get(null) ?: run {
-            Debug.warn(
-                "streak renew: builder holder instance missing",
-                NoSuchFieldException("LX/0KBV.LIZ"),
-            )
+            Debug.warn("streak renew: builder holder instance missing")
             return null
         }
         val factory = Reflect.declaredMethod(builderClass, "LIZ", builderClass) ?: run {
-            Debug.warn("streak renew: builder factory method missing", NoSuchMethodException("LX/0KBY.LIZ"))
+            Debug.warn("streak renew: builder factory method missing")
             return null
         }
         return factory.invoke(null, factoryArg) ?: run {
-            Debug.warn("streak renew: builder factory returned null", IllegalStateException("LX/0KBY.LIZ"))
+            Debug.warn("streak renew: builder factory returned null")
             null
         }
     }
@@ -419,7 +376,6 @@ object StreakSender {
         val method = Reflect.declaredMethod(target.javaClass, name, parameterType) ?: run {
             Debug.warn(
                 "streak renew: builder method $name missing on ${target.javaClass.name}",
-                NoSuchMethodException(name),
             )
             return false
         }
@@ -437,7 +393,6 @@ object StreakSender {
         if (method == null) {
             Debug.warn(
                 "streak renew: builder method $name missing on ${target.javaClass.name}",
-                NoSuchMethodException(name),
             )
             return false
         }
@@ -454,14 +409,11 @@ object StreakSender {
      */
     private fun invokeOne(content: Any, builder: Any, name: String): Boolean {
         val contentClass = Reflect.findClass("X.0EKn") ?: run {
-            Debug.warn("streak renew: content marker class missing", NoClassDefFoundError("X.0EKn"))
+            Debug.warn("streak renew: content marker class missing")
             return false
         }
         if (!contentClass.isInstance(content)) {
-            Debug.warn(
-                "streak renew: content ${content.javaClass.name} is not a LX/0EKn",
-                IllegalStateException("not a content"),
-            )
+            Debug.warn("streak renew: content ${content.javaClass.name} is not a LX/0EKn")
             return false
         }
         return invokeOne(builder, name, contentClass, content)
@@ -498,41 +450,26 @@ object StreakSender {
     ): Any? {
         val item = stickerItemOf(sticker) ?: return null
         val hostClass = Reflect.findClass("X.0EA7") ?: run {
-            Debug.warn(
-                "streak renew: IMStickerApi host missing",
-                NoClassDefFoundError("X.0EA7"),
-            )
+            Debug.warn("streak renew: IMStickerApi host missing")
             return null
         }
         val host = Reflect.field(hostClass, "LIZ")?.get(null) ?: run {
-            Debug.warn(
-                "streak renew: IMStickerApi host instance missing",
-                NoSuchFieldException("LX/0EA7.LIZ"),
-            )
+            Debug.warn("streak renew: IMStickerApi host instance missing")
             return null
         }
         val api = Reflect.method(host.javaClass, "LIZIZ")?.invoke(host) ?: run {
-            Debug.warn(
-                "streak renew: IMStickerApi service missing",
-                IllegalStateException("LX/0EA7.LIZIZ"),
-            )
+            Debug.warn("streak renew: IMStickerApi service missing")
             return null
         }
         val service = Reflect.method(api.javaClass, "getImStickerMessageService")?.invoke(api)
             ?: run {
-                Debug.warn(
-                    "streak renew: sticker message service missing",
-                    IllegalStateException("getImStickerMessageService"),
-                )
+                Debug.warn("streak renew: sticker message service missing")
                 return null
             }
         val build = service.javaClass.methods.firstOrNull { method ->
             method.name == "LJIILL" && method.parameterCount == 5
         }?.let { Reflect.accessible(it) } ?: run {
-            Debug.warn(
-                "streak renew: sticker template builder missing",
-                NoSuchMethodException("LX/0KQ1.LJIILL"),
-            )
+            Debug.warn("streak renew: sticker template builder missing")
             return null
         }
         val template = build.invoke(
@@ -540,10 +477,7 @@ object StreakSender {
             *arrayOf<Any?>(item, context, null, "", null),
         )
         if (template == null) {
-            Debug.warn(
-                "streak renew: sticker template returned null for ${sticker.stickerId}",
-                IllegalStateException("template null"),
-            )
+            Debug.warn("streak renew: sticker template returned null for ${sticker.stickerId}")
         }
         return template
     }
@@ -559,29 +493,27 @@ object StreakSender {
         val itemClass = Reflect.findClass("com.ss.android.ugc.aweme.im.common.model.StickerItem")
             ?: return null
         val image = newHostInstance(imageClass) ?: return null
-        setHostField(image, "uri", sticker.uri)
+        if (!setHostField(image, "uri", sticker.uri)) return null
         val urls = ArrayList<String>()
         if (!sticker.imageUrl.isNullOrBlank()) urls.add(sticker.imageUrl)
-        setHostField(image, "urlList", urls)
-        if (sticker.width > 0) setHostField(image, "width", sticker.width)
-        if (sticker.height > 0) {
-            setHostField(image, "height", sticker.height)
-        }
+        if (!setHostField(image, "urlList", urls)) return null
+        if (sticker.width > 0 && !setHostField(image, "width", sticker.width)) return null
+        if (sticker.height > 0 && !setHostField(image, "height", sticker.height)) return null
 
         val base = newHostInstance(baseClass) ?: return null
         val stickerId = sticker.stickerId.toLongOrNull() ?: 0L
-        setHostField(base, "id", stickerId)
-        setHostField(base, "image", image)
-        setHostField(base, "stickerType", sticker.stickerType)
+        if (!setHostField(base, "id", stickerId)) return null
+        if (!setHostField(base, "image", image)) return null
+        if (!setHostField(base, "stickerType", sticker.stickerType)) return null
 
         val user = newHostInstance(userClass) ?: return null
-        setHostField(user, "creatorUid", sticker.creatorUid)
-        setHostField(user, "creatorNickname", sticker.creatorNickname)
+        if (!setHostField(user, "creatorUid", sticker.creatorUid)) return null
+        if (!setHostField(user, "creatorNickname", sticker.creatorNickname)) return null
 
         val item = newHostInstance(itemClass) ?: return null
-        setHostField(item, "stickerBase", base)
-        setHostField(item, "userInfo", user)
-        setHostField(item, "setId", sticker.setId)
+        if (!setHostField(item, "stickerBase", base)) return null
+        if (!setHostField(item, "userInfo", user)) return null
+        if (!setHostField(item, "setId", sticker.setId)) return null
         return item
     }
 
@@ -594,18 +526,17 @@ object StreakSender {
         }
     }
 
-    private fun setHostField(target: Any, name: String, value: Any?) {
+    private fun setHostField(target: Any, name: String, value: Any?): Boolean {
         val field = Reflect.field(target.javaClass, name) ?: run {
-            Debug.warn(
-                "streak renew: field $name missing on ${target.javaClass.name}",
-                NoSuchFieldException(name),
-            )
-            return
+            Debug.warn("streak renew: field $name missing on ${target.javaClass.name}")
+            return false
         }
-        try {
+        return try {
             field.set(target, value)
+            true
         } catch (failure: Throwable) {
             Debug.warn("streak renew: cannot set $name on ${target.javaClass.name}", failure)
+            false
         }
     }
 
@@ -625,26 +556,31 @@ object StreakSender {
         } catch (_: Throwable) {
             return null
         }
-        invokeSetter(content, "setStickerId", String::class.java, sticker.stickerId)
-        val urlModel = urlModelOf(sticker.imageUrl)
-        if (urlModel != null) {
-            invokeSetter(content, "setUrl", urlModel.javaClass, urlModel)
+        if (!invokeSetter(content, "setStickerId", String::class.java, sticker.stickerId)) {
+            return null
+        }
+        if (!sticker.imageUrl.isNullOrBlank()) {
+            val urlModel = urlModelOf(sticker.imageUrl) ?: return null
+            if (!invokeSetter(content, "setUrl", urlModel.javaClass, urlModel)) return null
         }
         return content
     }
 
-    /** One-argument setter resolved by name and parameter type. Missing setter logs and skips. */
-    private fun invokeSetter(target: Any, name: String, parameterType: Class<*>, argument: Any) {
+    /** One-argument setter resolved by name and parameter type. */
+    private fun invokeSetter(
+        target: Any,
+        name: String,
+        parameterType: Class<*>,
+        argument: Any,
+    ): Boolean {
         val setter = Reflect.declaredMethod(target.javaClass, name, parameterType)
             ?: Reflect.method(target.javaClass, name)
         if (setter == null) {
-            Debug.warn(
-                "streak renew: setter $name missing on ${target.javaClass.name}",
-                NoSuchMethodException(name),
-            )
-            return
+            Debug.warn("streak renew: setter $name missing on ${target.javaClass.name}")
+            return false
         }
         setter.invoke(target, argument)
+        return true
     }
 
     /** The picked favorite row by sticker id, so its url rides along with the id. */
@@ -669,8 +605,7 @@ object StreakSender {
         }
         val urls = ArrayList<String>()
         urls.add(url)
-        invokeSetter(urlModel, "setUrlList", List::class.java, urls)
-        return urlModel
+        return if (invokeSetter(urlModel, "setUrlList", List::class.java, urls)) urlModel else null
     }
 
     private const val SEND_CALLBACK_TIMEOUT_MS = 30_000L

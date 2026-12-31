@@ -51,7 +51,7 @@ object StreakRenewBridge {
             if (!StreakRenewSettings.isEnabled()) raw else effectiveStreak(raw)
         } catch (failure: Throwable) {
             Debug.warn("streak renew: streak read failed", failure)
-            readStreak(streakData) ?: 0
+            0
         }
     }
 
@@ -122,17 +122,11 @@ object StreakRenewBridge {
         }
         val sent = StreakSender.sendDaily(app)
         if (sent <= 0) {
-            Debug.warn(
-                "streak renew: send delivered nothing, will retry",
-                IllegalStateException("sent=$sent"),
-            )
+            Debug.warn("streak renew: send delivered nothing, will retry (sent=$sent)")
             return 0
         }
         StreakRenewSettings.setLastFiredDay(app, today)
-        Debug.warn(
-            "streak renew: sent and marked day $today",
-            IllegalStateException("sent=$sent"),
-        )
+        Debug.info("streak renew: sent and marked day $today (sent=$sent)")
         return sent
     }
 

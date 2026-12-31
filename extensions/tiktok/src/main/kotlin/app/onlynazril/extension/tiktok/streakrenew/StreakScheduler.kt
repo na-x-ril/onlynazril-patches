@@ -23,7 +23,6 @@ import java.time.ZoneId
  */
 object StreakScheduler {
     const val ACTION_FIRE = "app.onlynazril.extension.tiktok.streakrenew.FIRE"
-    const val ACTION_BOOT = "android.intent.action.BOOT_COMPLETED"
 
     private const val REQUEST_CODE = 4211
 
@@ -42,16 +41,10 @@ object StreakScheduler {
             val pending = fireIntent(app)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarm.canScheduleExactAlarms()) {
                 alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
-                Debug.warn(
-                    "streak renew: exact grant denied, inexact alarm armed",
-                    IllegalStateException("trigger=$trigger"),
-                )
+                Debug.info("streak renew: exact grant denied, inexact alarm armed (trigger=$trigger)")
             } else {
                 alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
-                Debug.warn(
-                    "streak renew: exact alarm armed",
-                    IllegalStateException("trigger=$trigger"),
-                )
+                Debug.info("streak renew: exact alarm armed (trigger=$trigger)")
             }
         } catch (failure: Throwable) {
             Debug.warn("streak renew: scheduling failed", failure)
