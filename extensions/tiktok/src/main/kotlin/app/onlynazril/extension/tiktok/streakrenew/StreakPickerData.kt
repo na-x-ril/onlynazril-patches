@@ -18,12 +18,17 @@ import java.io.File
  * - Favorites: `databases/db_im_sticker`, table `favourite_sticker`: `id`, `sticker_type`,
  *   `fav_time`, `low/mid/high_resolution_url`, `display_order`. 98 rows on the test device.
  * - Streak chats: `databases/db_im_contact` (base file, no uid suffix), table `USER_INTERACTION`.
- *   `BUSINESS_TYPE=1` rows carry the streak JSON (`conv_id`, `streak_level`). Single-chat
- *   `conv_id` is `0:1:<selfUid>:<peerUid>`; groups are plain numeric ids.
+ *   `BUSINESS_TYPE=1` rows carry the streak JSON. Single chats use `conv_type=1` and
+ *   `conv_id=0:1:<selfUid>:<peerUid>`; groups use `conv_type=2` and a plain numeric `conv_id`.
+ *   The row's `streak` field is the day count; `streak_level` is a level tier. Group rows carry
+ *   member uids in `users` and an empty `day_begin_array`.
  * - Names/avatars: `databases/db_im_contact-<uid>`, table `IM_USER_BASE_INFO` (`UID`, `NICK_NAME`,
  *   `UNIQUE_ID`, `AVATAR_THUMB`). `AVATAR_THUMB` is a url-model JSON; its first `url_list` entry
- *   is used. Single-chat peers resolve here; group names come from the conversation DB.
- * - Group names: `databases/biz_2_<bizUid>_im.db`, `conversation_core.name`.
+ *   is used. Single-chat peers resolve here by peer uid; group names join the contacts for the
+ *   row's `users` uids.
+ * - Group names: `databases/biz_2_<bizUid>_im.db`, `conversation_core.name`, when the group is
+ *   present in that plaintext database. The main encrypted IM database is not readable here, so
+ *   the streak row's member uids are the reliable fallback.
  *
  * Every open is `OPEN_READONLY` on a path inside the app's own data dir. A missing file, a
  * missing table, or a locked page yields an empty list. Nothing here writes to the host DBs.
@@ -52,6 +57,8 @@ object StreakPickerData {
         val uri: String? = null,
         val width: Int = 0,
         val height: Int = 0,
+        val originVideoId: Long = 0L,
+        val originVideoUserId: Long = 0L,
     )
 
     private const val STICKER_DB = "db_im_sticker"
@@ -135,13 +142,14 @@ object StreakPickerData {
                     val contact = peerUid?.let { uid -> contacts[uid] }
                     val display = contact?.name
                         ?: groupNames[parsed.convId]
+                        ?: memberNames(parsed.memberUids, contacts)
                         ?: groupMembers[parsed.convId]
                         ?: parsed.convId
                     targets.add(
                         StreakTarget(
                             parsed.convId,
                             display,
-                            parsed.streakLevel,
+                            parsed.streakDays,
                             contact?.avatarUrl,
                         ),
                     )
@@ -214,6 +222,8 @@ object StreakPickerData {
                             meta.uri,
                             meta.width,
                             meta.height,
+                            meta.originVideoId,
+                            meta.originVideoUserId,
                         ),
                     )
                 }
@@ -282,17 +292,45 @@ object StreakPickerData {
         return best
     }
 
-    private data class StreakRecord(val convId: String, val streakLevel: Int)
+    private data class StreakRecord(
+        val convId: String,
+        val streakDays: Int,
+        val memberUids: List<Long>,
+    )
 
     private fun parseStreakRecord(jsonText: String): StreakRecord? {
         return try {
             val obj = JSONObject(jsonText)
             val convId = obj.optString("conv_id").takeIf { it.isNotBlank() } ?: return null
-            val level = obj.optInt("streak_level", 0)
-            StreakRecord(convId, level)
+            val days = obj.optInt("streak", obj.optInt("streak_level", 0))
+            val users = obj.optJSONArray("users")
+            val memberUids = ArrayList<Long>()
+            if (users != null) {
+                var index = 0
+                while (index < users.length()) {
+                    val uid = users.optJSONObject(index)?.optLong("uid", 0L) ?: 0L
+                    if (uid > 0L) memberUids.add(uid)
+                    index++
+                }
+            }
+            StreakRecord(convId, days, memberUids.toList())
         } catch (_: Throwable) {
             null
         }
+    }
+
+    /** Display names for group members recorded on the streak row, in stored order. */
+    private fun memberNames(
+        memberUids: List<Long>,
+        contacts: Map<Long, ContactInfo>,
+    ): String? {
+        val names = ArrayList<String>()
+        for (uid in memberUids) {
+            val name = contacts[uid]?.name ?: continue
+            if (!names.contains(name)) names.add(name)
+        }
+        if (names.isEmpty()) return null
+        return names.joinToString(", ")
     }
 
     /**
@@ -453,10 +491,12 @@ object StreakPickerData {
         val width: Int,
         val height: Int,
         val creatorNickname: String,
+        val originVideoId: Long,
+        val originVideoUserId: Long,
     )
 
     private fun parseStickerExt(raw: String?): StickerExt {
-        if (raw.isNullOrBlank()) return StickerExt(null, 0, 0, "")
+        if (raw.isNullOrBlank()) return StickerExt(null, 0, 0, "", 0L, 0L)
         return try {
             val obj = JSONObject(raw)
             StickerExt(
@@ -466,9 +506,13 @@ object StreakPickerData {
                 obj.optString("normal_img_height").toIntOrNull()
                     ?: obj.optInt("normal_img_height", 0),
                 obj.optString("creator_nickname"),
+                obj.optString("origin_video_id").toLongOrNull()
+                    ?: obj.optLong("origin_video_id", 0L),
+                obj.optString("origin_video_user_id").toLongOrNull()
+                    ?: obj.optLong("origin_video_user_id", 0L),
             )
         } catch (_: Throwable) {
-            StickerExt(null, 0, 0, "")
+            StickerExt(null, 0, 0, "", 0L, 0L)
         }
     }
 

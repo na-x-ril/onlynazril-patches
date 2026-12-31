@@ -81,27 +81,36 @@ object StreakSender {
                 return 0
             }
             var sent = 0
+            var failed = 0
             for (convId in targets) {
-                // A partial day (for example text timed out, sticker succeeded) must not mark
-                // the day fired: the retry has to deliver the whole picked set.
-                if (wantText) {
-                    if (!sendText(convId, text)) {
-                        Debug.warn("streak renew: text send failed, will retry full set")
-                        return 0
-                    }
-                    sent++
-                }
+                // Sticker goes first, then text; one failure never skips the other send.
                 if (wantSticker && sticker != null) {
-                    if (!sendSticker(convId, sticker, app)) {
-                        Debug.warn("streak renew: sticker send failed, will retry full set")
-                        return 0
+                    if (sendSticker(convId, sticker, app)) {
+                        sent++
+                    } else {
+                        failed++
+                        Debug.warn("streak renew: sticker send failed for $convId")
                     }
-                    sent++
+                }
+                if (wantText) {
+                    if (sendText(convId, text)) {
+                        sent++
+                    } else {
+                        failed++
+                        Debug.warn("streak renew: text send failed for $convId")
+                    }
                 }
             }
-            Debug.info(
-                "streak renew: confirmed $sent message(s) for ${targets.size} conversation(s)",
-            )
+            if (failed > 0) {
+                Debug.warn(
+                    "streak renew: confirmed $sent message(s), failed $failed for " +
+                        "${targets.size} conversation(s)",
+                )
+            } else {
+                Debug.info(
+                    "streak renew: confirmed $sent message(s) for ${targets.size} conversation(s)",
+                )
+            }
             sent
         } catch (failure: Throwable) {
             Debug.warn("streak renew: send failed", failure)
@@ -514,6 +523,18 @@ object StreakSender {
         if (!setHostField(item, "stickerBase", base)) return null
         if (!setHostField(item, "userInfo", user)) return null
         if (!setHostField(item, "setId", sticker.setId)) return null
+        if (sticker.originVideoId > 0L || sticker.originVideoUserId > 0L) {
+            val videoClass = Reflect.findClass(
+                "com.ss.android.ugc.aweme.im.common.model.VideoToStickerItem",
+            ) ?: run {
+                Debug.warn("streak renew: VideoToStickerItem class missing")
+                return null
+            }
+            val video = newHostInstance(videoClass) ?: return null
+            if (!setHostField(video, "userId", sticker.originVideoUserId)) return null
+            if (!setHostField(video, "originalVideoId", sticker.originVideoId)) return null
+            if (!setHostField(item, "videoStickerInfo", video)) return null
+        }
         return item
     }
 
