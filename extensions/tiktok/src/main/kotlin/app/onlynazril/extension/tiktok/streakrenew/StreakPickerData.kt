@@ -24,11 +24,12 @@ import java.io.File
  *   member uids in `users` and an empty `day_begin_array`.
  * - Names/avatars: `databases/db_im_contact-<uid>`, table `IM_USER_BASE_INFO` (`UID`, `NICK_NAME`,
  *   `UNIQUE_ID`, `AVATAR_THUMB`). `AVATAR_THUMB` is a url-model JSON; its first `url_list` entry
- *   is used. Single-chat peers resolve here by peer uid; group names join the contacts for the
- *   row's `users` uids.
- * - Group names: `databases/biz_2_<bizUid>_im.db`, `conversation_core.name`, when the group is
- *   present in that plaintext database. The main encrypted IM database is not readable here, so
- *   the streak row's member uids are the reliable fallback.
+ *   is used. Single-chat peers resolve here by peer uid.
+ * - Group names and avatars: `databases/biz_2_<bizUid>_im.db`, `conversation_core.name` and
+ *   `conversation_core.icon`, when the group is present in that plaintext database. `icon` is a
+ *   url string or url-model JSON. The regular group lives in the encrypted IM database, which is
+ *   not readable here, so the picker falls back to a generic "Group chat" label and its default
+ *   group avatar instead of exposing individual member names.
  *
  * Every open is `OPEN_READONLY` on a path inside the app's own data dir. A missing file, a
  * missing table, or a locked page yields an empty list. Nothing here writes to the host DBs.
@@ -43,6 +44,7 @@ object StreakPickerData {
         val displayName: String,
         val streakDays: Int,
         val avatarUrl: String?,
+        val isGroup: Boolean,
     )
 
     /** One favorite sticker: id, label, preview url, plus fields the host template needs. */
@@ -91,7 +93,8 @@ object StreakPickerData {
      * Active streak chats from `USER_INTERACTION`, highest streak first.
      *
      * Single chats resolve name and avatar from the per-user contact DB by peer uid (the last
-     * `conv_id` segment). Group chats resolve their stored name from the conversation DB.
+     * `conv_id` segment). Group chats resolve their stored name and icon from the conversation
+     * DB when present, otherwise use a generic label and the default group avatar.
      */
     @JvmStatic
     fun streakTargets(): List<StreakTarget> {
@@ -125,10 +128,7 @@ object StreakPickerData {
                 SQLiteDatabase.OPEN_READONLY,
             )
             val contacts = contactIndex(context)
-            val groupNames = conversationNames(context)
-            // The group streak conv_id is absent from the plaintext biz DB on this build, so its
-            // participants cannot be read there. Fall back to member names when they are present.
-            val groupMembers = groupMemberNames(context, contacts)
+            val conversations = conversationIndex(context)
             val cursor = db.rawQuery(
                 "SELECT DATA FROM USER_INTERACTION WHERE BUSINESS_TYPE = 1 AND DATA IS NOT NULL",
                 null,
@@ -140,17 +140,19 @@ object StreakPickerData {
                     if (!seen.add(parsed.convId)) continue
                     val peerUid = peerUidOf(parsed.convId)
                     val contact = peerUid?.let { uid -> contacts[uid] }
-                    val display = contact?.name
-                        ?: groupNames[parsed.convId]
-                        ?: memberNames(parsed.memberUids, contacts)
-                        ?: groupMembers[parsed.convId]
-                        ?: parsed.convId
+                    val conversation = conversations[parsed.convId]
+                    val display = if (parsed.isGroup) {
+                        conversation?.name ?: "Group chat"
+                    } else {
+                        contact?.name ?: parsed.convId
+                    }
                     targets.add(
                         StreakTarget(
                             parsed.convId,
                             display,
                             parsed.streakDays,
-                            contact?.avatarUrl,
+                            contact?.avatarUrl ?: conversation?.avatarUrl,
+                            parsed.isGroup,
                         ),
                     )
                 }
@@ -237,47 +239,6 @@ object StreakPickerData {
         }
     }
 
-    /**
-     * Group display names built from participant names (`"Alice, Bob"`), for groups whose stored
-     * name is empty. Joined member names beat a raw conversation id on screen.
-     */
-    private fun groupMemberNames(
-        context: Context,
-        contacts: Map<Long, ContactInfo>,
-    ): Map<String, String> {
-        val names = HashMap<String, String>()
-        val file = conversationDbFile(context) ?: return names
-        if (!file.isFile) return names
-        var db: SQLiteDatabase? = null
-        try {
-            db = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
-            val membersByConversation = HashMap<String, ArrayList<String>>()
-            val cursor = db.rawQuery(
-                "SELECT conversation_id, user_id FROM participant ORDER BY sort_order ASC",
-                null,
-            )
-            cursor.use {
-                while (it.moveToNext()) {
-                    val convId = it.getString(0) ?: continue
-                    val uid = it.getString(1)?.toLongOrNull() ?: continue
-                    val display = contacts[uid]?.name ?: continue
-                    val members = membersByConversation[convId]
-                        ?: ArrayList<String>().also { created -> membersByConversation[convId] = created }
-                    if (!members.contains(display)) members.add(display)
-                }
-            }
-            for ((convId, members) in membersByConversation) {
-                if (members.isNotEmpty()) {
-                    names[convId] = members.joinToString(", ")
-                }
-            }
-        } catch (_: Throwable) {
-        } finally {
-            db?.close()
-        }
-        return names
-    }
-
     private fun conversationDbFile(context: Context): File? {
         val dir = context.getDatabasePath("placeholder").parentFile ?: return null
         val files = dir.listFiles() ?: return null
@@ -295,7 +256,7 @@ object StreakPickerData {
     private data class StreakRecord(
         val convId: String,
         val streakDays: Int,
-        val memberUids: List<Long>,
+        val isGroup: Boolean,
     )
 
     private fun parseStreakRecord(jsonText: String): StreakRecord? {
@@ -303,34 +264,11 @@ object StreakPickerData {
             val obj = JSONObject(jsonText)
             val convId = obj.optString("conv_id").takeIf { it.isNotBlank() } ?: return null
             val days = obj.optInt("streak", obj.optInt("streak_level", 0))
-            val users = obj.optJSONArray("users")
-            val memberUids = ArrayList<Long>()
-            if (users != null) {
-                var index = 0
-                while (index < users.length()) {
-                    val uid = users.optJSONObject(index)?.optLong("uid", 0L) ?: 0L
-                    if (uid > 0L) memberUids.add(uid)
-                    index++
-                }
-            }
-            StreakRecord(convId, days, memberUids.toList())
+            val isGroup = obj.optInt("conv_type", 0) == 2
+            StreakRecord(convId, days, isGroup)
         } catch (_: Throwable) {
             null
         }
-    }
-
-    /** Display names for group members recorded on the streak row, in stored order. */
-    private fun memberNames(
-        memberUids: List<Long>,
-        contacts: Map<Long, ContactInfo>,
-    ): String? {
-        val names = ArrayList<String>()
-        for (uid in memberUids) {
-            val name = contacts[uid]?.name ?: continue
-            if (!names.contains(name)) names.add(name)
-        }
-        if (names.isEmpty()) return null
-        return names.joinToString(", ")
     }
 
     /**
@@ -381,30 +319,37 @@ object StreakPickerData {
         return index
     }
 
-    /** Group names from `biz_*_im.db.conversation_core`, keyed by conversation id. */
-    private fun conversationNames(context: Context): Map<String, String> {
-        val names = HashMap<String, String>()
-        val file = conversationDbFile(context) ?: return names
-        if (!file.isFile) return names
+    /** One group conversation row: stored name and group icon url. */
+    private data class ConversationInfo(val name: String?, val avatarUrl: String?)
+
+    /** Group names and avatars from `biz_*_im.db.conversation_core`, keyed by conversation id. */
+    private fun conversationIndex(context: Context): Map<String, ConversationInfo> {
+        val index = HashMap<String, ConversationInfo>()
+        val file = conversationDbFile(context) ?: return index
+        if (!file.isFile) return index
         var db: SQLiteDatabase? = null
         try {
             db = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
             val cursor = db.rawQuery(
-                "SELECT conversation_id, name FROM conversation_core",
+                "SELECT conversation_id, name, icon FROM conversation_core",
                 null,
             )
             cursor.use {
                 while (it.moveToNext()) {
                     val id = it.getString(0) ?: continue
-                    val name = it.getString(1) ?: continue
-                    if (name.isNotBlank()) names[id] = name
+                    val name = it.getString(1)?.takeIf { value -> value.isNotBlank() }
+                    val icon = it.getString(2)?.takeIf { value -> value.isNotBlank() }
+                    val avatar = icon?.let { value -> firstUrlFromJson(value) }
+                    if (name != null || avatar != null) {
+                        index[id] = ConversationInfo(name, avatar)
+                    }
                 }
             }
         } catch (_: Throwable) {
         } finally {
             db?.close()
         }
-        return names
+        return index
     }
 
     private fun contactDatabase(context: Context): SQLiteDatabase? {

@@ -33,6 +33,10 @@ object Tokens {
     const val TEXT_DISABLED = -10855846
     const val TEXT_DANGER = -44462
 
+    /** Default group avatar: slightly dark neutral disc with a muted group glyph. */
+    const val GROUP_AVATAR_BACKGROUND = -14013910
+    const val GROUP_AVATAR_GLYPH = -6645094
+
     const val BORDER_DANGER = 1442796114
     const val RIPPLE_ERROR = 1308578386
 

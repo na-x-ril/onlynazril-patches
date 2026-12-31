@@ -16,6 +16,7 @@ import android.widget.TextView
 import app.onlynazril.extension.tiktok.streakrenew.StreakImageLoader
 import app.onlynazril.extension.tiktok.ui.components.CHECK_SIZE_DP
 import app.onlynazril.extension.tiktok.ui.components.CheckView
+import app.onlynazril.extension.tiktok.ui.components.GroupAvatarDrawable
 import app.onlynazril.extension.tiktok.ui.components.RowView
 import app.onlynazril.extension.tiktok.ui.components.StateRow
 import app.onlynazril.extension.tiktok.ui.pages.misc.STREAK_PICKER_CONTENT
@@ -191,6 +192,7 @@ internal class StreakTargetAdapter(
         private val listener: StreakTargetListener,
     ) : View.OnClickListener {
         private var entry: StreakTargetEntry? = null
+        private val groupAvatar = GroupAvatarDrawable()
 
         init {
             row.setOnClickListener(this)
@@ -205,10 +207,12 @@ internal class StreakTargetAdapter(
             row.setBackground(rowBackground(row.context, checked))
             mark.visibility = if (checked) View.VISIBLE else View.INVISIBLE
             avatar.tag = null
-            avatar.setImageBitmap(null)
+            avatar.setImageDrawable(null)
             avatar.contentDescription = item.displayName
             if (!item.avatarUrl.isNullOrBlank()) {
                 StreakImageLoader.loadInto(avatar, item.avatarUrl)
+            } else if (item.isGroup) {
+                avatar.setImageDrawable(groupAvatar)
             }
         }
 

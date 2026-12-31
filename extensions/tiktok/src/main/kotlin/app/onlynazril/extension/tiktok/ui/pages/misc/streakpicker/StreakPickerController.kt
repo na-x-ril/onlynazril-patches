@@ -59,6 +59,7 @@ internal class StreakPickerController(
                         target.displayName,
                         target.streakDays,
                         target.avatarUrl,
+                        target.isGroup,
                     )
                 }
             } catch (failure: Throwable) {

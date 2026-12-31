@@ -13,6 +13,7 @@ internal data class StreakTargetEntry(
     val displayName: String,
     val streakDays: Int,
     val avatarUrl: String?,
+    val isGroup: Boolean,
 )
 
 /** One favorite sticker the user can pick. */
